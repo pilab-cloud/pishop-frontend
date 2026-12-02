@@ -18,16 +18,12 @@ type PagePropsPromise = Promise<{ slug: string }>
  * @param slug - The slug of the page to get.
  * @returns The page or null if not found.
  */
-const getPageBySlug = cache(async (slug: string): Promise<Page> => {
+const getPageBySlug = cache(async (slug: string): Promise<Page | null> => {
   const page = await payload.find({
     collection: 'pages',
     where: { slug: { equals: slug } },
     limit: 1,
   })
-
-  if (!page.docs) {
-    throw new Error('page not found')
-  }
 
   return page.docs[0] || null
 })
@@ -40,6 +36,10 @@ export const generateMetadata = async ({
   const { slug } = await params
 
   const doc = await getPageBySlug(slug)
+
+  if (!doc) {
+    return { title: 'Page not found' }
+  }
 
   return {
     title: doc.meta?.title,

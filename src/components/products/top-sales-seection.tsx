@@ -35,9 +35,9 @@ const ProductTileCard: React.FC<{
   showBadges: boolean
 }> = ({ tile, showPrice, showBadges }) => {
   const product = tile.product
-  if (!product) return null
-
   const [isHovered, setIsHovered] = useState(false)
+
+  if (!product) return null
 
   return (
     <div

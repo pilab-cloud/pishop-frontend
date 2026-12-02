@@ -38,7 +38,7 @@ const QuckLinks: FC<QuckLinksProps> = ({ navItems }) => {
     { label: 'Home', url: '/' },
     { label: 'About us', url: '/about' },
     { label: 'Blog', url: '/blog' },
-    { label: 'Services', url: '/service' },
+    { label: 'Services', url: '/about' },
     { label: 'Contact us', url: '/contact' },
   ]
 
@@ -54,7 +54,7 @@ const QuckLinks: FC<QuckLinksProps> = ({ navItems }) => {
         >
           <ul className="list list-outside space-y-3 text-sm md:text-base">
             {links.map((link) => (
-              <li className="list-item" key={link.url}>
+              <li className="list-item" key={`${link.url}-${link.label}`}>
                 <Link href={link.url} className="hover:text-primary">
                   {link.label}
                 </Link>
@@ -119,7 +119,7 @@ const FooterContactSection = ({
             className="mb-8"
           />
         )}
-        <FancyTitle label="PiShop" /> is the <i>fastest</i> e-commerce engine in th market! When you
+        <FancyTitle label="PiShop" /> is the <i>fastest</i> e-commerce engine in the market! When you
         are looking for the best e-commerce solution, you can count on us! We have a{' '}
         <strong>
           REST <FancyTitle label="API" />{' '}

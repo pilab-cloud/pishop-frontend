@@ -109,21 +109,14 @@ jobs:
           echo "new_version=$NEW_VERSION" >> $GITHUB_OUTPUT
           echo "npm_tag=${{ inputs.npm_tag }}" >> $GITHUB_OUTPUT
 
-      - name: 📥 Install & 📦 Build pishop-client (dependency)
-        id: pishop_client
-        run: |
-          cd lib/pishop-client
-          pnpm install --frozen-lockfile
-          pnpm build
-          CLIENT_VERSION=$(node -p "require('./package.json').version")
-          echo "client_version=$CLIENT_VERSION" >> $GITHUB_OUTPUT
-          echo "Pishop Client Version: $CLIENT_VERSION"
-
-      - name: 📦 Build Vite project
-        env: 
-          VITE_PISHOP_VERSION: ${{ steps.pishop_client.outputs.client_version }}
-          VITE_PISHOP_CLIENT_VERSION: ${{ steps.pishop_client.outputs.client_version }}
-          NEXT_PUBLIC_API_BASE: "http://shop.pilab.hu"
+      - name: 📦 Build Next.js app
+        env:
+          PAYLOAD_SECRET: "ci-build-secret"
+          PREVIEW_SECRET: "ci-preview-secret"
+          # Valid URI shape only; no connection is made during the build because
+          # every CMS-backed route is dynamically rendered.
+          DATABASE_URI: "mongodb://127.0.0.1:27017/pishop-build"
+          NEXT_PUBLIC_GRAPHQL_URL: "https://shop.pilab.hu/storefront.graphql"
         run: pnpm build
 
       - name: ⬆️ Push the version commit and the new tag
@@ -179,7 +172,7 @@ jobs:
 
       - name: 📢 Summary
         run: |
-          echo "## 🎉 Vite Application Published to GHCR!" >> $GITHUB_STEP_SUMMARY
+          echo "## 🎉 Next.js Application Published to GHCR!" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### 📦 Version Details" >> $GITHUB_STEP_SUMMARY
           echo "- **Package Version**: \`${{ steps.get_image_tags.outputs.package_version }}\`" >> $GITHUB_STEP_SUMMARY
@@ -194,7 +187,7 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### 🔗 Quick Links" >> $GITHUB_STEP_SUMMARY
           echo "- [GitHub Release](https://github.com/${{ github.repository }}/releases/tag/v${{ steps.get_image_tags.outputs.package_version }})" >> $GITHUB_STEP_SUMMARY
-          echo "- [GHCR Package Page](https://github.com/orgs/${{ github.repository_owner }}/packages/container/package/pivirt-ui)" >> $GITHUB_STEP_SUMMARY
+          echo "- [GHCR Package Page](https://github.com/orgs/${{ github.repository_owner }}/packages/container/package/pishop-frontend)" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### 📥 Pull Command" >> $GITHUB_STEP_SUMMARY
           echo "\`\`\`bash" >> $GITHUB_STEP_SUMMARY

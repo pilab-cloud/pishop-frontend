@@ -18,19 +18,15 @@ export function OrderConfirmationContent() {
   const orderId = searchParams.get('order_id')
 
   const [order, setOrder] = useState<Order | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(Boolean(orderId))
+  const [error, setError] = useState<string | null>(
+    orderId ? null : 'No order was specified.',
+  )
 
   useEffect(() => {
-    if (!orderId) {
-      setLoading(false)
-      setError('No order was specified.')
-      return
-    }
+    if (!orderId) return
 
     let cancelled = false
-    setLoading(true)
-    setError(null)
 
     client
       .getOrder(orderId)

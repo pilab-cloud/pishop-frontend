@@ -48,6 +48,9 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     }
 
     document.documentElement.setAttribute('data-theme', themeToSet)
+    // Hydration read: the InitTheme script already applied the stored/system
+    // theme to <html>; this mirrors it into React state after mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setThemeState(themeToSet)
   }, [])
 

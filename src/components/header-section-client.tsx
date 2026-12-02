@@ -31,6 +31,7 @@ export const HeaderSectionClient = ({
         collections={collections}
         logo={logo}
         navItems={navItems}
+        categoryTree={categoryTree}
       />
 
       {/* Desktop Header */}

@@ -1,8 +1,11 @@
 import { Metadata } from 'next'
+import Link from 'next/link'
 import { Suspense } from 'react'
 import { client, Product, ProductSearchInput, ProductSortBy, SortOrder } from '@/lib/client'
 import { ProductGrid } from '@/components/products/product-grid'
+import { ProductFilters } from '@/components/products/product-filters'
 import { BreadcrumbBar } from '@/components/products/breadcrumb-bar'
+import { getFilterCategories } from '@/lib/catalog-filters'
 import { SearchSortSelect } from './SearchSortSelect'
 
 export const dynamic = 'force-dynamic'
@@ -155,7 +158,10 @@ const PaginationControls: React.FC<{
 const SearchPageContent: React.FC<SearchPageProps> = async ({ searchParams }) => {
   const params = await searchParams
 
-  const { products, total, page, totalPages } = await getSearchResults(params)
+  const [{ products, total, page, totalPages }, categories] = await Promise.all([
+    getSearchResults(params),
+    getFilterCategories(),
+  ])
 
   return (
     <>
@@ -173,24 +179,32 @@ const SearchPageContent: React.FC<SearchPageProps> = async ({ searchParams }) =>
           </h1>
         </div>
 
-        <SearchFilters searchParams={params} total={total} />
-
-        {products.length > 0 ? (
-          <>
-            <ProductGrid products={products} />
-            <PaginationControls searchParams={params} totalPages={totalPages} />
-          </>
-        ) : (
-          <div className="py-16 text-center">
-            <p className="text-lg text-gray-600">
-              No products found.
-              {params.q && <span> Try a different search term.</span>}
-            </p>
-            <a href="/search" className="mt-4 inline-block text-primary hover:underline">
-              Clear filters
-            </a>
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
+          <div className="md:col-span-3">
+            <ProductFilters basePath="/search" categories={categories} />
           </div>
-        )}
+
+          <div className="md:col-span-9">
+            <SearchFilters searchParams={params} total={total} />
+
+            {products.length > 0 ? (
+              <>
+                <ProductGrid products={products} />
+                <PaginationControls searchParams={params} totalPages={totalPages} />
+              </>
+            ) : (
+              <div className="py-16 text-center">
+                <p className="text-lg text-gray-600">
+                  No products found.
+                  {params.q && <span> Try a different search term.</span>}
+                </p>
+                <Link href="/search" className="mt-4 inline-block text-primary hover:underline">
+                  Clear filters
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </>
   )

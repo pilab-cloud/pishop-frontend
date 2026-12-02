@@ -4,9 +4,11 @@ import { MiniProductList } from '@/components/products/mini-product-list'
 import { client } from '@/lib/client'
 
 export const MiniProductListBlock: React.FC<MiniProductListProps> = async (props) => {
-  const newArrivalsIds = props.newArrivals?.map((p) => typeof p.product === 'string' ? p.product : p.product.id) || []
-  const topRatedIds = props.topRated?.map((p) => typeof p.product === 'string' ? p.product : p.product.id) || []
-  const bestSellersIds = props.bestSellers?.map((p) => typeof p.product === 'string' ? p.product : p.product.id) || []
+  // `product` is a text field holding the storefront product ID (see
+  // src/fields/product-select/index.ts), so it is always a plain string here.
+  const newArrivalsIds = props.newArrivals?.map((p) => p.product).filter(Boolean) || []
+  const topRatedIds = props.topRated?.map((p) => p.product).filter(Boolean) || []
+  const bestSellersIds = props.bestSellers?.map((p) => p.product).filter(Boolean) || []
 
   // Collect all unique IDs to fetch them at once
   const allIds = Array.from(new Set([...newArrivalsIds, ...topRatedIds, ...bestSellersIds]))

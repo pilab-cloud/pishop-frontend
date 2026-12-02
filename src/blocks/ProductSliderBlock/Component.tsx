@@ -16,6 +16,10 @@ export const ProductSliderBlock: React.FC<ProductSliderProps> = async (props) =>
 
   const fetchedProducts = await client.getProductsByIds(productIds)
 
+  // Hide the whole section (heading included) when the catalog is unavailable
+  // or none of the selected products resolve, instead of rendering an empty band.
+  if (fetchedProducts.length === 0) return null
+
   return (
     <section className="relative overflow-hidden bg-dana-light-gray py-14">
       <div className="mx-auto max-w-[1280px] px-5">

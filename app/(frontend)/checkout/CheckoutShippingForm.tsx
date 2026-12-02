@@ -34,6 +34,10 @@ interface CheckoutFormData {
   shippingMethod: string
   shippingDestination?: string
   shippingAddress: ShippingAddress
+  billingAddress: ShippingAddress
+  invoiceSameAsShipping: boolean
+  billingCompany: string
+  billingTaxId: string
 }
 
 interface CheckoutShippingFormProps {
@@ -41,10 +45,11 @@ interface CheckoutShippingFormProps {
   formErrors: Record<string, string>
   onInputChange: (field: string, value: string) => void
   onAddressChange: (
-    addressType: 'shippingAddress',
+    addressType: 'shippingAddress' | 'billingAddress',
     field: string,
     value: string,
   ) => void
+  onBillingSameChange: (same: boolean) => void
   onBack: () => void
   onNext: () => void
 }
@@ -54,9 +59,13 @@ export const CheckoutShippingForm = ({
   formErrors,
   onInputChange,
   onAddressChange,
+  onBillingSameChange,
   onBack,
   onNext,
 }: CheckoutShippingFormProps) => {
+  const isParcelBox =
+    formData.shippingMethod === 'foxpost' || formData.shippingMethod === 'gls'
+  const billingSameAsShipping = formData.invoiceSameAsShipping && !isParcelBox
   return (
     <div className="space-y-6">
       <div className="space-y-4">
@@ -322,6 +331,134 @@ export const CheckoutShippingForm = ({
             </div>
           </div>
         )}
+
+        {/* Invoicing / billing details */}
+        <div className="space-y-4">
+          <Separator />
+          <h4 className="text-lg font-semibold">Invoicing details</h4>
+
+          {!isParcelBox && (
+            <label className="flex items-center space-x-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={formData.invoiceSameAsShipping}
+                onChange={(e) => onBillingSameChange(e.target.checked)}
+                className="accent-primary"
+              />
+              <span className="text-sm">
+                Billing address is the same as the delivery address
+              </span>
+            </label>
+          )}
+
+          {isParcelBox && (
+            <p className="text-sm text-muted-foreground">
+              Please add the address the invoice should be issued to.
+            </p>
+          )}
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <FloatingLabelInput
+              id="billingCompany"
+              label="Company name (optional)"
+              type="text"
+              value={formData.billingCompany}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                onInputChange('billingCompany', e.target.value)
+              }
+              placeholder="Acme Kft."
+            />
+            <FloatingLabelInput
+              id="billingTaxId"
+              label="Tax number / VAT ID (optional)"
+              type="text"
+              value={formData.billingTaxId}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                onInputChange('billingTaxId', e.target.value)
+              }
+              placeholder="12345678-1-42"
+            />
+          </div>
+
+          {!billingSameAsShipping && (
+            <div className="space-y-4">
+              <div>
+                <FloatingLabelInput
+                  id="billingAddress1"
+                  label="Billing address line 1"
+                  type="text"
+                  value={formData.billingAddress.address1}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    onAddressChange('billingAddress', 'address1', e.target.value)
+                  }
+                  placeholder="123 Main Street"
+                  icon={<MapPin className="w-4 h-4" />}
+                  required
+                  className={formErrors.billingAddress1 ? 'border-destructive' : ''}
+                />
+                {formErrors.billingAddress1 && (
+                  <p className="text-sm text-destructive mt-1">{formErrors.billingAddress1}</p>
+                )}
+              </div>
+              <FloatingLabelInput
+                id="billingAddress2"
+                label="Billing address line 2 (optional)"
+                type="text"
+                value={formData.billingAddress.address2}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                  onAddressChange('billingAddress', 'address2', e.target.value)
+                }
+                placeholder="Apartment, suite, etc."
+              />
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <FloatingLabelInput
+                    id="billingCity"
+                    label="City"
+                    type="text"
+                    value={formData.billingAddress.city}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                      onAddressChange('billingAddress', 'city', e.target.value)
+                    }
+                    placeholder="Budapest"
+                    required
+                    className={formErrors.billingCity ? 'border-destructive' : ''}
+                  />
+                  {formErrors.billingCity && (
+                    <p className="text-sm text-destructive mt-1">{formErrors.billingCity}</p>
+                  )}
+                </div>
+                <FloatingLabelInput
+                  id="billingProvince"
+                  label="State/Province"
+                  type="text"
+                  value={formData.billingAddress.province}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    onAddressChange('billingAddress', 'province', e.target.value)
+                  }
+                  placeholder="Pest"
+                />
+                <div>
+                  <FloatingLabelInput
+                    id="billingZip"
+                    label="ZIP Code"
+                    type="text"
+                    value={formData.billingAddress.zip}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                      onAddressChange('billingAddress', 'zip', e.target.value)
+                    }
+                    placeholder="1067"
+                    required
+                    className={formErrors.billingZip ? 'border-destructive' : ''}
+                  />
+                  {formErrors.billingZip && (
+                    <p className="text-sm text-destructive mt-1">{formErrors.billingZip}</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="flex justify-between pt-4">

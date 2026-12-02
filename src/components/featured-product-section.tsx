@@ -96,7 +96,7 @@ export const FeaturedProductSection = ({ title = "Featured Product", product }: 
                 )}
 
                 <div className="flex-1">
-                  <div className="text-primary text-xs font-bold mb-1 uppercase">{product.categories?.[0]?.title || 'Product'}</div>
+                  <div className="text-primary text-xs font-bold mb-1 uppercase">{product.category?.name || 'Product'}</div>
                   <h4 className="font-bold text-lg mb-2 line-clamp-1">{product.name}</h4>
                   <p className="text-xs text-gray-400 mb-4 line-clamp-2">
                     {product.shortDescription || product.description?.slice(0, 80)}

@@ -99,6 +99,9 @@ async function main() {
   ])
   // Upload a logo for header/footer (reuse hero image 1 as placeholder)
   const logoForGlobals = await uploadMedia('1.jpg', 'Site logo placeholder')
+  if (!logoForGlobals) {
+    throw new Error('Could not upload the site logo (public/assets/images/products/1.jpg missing).')
+  }
 
   // ─── HEADER GLOBAL ───
   console.log('Seeding Header global...')

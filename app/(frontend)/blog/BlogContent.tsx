@@ -7,6 +7,7 @@ import type { Post } from '@/payload-types'
 import { cache, use } from 'react'
 import { unstable_cache } from 'next/cache'
 import Image from 'next/image'
+import Link from 'next/link'
 
 const baseUrl = process.env.SITE_BASE_URL || 'https://shop.pilab.hu'
 
@@ -92,7 +93,7 @@ export function BlogContent() {
                 )}
                 <div className="p-6">
                   <h2 className="text-xl font-bold mb-2 hover:text-blue-600">
-                    <a href={`/blog/${post.slug}`}>{post.title}</a>
+                    <Link href={`/blog/${post.slug}`}>{post.title}</Link>
                   </h2>
                   {post.meta?.description && (
                     <p className="text-gray-600 mb-4 line-clamp-3">{post.meta.description}</p>

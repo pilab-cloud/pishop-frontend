@@ -8,7 +8,9 @@ export const FeaturedProductBlock: React.FC<FeaturedProductProps> = async (props
 
   if (!productRel) return null
 
-  const productId = typeof productRel === 'string' ? productRel : productRel.id
+  // `product` is a text field holding the storefront product ID (see
+  // src/fields/product-select/index.ts), so it is always a plain string here.
+  const productId = productRel
   let fetchedProduct = null
   
   try {

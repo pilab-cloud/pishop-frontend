@@ -9,6 +9,7 @@ import { StarRating } from '@/components/product/star-rating'
 import { VariantSelector } from '@/components/product/variant-selector'
 import { Product } from '@/lib/client'
 import { useCartStore } from '@/store/cart-store'
+import { useWishlistStore } from '@/store/wishlist-store'
 import { Heart, ShoppingCart } from 'lucide-react'
 import { FC, useState } from 'react'
 
@@ -18,6 +19,8 @@ type ProductDescriptionProps = {
 
 export const ProductDescription: FC<ProductDescriptionProps> = ({ product }) => {
   const addToCart = useCartStore((state) => state.addToCart)
+  const wishlistIds = useWishlistStore((state) => state.productIds)
+  const inWishlist = wishlistIds.includes(product.id)
   const [quantity, setQuantity] = useState(1)
   const { state, updateOption } = useProduct()
   const updateURL = useUpdateURL()
@@ -131,10 +134,14 @@ export const ProductDescription: FC<ProductDescriptionProps> = ({ product }) => 
             Buy now
           </button>
           <button
-            className="flex items-center justify-center border border-white/30 bg-transparent p-3 text-white transition-colors hover:bg-white/10"
-            aria-label="Add to wishlist"
+            onClick={() => useWishlistStore.getState().toggle(product.id)}
+            className={`flex items-center justify-center border border-white/30 p-3 transition-colors ${
+              inWishlist ? 'bg-primary text-black' : 'bg-transparent text-white hover:bg-white/10'
+            }`}
+            aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+            aria-pressed={inWishlist}
           >
-            <Heart className="h-5 w-5" />
+            <Heart className={`h-5 w-5 ${inWishlist ? 'fill-current' : ''}`} />
           </button>
         </div>
       </div>

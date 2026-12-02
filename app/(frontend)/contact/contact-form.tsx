@@ -6,22 +6,20 @@ import {
   FloatingTextarea,
 } from "@/components/ui/floating-label-input";
 import { useActionState } from "react";
-import { z } from "zod";
-import createUser from "./actions";
+import { submitContactMessage, type ContactFormState } from "./actions";
 
-const schema = z.object({
-  email: z.email({
-    error: "Invalid Email",
-  }),
-});
-
-const initialState = {
-  errors: {},
+const initialState: ContactFormState = {
   success: false,
+  errors: {},
 };
 
 export function ContactForm() {
-  const [state, formAction, pending] = useActionState(createUser, initialState);
+  const [state, formAction, pending] = useActionState(
+    submitContactMessage,
+    initialState,
+  );
+
+  const errors = state.errors || {};
 
   return (
     <form action={formAction} className="flex flex-col gap-8" method="POST">
@@ -32,7 +30,6 @@ export function ContactForm() {
           required
           name="name"
         />
-
         <FloatingLabelInput
           type="email"
           label="Your Email"
@@ -56,6 +53,25 @@ export function ContactForm() {
         className="w-full"
         rows={8}
       />
+
+      {(errors.name || errors.email || errors.subject || errors.message) && (
+        <ul className="list-inside list-disc text-sm text-destructive">
+          {[...(errors.name || []), ...(errors.email || []), ...(errors.subject || []), ...(errors.message || [])].map(
+            (error) => (
+              <li key={error}>{error}</li>
+            ),
+          )}
+        </ul>
+      )}
+
+      {state.message && (
+        <p
+          className={`text-sm ${state.success ? "text-green-700" : "text-destructive"}`}
+          role="status"
+        >
+          {state.message}
+        </p>
+      )}
 
       <Button type="submit" disabled={pending}>
         {pending ? "Submitting..." : "Submit"}

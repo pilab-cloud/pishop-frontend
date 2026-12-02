@@ -3,11 +3,12 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useRouter } from 'next/navigation'
 import { FC, useCallback, useMemo } from 'react'
-import { FaArrowsAltH, FaCartPlus, FaEye, FaRegHeart } from 'react-icons/fa'
+import { FaArrowsAltH, FaCartPlus, FaEye, FaHeart, FaRegHeart } from 'react-icons/fa'
 
 import type { Product } from '@/lib/client'
 import { cn } from '@/lib/utils'
 import { useCartStore } from '@/store/cart-store'
+import { useWishlistStore } from '@/store/wishlist-store'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@ui/tooltip'
 
 type ProductButtonsProps = {
@@ -31,6 +32,8 @@ export const ProductButtons: FC<ProductButtonsProps> = ({
 }) => {
   const router = useRouter()
   const { addToCart, isLoading } = useCartStore()
+  const wishlistIds = useWishlistStore((state) => state.productIds)
+  const inWishlist = Boolean(product && wishlistIds.includes(product.id))
 
   const resolvedHandle = handle ?? product?.slug ?? ''
 
@@ -141,25 +144,27 @@ export const ProductButtons: FC<ProductButtonsProps> = ({
                 <motion.button
                   type="button"
                   animate="visible"
-                  aria-label="Add to wishlist"
-                  disabled={noWishlist}
+                  aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+                  aria-pressed={inWishlist}
+                  disabled={noWishlist || !product}
                   exit="hidden"
                   initial="hidden"
+                  onClick={() => product && useWishlistStore.getState().toggle(product.id)}
                   transition={{ duration: 0.2 }}
                   variants={buttonVariants}
                   whileHover={whileHover}
                   className={cn(
                     baseButtonClasses,
-                    'bg-blue-800',
-                    noWishlist
+                    inWishlist ? 'bg-primary text-black' : 'bg-blue-800',
+                    noWishlist || !product
                       ? 'cursor-not-allowed opacity-60'
                       : 'cursor-pointer hover:bg-primary/90',
                   )}
                 >
-                  <FaRegHeart />
+                  {inWishlist ? <FaHeart /> : <FaRegHeart />}
                 </motion.button>
               </TooltipTrigger>
-              <TooltipContent>Add to wishlist</TooltipContent>
+              <TooltipContent>{inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}</TooltipContent>
             </Tooltip>
 
             <Tooltip delayDuration={0}>

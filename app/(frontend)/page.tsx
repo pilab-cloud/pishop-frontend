@@ -47,7 +47,7 @@ export default async function Home() {
       <div className="flex flex-col items-center justify-center min-h-[60vh] py-20 px-4">
         <h1 className="text-3xl font-bold text-gray-800 mb-4">Homepage Setup Required</h1>
         <p className="text-gray-600 mb-8 max-w-lg text-center">
-          The homepage is now driven by the CMS. Please log in to the admin panel and create a new Page with the slug "home" to configure this view.
+          The homepage is now driven by the CMS. Please log in to the admin panel and create a new Page with the slug &quot;home&quot; to configure this view.
         </p>
       </div>
     )

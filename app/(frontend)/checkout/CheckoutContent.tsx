@@ -40,6 +40,9 @@ interface CheckoutFormData {
     country: string
     zip: string
   }
+  invoiceSameAsShipping: boolean
+  billingCompany: string
+  billingTaxId: string
 }
 
 export function CheckoutContent() {
@@ -78,6 +81,9 @@ export function CheckoutContent() {
       country: 'HU',
       zip: '',
     },
+    invoiceSameAsShipping: true,
+    billingCompany: '',
+    billingTaxId: '',
   })
 
   useEffect(() => {
@@ -104,7 +110,11 @@ export function CheckoutContent() {
           } else if (formData.shippingMethod === 'mpl' || formData.shippingMethod === 'sameday') {
             destination = {
               address: {
-                address: formData.shippingAddress,
+                address: {
+                  ...formData.shippingAddress,
+                  firstName: formData.firstName.trim(),
+                  lastName: formData.lastName.trim(),
+                },
                 contactName: `${formData.firstName} ${formData.lastName}`.trim(),
               },
             }
@@ -156,31 +166,63 @@ export function CheckoutContent() {
       if (!formData.shippingAddress.zip.trim()) errors.shippingZip = 'ZIP code is required'
     }
 
+    // Invoicing data: when the billing address differs from the shipping one
+    // (or the order is delivered to a parcel box, which has no street address),
+    // it has to be complete before a payment session is created.
+    if (!formData.invoiceSameAsShipping || isParcelBoxMethod()) {
+      if (!formData.billingAddress.address1.trim())
+        errors.billingAddress1 = 'Billing address is required'
+      if (!formData.billingAddress.city.trim()) errors.billingCity = 'Billing city is required'
+      if (!formData.billingAddress.zip.trim()) errors.billingZip = 'Billing ZIP code is required'
+    }
+
     setFormErrors(errors)
     return Object.keys(errors).length === 0
   }
 
-  const buildCustomerData = () => ({
-    email: formData.email.trim(),
-    firstName: formData.firstName.trim(),
-    lastName: formData.lastName.trim(),
-    phone: formData.phone.trim() || undefined,
-    isGuest: true,
-    shippingAddress: {
-      ...formData.shippingAddress,
+  const isParcelBoxMethod = () =>
+    formData.shippingMethod === 'foxpost' || formData.shippingMethod === 'gls'
+
+  const buildCustomerData = () => {
+    const recipient = {
       firstName: formData.firstName.trim(),
       lastName: formData.lastName.trim(),
-    },
-    billingAddress: {
-      ...formData.billingAddress,
+    }
+
+    // Parcel-box deliveries have no street address, so they always need an
+    // explicitly entered billing address even if "same as shipping" is ticked.
+    const billingSameAsShipping = formData.invoiceSameAsShipping && !isParcelBoxMethod()
+
+    const billingAddress = billingSameAsShipping
+      ? { ...formData.shippingAddress, ...recipient }
+      : { ...formData.billingAddress, ...recipient }
+
+    return {
+      email: formData.email.trim(),
       firstName: formData.firstName.trim(),
       lastName: formData.lastName.trim(),
-    },
-  })
+      phone: formData.phone.trim() || undefined,
+      isGuest: true,
+      shippingAddress: {
+        ...formData.shippingAddress,
+        ...recipient,
+      },
+      billingAddress: {
+        ...billingAddress,
+        company: formData.billingCompany.trim() || undefined,
+      },
+    }
+  }
+
+  // The billing tax number has no dedicated GraphQL input field, so it travels
+  // in the checkout metadata (and is available to order processing).
+  const buildCheckoutMetadata = () => {
+    const taxId = formData.billingTaxId.trim()
+    return taxId ? { taxId } : undefined
+  }
 
   const buildShippingData = () => ({
     methodId: formData.shippingMethod,
-    destination: formData.shippingDestination,
     address: {
       ...formData.shippingAddress,
       firstName: formData.firstName.trim(),
@@ -206,7 +248,12 @@ export function CheckoutContent() {
     setLoadingSession(true)
     setCheckoutError(null)
     try {
-      const session = await client.createCheckout(cart.id, buildCustomerData(), buildShippingData())
+      const session = await client.createCheckout(
+        cart.id,
+        buildCustomerData(),
+        buildShippingData(),
+        buildCheckoutMetadata(),
+      )
       setCheckoutSession(session)
       setCurrentStep(3)
     } catch (error) {
@@ -284,6 +331,7 @@ export function CheckoutContent() {
             cart.id,
             buildCustomerData(),
             buildShippingData(),
+            buildCheckoutMetadata(),
           )
           setCheckoutSession(updatedSession)
         } catch (error) {
@@ -314,6 +362,7 @@ export function CheckoutContent() {
             cart.id,
             buildCustomerData(),
             buildShippingData(),
+            buildCheckoutMetadata(),
           )
           setCheckoutSession(updatedSession)
         } catch (error) {
@@ -410,7 +459,9 @@ export function CheckoutContent() {
                       }}
                       formErrors={formErrors}
                       onInputChange={handleInputChange}
-                      onNext={() => setCurrentStep(2)}
+                      onNext={() => {
+                        if (validateAllInfo()) setCurrentStep(2)
+                      }}
                     />
                   )}
                 </div>
@@ -430,10 +481,17 @@ export function CheckoutContent() {
                         shippingMethod: formData.shippingMethod,
                         shippingDestination: formData.shippingDestination,
                         shippingAddress: formData.shippingAddress,
+                        billingAddress: formData.billingAddress,
+                        invoiceSameAsShipping: formData.invoiceSameAsShipping,
+                        billingCompany: formData.billingCompany,
+                        billingTaxId: formData.billingTaxId,
                       }}
                       formErrors={formErrors}
                       onInputChange={handleInputChange}
                       onAddressChange={handleAddressChange}
+                      onBillingSameChange={(same) =>
+                        setFormData((prev) => ({ ...prev, invoiceSameAsShipping: same }))
+                      }
                       onBack={() => setCurrentStep(1)}
                       onNext={goToPayment}
                     />

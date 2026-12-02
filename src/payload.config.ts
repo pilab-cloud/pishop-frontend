@@ -9,6 +9,8 @@ import { Pages } from './collections/Pages'
 import { Posts } from './collections/Posts'
 import { PromotionalContent } from './collections/PromotionalContent'
 import { Users } from './collections/Users'
+import { ContactMessages } from './collections/ContactMessages'
+import { NewsletterSubscribers } from './collections/NewsletterSubscribers'
 import { defaultLexical } from './fields/defaultLexical'
 import { Footer } from './Footer/config'
 import { Header } from './Header/config'
@@ -68,7 +70,7 @@ export default buildConfig({
     url: process.env.DATABASE_URI || '',
   }),
   // database-adapter-config-end
-  collections: [Pages, Posts, Media, Users, PromotionalContent],
+  collections: [Pages, Posts, Media, Users, PromotionalContent, ContactMessages, NewsletterSubscribers],
   cors: [getServerSideURL()].filter(Boolean),
   blocks: [
     BestSellersBlock,

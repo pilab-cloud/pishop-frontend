@@ -11,7 +11,9 @@ export const HeroSliderBlock: React.FC<HeroSliderProps> = (props) => {
 
   // Currently our HeroSection only supports 1 slide visually, so we pass the first one.
   const firstSlide = slides[0]
-  const productId = typeof firstSlide.product === 'string' ? firstSlide.product : firstSlide.product?.id
+  // `product` is a text field holding the storefront product ID (see
+  // src/fields/product-select/index.ts), so it is always a plain string here.
+  const productId = firstSlide.product || undefined
 
   return (
     <HeroSection 
@@ -19,7 +21,7 @@ export const HeroSliderBlock: React.FC<HeroSliderProps> = (props) => {
       badgeText={firstSlide.badgeText || undefined}
       overrideTitle={firstSlide.overrideTitle || undefined}
       overrideDescription={firstSlide.overrideDescription || undefined}
-      backgroundImageUrl={typeof firstSlide.backgroundImage === 'object' && firstSlide.backgroundImage !== null ? firstSlide.backgroundImage.url : undefined}
+      backgroundImageUrl={typeof firstSlide.backgroundImage === 'object' && firstSlide.backgroundImage !== null ? firstSlide.backgroundImage.url ?? undefined : undefined}
     />
   )
 }

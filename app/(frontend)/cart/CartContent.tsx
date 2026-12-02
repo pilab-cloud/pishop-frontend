@@ -230,6 +230,7 @@ export function CartContent() {
                             size="icon"
                             onClick={() => decrementQuantity(item.id, item.quantity)}
                             disabled={isLoading}
+                            aria-label="Decrease quantity"
                           >
                             <Minus className="w-4 h-4" />
                           </Button>
@@ -242,12 +243,14 @@ export function CartContent() {
                             }
                             className="w-20 text-center"
                             disabled={isLoading}
+                            aria-label="Quantity"
                           />
                           <Button
                             variant="outline"
                             size="icon"
                             onClick={() => incrementQuantity(item.id, item.quantity)}
                             disabled={isLoading}
+                            aria-label="Increase quantity"
                           >
                             <Plus className="w-4 h-4" />
                           </Button>
@@ -268,6 +271,7 @@ export function CartContent() {
                             onClick={() => removeFromCart(item.id)}
                             disabled={isLoading}
                             className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                            aria-label="Remove item"
                           >
                             <Trash2 className="w-4 h-4" />
                           </Button>

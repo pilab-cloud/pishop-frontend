@@ -9,7 +9,7 @@ import { LoginForm } from './LoginForm'
 import { SignupForm } from './SignupForm'
 import { handleLogout } from './auth-handlers'
 
-export const AuthSectionTop = () => {
+export const AuthSectionTop = ({ compact = false }: { compact?: boolean }) => {
   const [activeTab, setActiveTab] = useState<'login' | 'signup'>('login')
   const [open, setOpen] = useState(false)
   const { user, hydrated, hydrate, clear } = useAuthStore()
@@ -26,9 +26,13 @@ export const AuthSectionTop = () => {
 
   if (user) {
     const trigger = (
-      <button className="flex items-center gap-1.5 text-white hover:text-primary transition-colors text-sm font-medium">
+      <button
+        className="flex items-center gap-1.5 text-white hover:text-primary transition-colors text-sm font-medium"
+        aria-label={`Account: ${user.email}`}
+        title={user.email}
+      >
         <FaUser className="h-2.5 w-2.5" />
-        <span>Hi, {user.firstName || user.email}</span>
+        {!compact && <span>Hi, {user.firstName || user.email}</span>}
       </button>
     )
 
@@ -53,11 +57,14 @@ export const AuthSectionTop = () => {
   }
 
   const trigger = (
-    <button className="flex items-center gap-1.5 text-white hover:text-primary transition-colors text-sm font-medium">
+    <button
+      className="flex items-center gap-1.5 text-white hover:text-primary transition-colors text-sm font-medium"
+      aria-label="Sign in or register"
+    >
       <FaUser className="h-2.5 w-2.5" />
-      <span>sign in</span>
-      <span className="text-gray-500">or</span>
-      <span>register</span>
+      {!compact && <span>sign in</span>}
+      {!compact && <span className="text-gray-500">or</span>}
+      {!compact && <span>register</span>}
     </button>
   )
 

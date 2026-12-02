@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { FancyTitle } from '@/components/fancy-title'
 import { Input } from '@/components/ui/input'
-import { client } from '@/lib/client'
 import type { Order } from '@/lib/client/types'
 import { Loader2, PackageSearch } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
@@ -31,12 +30,20 @@ export function OrderTrackingContent() {
     setOrder(null)
 
     try {
-      const result = await client.getOrderByNumber(orderNumber.trim())
-      if (result.customerEmail.trim().toLowerCase() !== email.trim().toLowerCase()) {
-        setError('No order found matching that order number and email.')
+      const response = await fetch('/api/order-lookup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderNumber: orderNumber.trim(), email: email.trim() }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        setError(data.error || 'No order found matching that order number and email.')
         return
       }
-      setOrder(result)
+
+      setOrder(data.order as Order)
     } catch (err) {
       console.error('Failed to look up order:', err)
       setError('No order found matching that order number and email.')

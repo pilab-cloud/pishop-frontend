@@ -1,7 +1,7 @@
 'use client'
 
 import type { TextFieldClientComponent } from 'payload'
-import { useEffect, useMemo, useState } from 'react'
+import { type ComponentProps, useEffect, useMemo, useState } from 'react'
 
 import { Product, client } from '@/lib/client'
 import { SelectField as PayloadSelectField } from '@payloadcms/ui'
@@ -49,10 +49,13 @@ export const ProductSelectComponent: TextFieldClientComponent = (props) => {
     options: loading ? [] : options,
   }
 
+  // The backing field is a `text` field rendered as a select, so its client
+  // field type differs from what SelectField expects. The shape is compatible
+  // at runtime (options + value + onChange are all present).
   const newProps = {
     ...props,
     field: fieldWithOptions,
-  }
+  } as unknown as ComponentProps<typeof PayloadSelectField>
 
   if (loading) {
     return (

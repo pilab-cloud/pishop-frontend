@@ -1,6 +1,7 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
+import type { CategoryTreeNode } from '@/lib/client/types'
 import { cn } from '@/lib/utils'
 import { Header, Media } from '@/payload-types'
 import dynamic from 'next/dynamic'
@@ -20,6 +21,7 @@ const AuthPopover = dynamic(
     loading: () => <div className="w-30 h-6 bg-gray-200 animate-pulse rounded" />,
   },
 )
+
 const CartIcon = dynamic(() => import('./cart-icon').then((mod) => ({ default: mod.CartIcon })), {
   ssr: false,
   loading: () => <div className="w-4 h-4 animate-pulse rounded" />,
@@ -31,6 +33,7 @@ interface HeaderSectionMobileProps {
   collections: any[]
   logo: Media
   navItems: any[]
+  categoryTree: CategoryTreeNode[]
 }
 
 export const HeaderSectionMobile = ({
@@ -39,6 +42,7 @@ export const HeaderSectionMobile = ({
   collections,
   logo,
   navItems,
+  categoryTree,
 }: HeaderSectionMobileProps) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [isSearchOpen, setIsSearchOpen] = useState(false)
@@ -86,7 +90,7 @@ export const HeaderSectionMobile = ({
           >
             <FaSearch />
           </Button>
-          <AuthPopover />
+          <AuthPopover compact />
           <CartIcon variant="mobile" />
         </div>
       </div>
@@ -137,42 +141,11 @@ export const HeaderSectionMobile = ({
             {/* Drawer Content */}
             <div className="flex-1 overflow-y-auto h-full pb-20">
               <ul className="flex flex-col w-full">
-                {/* Static demo items matching reference functionality */}
-                <li className="border-b border-gray-100">
-                  <MobileAccordionItem title="Headphone">
-                    <ul className="py-1">
-                      <li><a href="#" className="block py-2 text-gray-500 hover:text-primary pl-4 border-b border-gray-50">Headphone 1</a></li>
-                      <li><a href="#" className="block py-2 text-gray-500 hover:text-primary pl-4 border-b border-gray-50">Headphone 2</a></li>
-                      <li><a href="#" className="block py-2 text-gray-500 hover:text-primary pl-4 border-b border-gray-50">Headphone 3</a></li>
-                      <li><a href="#" className="block py-2 text-gray-500 hover:text-primary pl-4">Headphone 4</a></li>
-                    </ul>
-                  </MobileAccordionItem>
-                </li>
-                <li className="border-b border-gray-100">
-                  <MobileAccordionItem title="Smart watch">
-                    <ul className="py-1">
-                      <li>
-                        <MobileAccordionItem title="Laptop" isSubLevel={true}>
-                          <ul className="py-1">
-                            <li><a href="#" className="block py-2 text-gray-500 hover:text-primary pl-8 border-b border-gray-50">Apple</a></li>
-                            <li><a href="#" className="block py-2 text-gray-500 hover:text-primary pl-8 border-b border-gray-50">Samsung</a></li>
-                            <li><a href="#" className="block py-2 text-gray-500 hover:text-primary pl-8">Sony</a></li>
-                          </ul>
-                        </MobileAccordionItem>
-                      </li>
-                      <li>
-                        <MobileAccordionItem title="Accessories" isSubLevel={true}>
-                          <ul className="py-1">
-                            <li><a href="#" className="block py-2 text-gray-500 hover:text-primary pl-8 border-b border-gray-50">Submenu1</a></li>
-                            <li><a href="#" className="block py-2 text-gray-500 hover:text-primary pl-8 border-b border-gray-50">Submenu2</a></li>
-                            <li><a href="#" className="block py-2 text-gray-500 hover:text-primary pl-8">Submenu3</a></li>
-                          </ul>
-                        </MobileAccordionItem>
-                      </li>
-                    </ul>
-                  </MobileAccordionItem>
-                </li>
-                
+                {/* Dynamic Categories from the storefront API */}
+                {categoryTree.map((node) => (
+                  <MobileCategoryNode key={node.category.id} node={node} onNavigate={() => setIsMobileMenuOpen(false)} />
+                ))}
+
                 {/* Dynamic Collections from Payload */}
                 <li className="border-b border-gray-100">
                   <MobileAccordionItem title="Collections">
@@ -209,6 +182,62 @@ export const HeaderSectionMobile = ({
         </>
       )}
     </>
+  )
+}
+
+// Recursive category entry for the mobile drawer, driven by the storefront
+// category tree instead of hardcoded demo items.
+const MobileCategoryNode = ({
+  node,
+  depth = 0,
+  onNavigate,
+}: {
+  node: CategoryTreeNode
+  depth?: number
+  onNavigate: () => void
+}) => {
+  const { category, children } = node
+  const hasChildren = Boolean(children && children.length > 0)
+  const paddingLeft = depth === 0 ? 'pl-4' : 'pl-8'
+
+  if (!hasChildren) {
+    return (
+      <li className="border-b border-gray-100 last:border-b-0">
+        <Link
+          href={`/collections/${category.slug}`}
+          onClick={onNavigate}
+          className={`block py-2 text-gray-500 hover:text-primary ${paddingLeft}`}
+        >
+          {category.name}
+        </Link>
+      </li>
+    )
+  }
+
+  return (
+    <li className="border-b border-gray-100">
+      <MobileAccordionItem title={category.name}>
+        <ul className="py-1">
+          <li>
+            <Link
+              href={`/collections/${category.slug}`}
+              onClick={onNavigate}
+              className={`block py-2 text-gray-500 hover:text-primary ${paddingLeft} border-b border-gray-50`}
+            >
+              All {category.name}
+            </Link>
+          </li>
+          {children!.map((child) => (
+            <MobileCategoryNode
+              key={child.category.id}
+              node={child}
+              depth={depth + 1}
+              onNavigate={onNavigate}
+            />
+          ))}
+        </ul>
+      </MobileAccordionItem>
+    </li>
   )
 }
 

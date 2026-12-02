@@ -953,6 +953,7 @@ export class PiShopClient {
       methodId: string
       address: Address
     },
+    metadata?: Record<string, unknown>,
   ): Promise<CheckoutSession> {
     const checkoutCartId = cartId || this._cartId
     if (!checkoutCartId) {
@@ -966,6 +967,7 @@ export class PiShopClient {
           cartId: checkoutCartId,
           customer,
           shipping,
+          ...(metadata ? { metadata } : {}),
         },
       },
     })
@@ -1312,8 +1314,19 @@ export class PiShopClient {
   }
 }
 
+/**
+ * Server-side rendering has no origin, so it talks to the gateway directly.
+ * The browser goes through the same-origin proxy, which attaches the httpOnly
+ * access token and hides the API host.
+ */
+const SERVER_GRAPHQL_URL =
+  process.env.GRAPHQL_UPSTREAM_URL ||
+  process.env.NEXT_PUBLIC_GRAPHQL_URL ||
+  'http://localhost:8091/storefront.graphql'
+
 const client = new PiShopClient({
-  apiUrl: process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:8080/storefront.graphql',
+  apiUrl:
+    typeof window === 'undefined' ? SERVER_GRAPHQL_URL : '/api/storefront/graphql',
 })
 
 export default client
