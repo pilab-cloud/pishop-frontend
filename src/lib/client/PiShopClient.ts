@@ -10,6 +10,8 @@ import type {
   UpdateCartItemResponse,
   ApplyDiscountResponse,
   RemoveDiscountResponse,
+  ApplyGiftCardResponse,
+  RemoveGiftCardResponse,
   SetShippingMethodResponse,
   MergeCartsResponse,
   ClearCartResponse,
@@ -68,6 +70,7 @@ import {
   GET_PARCEL_BOXES,
 } from './queries/cart'
 import { APPLY_COUPON, REMOVE_COUPON } from './queries/discount'
+import { APPLY_GIFT_CARD, REMOVE_GIFT_CARD } from './queries/giftcard'
 import {
   CREATE_CHECKOUT,
   UPDATE_CHECKOUT_CUSTOMER,
@@ -926,6 +929,64 @@ export class PiShopClient {
     }
 
     return data.removeDiscount.cart as Cart
+  }
+
+  // ==================== Gift Card Operations ====================
+
+  /**
+   * Book a gift card for the current cart.
+   *
+   * The balance is held for 30 minutes and is not deducted until the order is
+   * created. Pass `amount` (minor units) to book a partial amount.
+   */
+  async applyGiftCard(code: string, amount?: number): Promise<Cart> {
+    if (!this._cartId) {
+      throw new Error('No active cart')
+    }
+
+    const { data } = await this.client.mutate<ApplyGiftCardResponse>({
+      mutation: APPLY_GIFT_CARD,
+      variables: {
+        input: {
+          cartId: this._cartId,
+          code,
+          ...(amount ? { amount } : {}),
+        },
+      },
+    })
+
+    if (!data?.applyGiftCard.success || !data.applyGiftCard.cart) {
+      const error = data?.applyGiftCard.errors?.[0]
+      throw new Error(error?.message || 'Failed to book gift card')
+    }
+
+    return data.applyGiftCard.cart as Cart
+  }
+
+  /**
+   * Release a booked gift card from the current cart.
+   */
+  async removeGiftCard(code: string): Promise<Cart> {
+    if (!this._cartId) {
+      throw new Error('No active cart')
+    }
+
+    const { data } = await this.client.mutate<RemoveGiftCardResponse>({
+      mutation: REMOVE_GIFT_CARD,
+      variables: {
+        input: {
+          cartId: this._cartId,
+          code,
+        },
+      },
+    })
+
+    if (!data?.removeGiftCard.success || !data.removeGiftCard.cart) {
+      const error = data?.removeGiftCard.errors?.[0]
+      throw new Error(error?.message || 'Failed to remove gift card')
+    }
+
+    return data.removeGiftCard.cart as Cart
   }
 
   // ==================== Checkout Operations ====================

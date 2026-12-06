@@ -29,6 +29,13 @@ interface CheckoutOrderSummaryProps {
   onCouponCodeChange: (value: string) => void
   onApplyCoupon: () => void
   onRemoveCoupon: (couponId: string) => void
+  giftCardCode: string
+  giftCardLoading: boolean
+  giftCardError: string | null
+  giftCardDisabled?: boolean
+  onGiftCardCodeChange: (value: string) => void
+  onApplyGiftCard: () => void
+  onRemoveGiftCard: (code: string) => void
 }
 
 export const CheckoutOrderSummary = ({
@@ -39,8 +46,17 @@ export const CheckoutOrderSummary = ({
   onCouponCodeChange,
   onApplyCoupon,
   onRemoveCoupon,
+  giftCardCode,
+  giftCardLoading,
+  giftCardError,
+  giftCardDisabled = false,
+  onGiftCardCodeChange,
+  onApplyGiftCard,
+  onRemoveGiftCard,
 }: CheckoutOrderSummaryProps) => {
   const { t } = useTranslation('checkout')
+  const appliedCoupons =
+    cart?.appliedCoupons?.filter((coupon) => coupon.sourceType !== 'GIFT_CARD') ?? []
   return (
     <div className="lg:w-96">
       <Card className="sticky top-4">
@@ -112,10 +128,10 @@ export const CheckoutOrderSummary = ({
               </Button>
             </div>
             {couponError && <p className="text-sm text-destructive">{couponError}</p>}
-            {cart?.appliedCoupons && cart.appliedCoupons.length > 0 && (
+            {appliedCoupons.length > 0 && (
               <div className="space-y-2">
                 <p className="text-sm font-medium">{t('summary.appliedCoupons')}</p>
-                {cart.appliedCoupons.map((coupon) => (
+                {appliedCoupons.map((coupon) => (
                   <div
                     key={coupon.id}
                     className="flex items-center justify-between bg-success/10 border border-success/10 p-2"
@@ -140,6 +156,81 @@ export const CheckoutOrderSummary = ({
                         className="h-6 w-6 p-0 text-success hover:text-success hover:bg-success/10"
                       >
                         <span className="sr-only">{t('summary.removeCoupon')}</span>×
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Gift Card Section */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h4 className="text-sm font-medium">{t('summary.haveGiftCard')}</h4>
+            </div>
+            <div className="flex space-x-2">
+              <FloatingLabelInput
+                id="giftCardCode"
+                label={t('summary.giftCardCode')}
+                type="text"
+                value={giftCardCode}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                  onGiftCardCodeChange(e.target.value)
+                }
+                placeholder={t('summary.giftCardPlaceholder')}
+                className="flex-1"
+                disabled={giftCardDisabled}
+                onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) =>
+                  e.key === 'Enter' && onApplyGiftCard()
+                }
+              />
+              <Button
+                onClick={onApplyGiftCard}
+                disabled={giftCardDisabled || giftCardLoading || !giftCardCode.trim()}
+                variant="outline"
+                size="sm"
+                className="min-w-[80px]"
+              >
+                {giftCardLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : t('summary.apply')}
+              </Button>
+            </div>
+            {giftCardDisabled && (
+              <p className="text-xs text-muted-foreground">{t('summary.giftCardBeforePayment')}</p>
+            )}
+            {giftCardError && <p className="text-sm text-destructive">{giftCardError}</p>}
+            {cart?.bookedGiftCards && cart.bookedGiftCards.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-sm font-medium">{t('summary.appliedGiftCards')}</p>
+                {cart.bookedGiftCards.map((giftCard) => (
+                  <div
+                    key={giftCard.code}
+                    className="flex items-center justify-between bg-success/10 border border-success/10 p-2"
+                  >
+                    <div className="flex-1">
+                      <p className="text-sm font-medium text-success">{giftCard.code}</p>
+                      <p className="text-xs text-success">
+                        {t('summary.giftCardReservedUntil', {
+                          time: new Date(giftCard.bookingExpiresAt).toLocaleTimeString(),
+                        })}
+                      </p>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <span className="text-sm font-medium text-success">
+                        -
+                        {formatCurrency(
+                          giftCard.bookedAmount.amount,
+                          giftCard.bookedAmount.currencyCode,
+                        )}
+                      </span>
+                      <Button
+                        onClick={() => onRemoveGiftCard(giftCard.code)}
+                        disabled={giftCardDisabled || giftCardLoading}
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 w-6 p-0 text-success hover:text-success hover:bg-success/10"
+                      >
+                        <span className="sr-only">{t('summary.removeGiftCard')}</span>×
                       </Button>
                     </div>
                   </div>

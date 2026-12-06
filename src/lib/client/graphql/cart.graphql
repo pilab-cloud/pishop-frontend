@@ -185,6 +185,38 @@ type BookedGiftCard {
   bookingExpiresAt: Time!
 }
 
+input ApplyGiftCardInput {
+  "ID of the cart to book the gift card for"
+  cartId: ID!
+
+  "Gift card code"
+  code: String!
+
+  "Optional amount to book, in minor currency units. Defaults to the cart total."
+  amount: Int
+}
+
+type ApplyGiftCardResponse {
+  success: Boolean!
+  cart: Cart
+  bookedGiftCard: BookedGiftCard
+  errors: [Error!]!
+}
+
+input RemoveGiftCardInput {
+  "ID of the cart to release the gift card from"
+  cartId: ID!
+
+  "Gift card code"
+  code: String!
+}
+
+type RemoveGiftCardResponse {
+  success: Boolean!
+  cart: Cart
+  errors: [Error!]!
+}
+
 """
 AppliedItemDiscount represents a discount applied to a specific cart item.
 Tracks per-item discounts from coupons or promotions.
@@ -434,6 +466,18 @@ extend type Mutation {
     "Discount to remove"
     input: RemoveDiscountInput!
   ): RemoveDiscountResponse!
+
+  "Book a gift card for the cart (30-minute funds hold)"
+  applyGiftCard(
+    "Gift card booking details"
+    input: ApplyGiftCardInput!
+  ): ApplyGiftCardResponse!
+
+  "Release a gift-card hold from the cart"
+  removeGiftCard(
+    "Gift card to release"
+    input: RemoveGiftCardInput!
+  ): RemoveGiftCardResponse!
   
   "Set or change the shipping method for the cart"
   setShippingMethod(

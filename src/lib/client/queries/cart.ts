@@ -90,6 +90,7 @@ export const GET_CART = gql`
         id
         couponCode
         discountId
+        sourceType
         source
         appliedAt
         appliedBy

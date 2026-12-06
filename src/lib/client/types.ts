@@ -117,6 +117,7 @@ export interface AppliedCoupon {
   id: string;
   couponCode: string;
   discountId: string;
+  sourceType: 'COUPON' | 'PROMOTION_RULE' | 'GIFT_CARD' | 'MANUAL';
   source: 'MANUAL' | 'AUTO';
   appliedAt: string;
   appliedBy?: string;
@@ -246,6 +247,23 @@ export interface ApplyDiscountResponse {
 
 export interface RemoveDiscountResponse {
   removeDiscount: {
+    success: boolean;
+    cart?: Cart;
+    errors?: GraphQLError[];
+  };
+}
+
+export interface ApplyGiftCardResponse {
+  applyGiftCard: {
+    success: boolean;
+    cart?: Cart;
+    bookedGiftCard?: BookedGiftCard;
+    errors?: GraphQLError[];
+  };
+}
+
+export interface RemoveGiftCardResponse {
+  removeGiftCard: {
     success: boolean;
     cart?: Cart;
     errors?: GraphQLError[];

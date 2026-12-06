@@ -58,6 +58,9 @@ export function CheckoutContent() {
   const [couponCode, setCouponCode] = useState('')
   const [couponLoading, setCouponLoading] = useState(false)
   const [couponError, setCouponError] = useState<string | null>(null)
+  const [giftCardCode, setGiftCardCode] = useState('')
+  const [giftCardLoading, setGiftCardLoading] = useState(false)
+  const [giftCardError, setGiftCardError] = useState<string | null>(null)
   const [checkoutError, setCheckoutError] = useState<string | null>(null)
   const [formErrors, setFormErrors] = useState<Record<string, string>>({})
   const [formData, setFormData] = useState<CheckoutFormData>({
@@ -379,6 +382,81 @@ export function CheckoutContent() {
     }
   }
 
+  const applyGiftCard = async () => {
+    if (!giftCardCode.trim() || !cart) return
+    if (checkoutSession) {
+      setGiftCardError(t('summary.giftCardBeforePayment'))
+      return
+    }
+
+    setGiftCardLoading(true)
+    setGiftCardError(null)
+
+    try {
+      await client.applyGiftCard(giftCardCode.trim())
+      refresh()
+      setGiftCardCode('')
+      if (checkoutSession) {
+        try {
+          const updatedSession = await client.createCheckout(
+            cart.id,
+            buildCustomerData(),
+            buildShippingData(),
+            buildCheckoutMetadata(),
+          )
+          setCheckoutSession(updatedSession)
+        } catch (error) {
+          console.error('Error updating checkout session after booking gift card:', error)
+          setCheckoutError('Failed to update checkout session after booking gift card')
+        }
+      }
+    } catch (error) {
+      console.error('Error booking gift card:', error)
+      setGiftCardError(
+        error instanceof Error ? error.message : 'Invalid or unavailable gift card',
+      )
+    } finally {
+      setGiftCardLoading(false)
+    }
+  }
+
+  const removeGiftCard = async (code: string) => {
+    if (!cart) return
+    if (checkoutSession) {
+      setGiftCardError(t('summary.giftCardBeforePayment'))
+      return
+    }
+
+    setGiftCardLoading(true)
+    setGiftCardError(null)
+
+    try {
+      await client.removeGiftCard(code)
+      refresh()
+      if (checkoutSession) {
+        try {
+          const updatedSession = await client.createCheckout(
+            cart.id,
+            buildCustomerData(),
+            buildShippingData(),
+            buildCheckoutMetadata(),
+          )
+          setCheckoutSession(updatedSession)
+        } catch (error) {
+          console.error('Error updating checkout session after releasing gift card:', error)
+          setCheckoutError('Failed to update checkout session after releasing gift card')
+        }
+      }
+    } catch (error) {
+      console.error('Error releasing gift card:', error)
+      setGiftCardError(
+        error instanceof Error ? error.message : 'Failed to release gift card',
+      )
+    } finally {
+      setGiftCardLoading(false)
+    }
+  }
+
   if (isLoading && !cart) {
     return <CheckoutLoading />
   }
@@ -527,6 +605,13 @@ export function CheckoutContent() {
             onCouponCodeChange={setCouponCode}
             onApplyCoupon={applyCoupon}
             onRemoveCoupon={removeCoupon}
+            giftCardCode={giftCardCode}
+            giftCardLoading={giftCardLoading}
+            giftCardError={giftCardError}
+            giftCardDisabled={!!checkoutSession}
+            onGiftCardCodeChange={setGiftCardCode}
+            onApplyGiftCard={applyGiftCard}
+            onRemoveGiftCard={removeGiftCard}
           />
         </div>
       </div>
