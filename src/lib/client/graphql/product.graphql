@@ -34,6 +34,10 @@ type Product {
   isActive: Boolean!
   "Indicates if the product is a digital download rather than physical item"
   isDigital: Boolean!
+  "Broad catalog comparison group, e.g. COMPUTER, APPAREL"
+  productFamily: String
+  "Specific catalog subtype, e.g. LAPTOP, DESKTOP, TSHIRT"
+  productSubtype: String
   "Weight of the product in the default unit (typically grams)"
   weight: Float
   "Physical dimensions of the product"
@@ -54,10 +58,28 @@ type Product {
   seo: SEO
   "Stock and inventory tracking information"
   inventory: ProductInventory
+  "Technical specifications (category-inherited and product-specific properties), ordered for display"
+  specifications: [ProductSpecification!]!
   "Timestamp when the product was first created"
   createdAt: Time!
   "Timestamp when the product was last modified"
   updatedAt: Time!
+}
+
+"""
+A single technical specification row shown on the product page
+"""
+type ProductSpecification {
+  "Stable property key"
+  key: String!
+  "Human-readable name"
+  label: String!
+  "Display value, already formatted"
+  value: String!
+  "Unit of measurement, if any"
+  unit: String
+  "Group used to cluster related specifications"
+  group: String
 }
 
 """
@@ -269,6 +291,24 @@ input ProductSearchInput {
 }
 
 """
+Input parameters for filtering products within a category or collection
+"""
+input ProductFiltersInput {
+  "Minimum price filter"
+  priceMin: Int
+  "Maximum price filter"
+  priceMax: Int
+  "Filter for products in stock"
+  inStock: Boolean
+  "Filter by product tags"
+  tags: [String!]
+  "How to sort the results"
+  sortBy: ProductSortBy = RELEVANCE
+  "Direction of the sort"
+  sortOrder: SortOrder = DESC
+}
+
+"""
 Available sorting options for product search results
 """
 enum ProductSortBy {
@@ -384,4 +424,8 @@ extend type Query {
   collections(pagination: PaginationInput): [Collection!]!
   "Get a single collection by ID or slug"
   collection(id: ID, slug: String): Collection
+  "Get products in a specific category with pagination and filtering"
+  categoryProducts(category: String!, pagination: PaginationInput, filters: ProductFiltersInput): ProductSearchResponse!
+  "Get products in a specific collection with pagination and filtering"
+  collectionProducts(collection: String!, pagination: PaginationInput, filters: ProductFiltersInput): ProductSearchResponse!
 }

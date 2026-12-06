@@ -149,6 +149,8 @@ export type AppliedCoupon = {
   shippingDiscount: Maybe<Money>
   /** Source of the coupon (manual or auto-applied) */
   source: CouponSource
+  /** Source type of the discount */
+  sourceType: DiscountSourceType
 }
 
 /**
@@ -198,6 +200,38 @@ export type ApplyDiscountResponse = {
   errors: Maybe<Array<Error>>
   /** True if the discount was applied successfully */
   success: Scalars['Boolean']['output']
+}
+
+export type ApplyGiftCardInput = {
+  /** Optional amount to book, in minor currency units. Defaults to the cart total. */
+  amount?: InputMaybe<Scalars['Int']['input']>
+  /** ID of the cart to book the gift card for */
+  cartId: Scalars['ID']['input']
+  /** Gift card code */
+  code: Scalars['String']['input']
+}
+
+export type ApplyGiftCardResponse = {
+  __typename?: 'ApplyGiftCardResponse'
+  bookedGiftCard: Maybe<BookedGiftCard>
+  cart: Maybe<Cart>
+  errors: Array<Error>
+  success: Scalars['Boolean']['output']
+}
+
+/** Response for login and register mutations. Carries session tokens on success. */
+export type AuthPayload = {
+  __typename?: 'AuthPayload'
+  /** List of errors that occurred. Empty if successful. */
+  errors: Maybe<Array<Error>>
+  /** Refresh token used to obtain a new access token. Null on failure. */
+  refreshToken: Maybe<Scalars['String']['output']>
+  /** True if authentication succeeded */
+  success: Scalars['Boolean']['output']
+  /** Access token to authenticate subsequent requests. Null on failure. */
+  token: Maybe<Scalars['String']['output']>
+  /** The authenticated user. Null on failure. */
+  user: Maybe<User>
 }
 
 export type AvailablePaymentMethods = {
@@ -676,6 +710,18 @@ export const enum DeliveryType {
   PICKUP_POINT = 'PICKUP_POINT',
 }
 
+/** DiscountSourceType identifies what kind of discount produced an applied coupon. */
+export const enum DiscountSourceType {
+  /** Applied via a coupon code */
+  COUPON = 'COUPON',
+  /** Applied via a gift card */
+  GIFT_CARD = 'GIFT_CARD',
+  /** Manually applied by admin or customer support */
+  MANUAL = 'MANUAL',
+  /** Applied via an automatic promotion rule */
+  PROMOTION_RULE = 'PROMOTION_RULE',
+}
+
 /** DiscountType defines the different types of discounts available. */
 export const enum DiscountType {
   /** Buy X get Y discount (e.g., buy 2 get 1 free) */
@@ -731,6 +777,29 @@ export type Image = {
   width: Maybe<Scalars['Int']['output']>
 }
 
+/** Input for authenticating an existing customer. */
+export type LoginInput = {
+  /** Registered account email address */
+  email: Scalars['String']['input']
+  /** Account password */
+  password: Scalars['String']['input']
+}
+
+/** Input for ending a customer session. */
+export type LogoutInput = {
+  /** The refresh token issued at login/registration, to be invalidated */
+  refreshToken: Scalars['String']['input']
+}
+
+/** Response for the logout mutation. */
+export type LogoutResponse = {
+  __typename?: 'LogoutResponse'
+  /** List of errors that occurred. Empty if successful. */
+  errors: Maybe<Array<Error>>
+  /** True if the session was ended successfully */
+  success: Scalars['Boolean']['output']
+}
+
 /**
  * MergeCartsInput combines two shopping carts.
  * Typically used when a guest user logs in and has an existing cart.
@@ -777,19 +846,29 @@ export type Mutation = {
   addToCart: AddToCartResponse
   /** Apply a discount code or coupon to the cart */
   applyDiscount: ApplyDiscountResponse
+  /** Book a gift card for the cart (30-minute funds hold) */
+  applyGiftCard: ApplyGiftCardResponse
   /** Clear all items from a cart */
   clearCart: ClearCartResponse
   /** Create a new shopping cart */
   createCart: CreateCartResponse
   createCheckout: CreateCheckoutResponse
   createOrder: CreateOrderResponse
+  /** Authenticate a customer with email and password */
+  login: AuthPayload
+  /** End a customer session by invalidating their refresh token */
+  logout: LogoutResponse
   /** Merge a guest cart with an authenticated user's cart */
   mergeCarts: MergeCartsResponse
   processPayment: ProcessPaymentResponse
+  /** Register a new customer account */
+  register: AuthPayload
   /** Remove a previously applied discount */
   removeDiscount: RemoveDiscountResponse
   /** Remove an item from the cart */
   removeFromCart: RemoveFromCartResponse
+  /** Release a gift-card hold from the cart */
+  removeGiftCard: RemoveGiftCardResponse
   /** Set or change the shipping method for the cart */
   setShippingMethod: SetShippingMethodResponse
   /** Update quantity or details of an existing cart item */
@@ -805,6 +884,10 @@ export type MutationAddToCartArgs = {
 
 export type MutationApplyDiscountArgs = {
   input: ApplyDiscountInput
+}
+
+export type MutationApplyGiftCardArgs = {
+  input: ApplyGiftCardInput
 }
 
 export type MutationClearCartArgs = {
@@ -823,6 +906,14 @@ export type MutationCreateOrderArgs = {
   input: CreateOrderInput
 }
 
+export type MutationLoginArgs = {
+  input: LoginInput
+}
+
+export type MutationLogoutArgs = {
+  input: LogoutInput
+}
+
 export type MutationMergeCartsArgs = {
   input: MergeCartsInput
 }
@@ -831,12 +922,20 @@ export type MutationProcessPaymentArgs = {
   input: ProcessPaymentInput
 }
 
+export type MutationRegisterArgs = {
+  input: RegisterInput
+}
+
 export type MutationRemoveDiscountArgs = {
   input: RemoveDiscountInput
 }
 
 export type MutationRemoveFromCartArgs = {
   input: RemoveFromCartInput
+}
+
+export type MutationRemoveGiftCardArgs = {
+  input: RemoveGiftCardInput
 }
 
 export type MutationSetShippingMethodArgs = {
@@ -1159,6 +1258,10 @@ export type Product = {
   name: Scalars['String']['output']
   /** Configurable options for this product */
   options: Array<ProductOptionGroup>
+  /** Broad catalog comparison group, e.g. COMPUTER, APPAREL */
+  productFamily: Maybe<Scalars['String']['output']>
+  /** Specific catalog subtype, e.g. LAPTOP, DESKTOP, TSHIRT */
+  productSubtype: Maybe<Scalars['String']['output']>
   /** The purchase price (cost to acquire) for margin calculation */
   purchasePrice: Maybe<Money>
   /** Search engine optimization metadata */
@@ -1169,6 +1272,8 @@ export type Product = {
   sku: Scalars['String']['output']
   /** URL-friendly version of the product name */
   slug: Scalars['String']['output']
+  /** Technical specifications (category-inherited and product-specific properties), ordered for display */
+  specifications: Array<ProductSpecification>
   /** Keywords or labels associated with the product */
   tags: Array<Scalars['String']['output']>
   /** Timestamp when the product was last modified */
@@ -1224,6 +1329,22 @@ export type ProductFilters = {
   priceRange: PriceRangeFilter
   /** Available tag filters */
   tags: Array<TagFilter>
+}
+
+/** Input parameters for filtering products within a category or collection */
+export type ProductFiltersInput = {
+  /** Filter for products in stock */
+  inStock?: InputMaybe<Scalars['Boolean']['input']>
+  /** Maximum price filter */
+  priceMax?: InputMaybe<Scalars['Int']['input']>
+  /** Minimum price filter */
+  priceMin?: InputMaybe<Scalars['Int']['input']>
+  /** How to sort the results */
+  sortBy?: InputMaybe<ProductSortBy>
+  /** Direction of the sort */
+  sortOrder?: InputMaybe<SortOrder>
+  /** Filter by product tags */
+  tags?: InputMaybe<Array<Scalars['String']['input']>>
 }
 
 /** Inventory tracking information for a product or variant */
@@ -1328,6 +1449,21 @@ export const enum ProductSortBy {
   RELEVANCE = 'RELEVANCE',
 }
 
+/** A single technical specification row shown on the product page */
+export type ProductSpecification = {
+  __typename?: 'ProductSpecification'
+  /** Group used to cluster related specifications */
+  group: Maybe<Scalars['String']['output']>
+  /** Stable property key */
+  key: Scalars['String']['output']
+  /** Human-readable name */
+  label: Scalars['String']['output']
+  /** Unit of measurement, if any */
+  unit: Maybe<Scalars['String']['output']>
+  /** Display value, already formatted */
+  value: Scalars['String']['output']
+}
+
 /**
  * A specific variation of a product, with its own unique combination of options,
  * price, and inventory tracking
@@ -1376,11 +1512,15 @@ export type Query = {
   categories: Array<Category>
   /** Get a single category by ID or slug */
   category: Maybe<Category>
+  /** Get products in a specific category with pagination and filtering */
+  categoryProducts: ProductSearchResponse
   /** Get the complete category tree hierarchy with optional filtering */
   categoryTree: Array<CategoryTreeNode>
   checkoutSession: Maybe<CheckoutSession>
   /** Get a single collection by ID or slug */
   collection: Maybe<Collection>
+  /** Get products in a specific collection with pagination and filtering */
+  collectionProducts: ProductSearchResponse
   /** List collections with optional pagination */
   collections: Array<Collection>
   order: Maybe<Order>
@@ -1420,6 +1560,12 @@ export type QueryCategoryArgs = {
   slug?: InputMaybe<Scalars['String']['input']>
 }
 
+export type QueryCategoryProductsArgs = {
+  category: Scalars['String']['input']
+  filters?: InputMaybe<ProductFiltersInput>
+  pagination?: InputMaybe<PaginationInput>
+}
+
 export type QueryCategoryTreeArgs = {
   includeCounts?: InputMaybe<Scalars['Boolean']['input']>
   includeInactive?: InputMaybe<Scalars['Boolean']['input']>
@@ -1436,6 +1582,12 @@ export type QueryCheckoutSessionArgs = {
 export type QueryCollectionArgs = {
   id?: InputMaybe<Scalars['ID']['input']>
   slug?: InputMaybe<Scalars['String']['input']>
+}
+
+export type QueryCollectionProductsArgs = {
+  collection: Scalars['String']['input']
+  filters?: InputMaybe<ProductFiltersInput>
+  pagination?: InputMaybe<PaginationInput>
 }
 
 export type QueryCollectionsArgs = {
@@ -1485,6 +1637,20 @@ export type QueryShippingMethodsArgs = {
   providerId: Scalars['ID']['input']
 }
 
+/** Input for registering a new customer account. */
+export type RegisterInput = {
+  /** Must be true - customer must accept the terms of service to register */
+  acceptedTerms: Scalars['Boolean']['input']
+  /** Email address to register. Must be unique. */
+  email: Scalars['String']['input']
+  /** Customer's first name */
+  firstName: Scalars['String']['input']
+  /** Customer's last name */
+  lastName: Scalars['String']['input']
+  /** Account password. Minimum 8 characters. */
+  password: Scalars['String']['input']
+}
+
 /** RemoveDiscountInput removes a previously applied discount from the cart. */
 export type RemoveDiscountInput = {
   /** ID of the cart to remove the discount from */
@@ -1526,6 +1692,20 @@ export type RemoveFromCartResponse = {
   /** List of errors if the operation failed. Empty on success. */
   errors: Maybe<Array<Error>>
   /** True if the item was removed successfully */
+  success: Scalars['Boolean']['output']
+}
+
+export type RemoveGiftCardInput = {
+  /** ID of the cart to release the gift card from */
+  cartId: Scalars['ID']['input']
+  /** Gift card code */
+  code: Scalars['String']['input']
+}
+
+export type RemoveGiftCardResponse = {
+  __typename?: 'RemoveGiftCardResponse'
+  cart: Maybe<Cart>
+  errors: Array<Error>
   success: Scalars['Boolean']['output']
 }
 
@@ -1842,6 +2022,78 @@ export type ValidateCheckoutResponse = {
   warnings: Maybe<Array<Error>>
 }
 
+export type LoginMutationVariables = Exact<{
+  input: LoginInput
+}>
+
+export type LoginMutation = {
+  __typename?: 'Mutation'
+  login: {
+    __typename?: 'AuthPayload'
+    success: boolean
+    token: string | null
+    refreshToken: string | null
+    user: {
+      __typename?: 'User'
+      id: string
+      email: string
+      firstName: string | null
+      lastName: string | null
+    } | null
+    errors: Array<{
+      __typename?: 'Error'
+      code: string
+      message: string
+      field: string | null
+    }> | null
+  }
+}
+
+export type RegisterMutationVariables = Exact<{
+  input: RegisterInput
+}>
+
+export type RegisterMutation = {
+  __typename?: 'Mutation'
+  register: {
+    __typename?: 'AuthPayload'
+    success: boolean
+    token: string | null
+    refreshToken: string | null
+    user: {
+      __typename?: 'User'
+      id: string
+      email: string
+      firstName: string | null
+      lastName: string | null
+    } | null
+    errors: Array<{
+      __typename?: 'Error'
+      code: string
+      message: string
+      field: string | null
+    }> | null
+  }
+}
+
+export type LogoutMutationVariables = Exact<{
+  input: LogoutInput
+}>
+
+export type LogoutMutation = {
+  __typename?: 'Mutation'
+  logout: {
+    __typename?: 'LogoutResponse'
+    success: boolean
+    errors: Array<{
+      __typename?: 'Error'
+      code: string
+      message: string
+      field: string | null
+    }> | null
+  }
+}
+
 export type GetCartQueryVariables = Exact<{
   id: Scalars['ID']['input']
 }>
@@ -1908,6 +2160,7 @@ export type GetCartQuery = {
       id: string
       couponCode: string
       discountId: string
+      sourceType: DiscountSourceType
       source: CouponSource
       appliedAt: string
       appliedBy: string | null
@@ -3975,6 +4228,109 @@ export type RemoveDiscountMutation = {
   }
 }
 
+export type ApplyGiftCardMutationVariables = Exact<{
+  input: ApplyGiftCardInput
+}>
+
+export type ApplyGiftCardMutation = {
+  __typename?: 'Mutation'
+  applyGiftCard: {
+    __typename?: 'ApplyGiftCardResponse'
+    success: boolean
+    cart: {
+      __typename?: 'Cart'
+      id: string
+      totals: {
+        __typename?: 'CartTotals'
+        itemCount: number
+        subtotal: { __typename?: 'Money'; amount: number; currencyCode: string }
+        tax: { __typename?: 'Money'; amount: number; currencyCode: string }
+        shipping: { __typename?: 'Money'; amount: number; currencyCode: string }
+        discount: { __typename?: 'Money'; amount: number; currencyCode: string }
+        total: { __typename?: 'Money'; amount: number; currencyCode: string }
+      }
+      appliedCoupons: Array<{
+        __typename?: 'AppliedCoupon'
+        id: string
+        couponCode: string
+        discountId: string
+        sourceType: DiscountSourceType
+        source: CouponSource
+        isActive: boolean
+        description: string | null
+        includesFreeShipping: boolean
+        discountAmount: { __typename?: 'Money'; amount: number; currencyCode: string }
+      }>
+      bookedGiftCards: Array<{
+        __typename?: 'BookedGiftCard'
+        code: string
+        freeShipping: boolean
+        bookedAt: string
+        bookingExpiresAt: string
+        bookedAmount: { __typename?: 'Money'; amount: number; currencyCode: string }
+        availableBalance: { __typename?: 'Money'; amount: number; currencyCode: string }
+      }>
+    } | null
+    bookedGiftCard: {
+      __typename?: 'BookedGiftCard'
+      code: string
+      freeShipping: boolean
+      bookedAt: string
+      bookingExpiresAt: string
+      bookedAmount: { __typename?: 'Money'; amount: number; currencyCode: string }
+      availableBalance: { __typename?: 'Money'; amount: number; currencyCode: string }
+    } | null
+    errors: Array<{ __typename?: 'Error'; code: string; message: string; field: string | null }>
+  }
+}
+
+export type RemoveGiftCardMutationVariables = Exact<{
+  input: RemoveGiftCardInput
+}>
+
+export type RemoveGiftCardMutation = {
+  __typename?: 'Mutation'
+  removeGiftCard: {
+    __typename?: 'RemoveGiftCardResponse'
+    success: boolean
+    cart: {
+      __typename?: 'Cart'
+      id: string
+      totals: {
+        __typename?: 'CartTotals'
+        itemCount: number
+        subtotal: { __typename?: 'Money'; amount: number; currencyCode: string }
+        tax: { __typename?: 'Money'; amount: number; currencyCode: string }
+        shipping: { __typename?: 'Money'; amount: number; currencyCode: string }
+        discount: { __typename?: 'Money'; amount: number; currencyCode: string }
+        total: { __typename?: 'Money'; amount: number; currencyCode: string }
+      }
+      appliedCoupons: Array<{
+        __typename?: 'AppliedCoupon'
+        id: string
+        couponCode: string
+        discountId: string
+        sourceType: DiscountSourceType
+        source: CouponSource
+        isActive: boolean
+        description: string | null
+        includesFreeShipping: boolean
+        discountAmount: { __typename?: 'Money'; amount: number; currencyCode: string }
+      }>
+      bookedGiftCards: Array<{
+        __typename?: 'BookedGiftCard'
+        code: string
+        freeShipping: boolean
+        bookedAt: string
+        bookingExpiresAt: string
+        bookedAmount: { __typename?: 'Money'; amount: number; currencyCode: string }
+        availableBalance: { __typename?: 'Money'; amount: number; currencyCode: string }
+      }>
+    } | null
+    errors: Array<{ __typename?: 'Error'; code: string; message: string; field: string | null }>
+  }
+}
+
 export type CreateOrderMutationVariables = Exact<{
   input: CreateOrderInput
 }>
@@ -4596,6 +4952,14 @@ export type GetProductQuery = {
     compareAtPrice: { __typename?: 'Money'; amount: number; currencyCode: string } | null
     costPrice: { __typename?: 'Money'; amount: number; currencyCode: string } | null
     purchasePrice: { __typename?: 'Money'; amount: number; currencyCode: string } | null
+    specifications: Array<{
+      __typename?: 'ProductSpecification'
+      key: string
+      label: string
+      value: string
+      unit: string | null
+      group: string | null
+    }>
     dimensions: {
       __typename?: 'ProductDimensions'
       length: number | null
@@ -4747,14 +5111,6 @@ export type GetCategoriesQuery = {
       slug: string
       isActive: boolean
     }>
-    products: Array<{
-      __typename?: 'Product'
-      id: string
-      name: string
-      slug: string
-      basePrice: { __typename?: 'Money'; amount: number; currencyCode: string }
-      images: Array<{ __typename?: 'Image'; id: string; url: string; altText: string | null }>
-    }>
     seo: {
       __typename?: 'SEO'
       title: string | null
@@ -4815,6 +5171,26 @@ export type GetCategoryQuery = {
         keywords: Array<string>
       } | null
     }>
+    seo: {
+      __typename?: 'SEO'
+      title: string | null
+      description: string | null
+      keywords: Array<string>
+    } | null
+  } | null
+}
+
+export type GetCategoryProductsQueryVariables = Exact<{
+  category: Scalars['String']['input']
+  pagination?: InputMaybe<PaginationInput>
+  filters?: InputMaybe<ProductFiltersInput>
+}>
+
+export type GetCategoryProductsQuery = {
+  __typename?: 'Query'
+  categoryProducts: {
+    __typename?: 'ProductSearchResponse'
+    total: number
     products: Array<{
       __typename?: 'Product'
       id: string
@@ -4844,13 +5220,7 @@ export type GetCategoryQuery = {
         allowBackorder: boolean
       } | null
     }>
-    seo: {
-      __typename?: 'SEO'
-      title: string | null
-      description: string | null
-      keywords: Array<string>
-    } | null
-  } | null
+  }
 }
 
 export type GetCollectionsQueryVariables = Exact<{
@@ -4919,6 +5289,26 @@ export type GetCollectionQuery = {
       width: number | null
       height: number | null
     } | null
+    seo: {
+      __typename?: 'SEO'
+      title: string | null
+      description: string | null
+      keywords: Array<string>
+    } | null
+  } | null
+}
+
+export type GetCollectionProductsQueryVariables = Exact<{
+  collection: Scalars['String']['input']
+  pagination?: InputMaybe<PaginationInput>
+  filters?: InputMaybe<ProductFiltersInput>
+}>
+
+export type GetCollectionProductsQuery = {
+  __typename?: 'Query'
+  collectionProducts: {
+    __typename?: 'ProductSearchResponse'
+    total: number
     products: Array<{
       __typename?: 'Product'
       id: string
@@ -4948,13 +5338,93 @@ export type GetCollectionQuery = {
         allowBackorder: boolean
       } | null
     }>
-    seo: {
-      __typename?: 'SEO'
-      title: string | null
+  }
+}
+
+export type SearchProductsQueryVariables = Exact<{
+  input: ProductSearchInput
+}>
+
+export type SearchProductsQuery = {
+  __typename?: 'Query'
+  searchProducts: {
+    __typename?: 'ProductSearchResponse'
+    products: Array<{
+      __typename?: 'Product'
+      id: string
+      sku: string
+      name: string
+      slug: string
       description: string | null
-      keywords: Array<string>
+      shortDescription: string | null
+      isActive: boolean
+      tags: Array<string>
+      createdAt: string
+      updatedAt: string
+      basePrice: { __typename?: 'Money'; amount: number; currencyCode: string }
+      compareAtPrice: { __typename?: 'Money'; amount: number; currencyCode: string } | null
+      images: Array<{
+        __typename?: 'Image'
+        id: string
+        url: string
+        altText: string | null
+        width: number | null
+        height: number | null
+      }>
+      inventory: {
+        __typename?: 'ProductInventory'
+        trackQuantity: boolean
+        quantity: number | null
+        allowBackorder: boolean
+      } | null
+    }>
+    pagination: {
+      __typename?: 'PaginationInfo'
+      page: number
+      limit: number
+      total: number
+      totalPages: number
+      hasNext: boolean
+      hasPrev: boolean
+    }
+  }
+}
+
+export type GetProductsByIdsQueryVariables = Exact<{
+  limit: Scalars['Int']['input']
+}>
+
+export type GetProductsByIdsQuery = {
+  __typename?: 'Query'
+  products: Array<{
+    __typename?: 'Product'
+    id: string
+    sku: string
+    name: string
+    slug: string
+    description: string | null
+    shortDescription: string | null
+    isActive: boolean
+    tags: Array<string>
+    createdAt: string
+    updatedAt: string
+    basePrice: { __typename?: 'Money'; amount: number; currencyCode: string }
+    compareAtPrice: { __typename?: 'Money'; amount: number; currencyCode: string } | null
+    images: Array<{
+      __typename?: 'Image'
+      id: string
+      url: string
+      altText: string | null
+      width: number | null
+      height: number | null
+    }>
+    inventory: {
+      __typename?: 'ProductInventory'
+      trackQuantity: boolean
+      quantity: number | null
+      allowBackorder: boolean
     } | null
-  } | null
+  }>
 }
 
 export type GetCategoryTreeQueryVariables = Exact<{
@@ -4998,14 +5468,6 @@ export type GetCategoryTreeQuery = {
         slug: string
         isActive: boolean
       }>
-      products: Array<{
-        __typename?: 'Product'
-        id: string
-        name: string
-        slug: string
-        basePrice: { __typename?: 'Money'; amount: number; currencyCode: string }
-        images: Array<{ __typename?: 'Image'; id: string; url: string; altText: string | null }>
-      }>
       seo: {
         __typename?: 'SEO'
         title: string | null
@@ -5042,14 +5504,6 @@ export type GetCategoryTreeQuery = {
           name: string
           slug: string
           isActive: boolean
-        }>
-        products: Array<{
-          __typename?: 'Product'
-          id: string
-          name: string
-          slug: string
-          basePrice: { __typename?: 'Money'; amount: number; currencyCode: string }
-          images: Array<{ __typename?: 'Image'; id: string; url: string; altText: string | null }>
         }>
         seo: {
           __typename?: 'SEO'

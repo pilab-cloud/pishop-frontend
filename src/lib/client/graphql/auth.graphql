@@ -1,0 +1,83 @@
+# Storefront Authentication Schema
+# Customer login, registration, and logout for the public storefront.
+
+"""
+Input for authenticating an existing customer.
+"""
+input LoginInput {
+  """Registered account email address"""
+  email: String!
+
+  """Account password"""
+  password: String!
+}
+
+"""
+Input for registering a new customer account.
+"""
+input RegisterInput {
+  """Email address to register. Must be unique."""
+  email: String!
+
+  """Account password. Minimum 8 characters."""
+  password: String!
+
+  """Customer's first name"""
+  firstName: String!
+
+  """Customer's last name"""
+  lastName: String!
+
+  """Must be true - customer must accept the terms of service to register"""
+  acceptedTerms: Boolean!
+}
+
+"""
+Input for ending a customer session.
+"""
+input LogoutInput {
+  """The refresh token issued at login/registration, to be invalidated"""
+  refreshToken: String!
+}
+
+"""
+Response for login and register mutations. Carries session tokens on success.
+"""
+type AuthPayload {
+  """True if authentication succeeded"""
+  success: Boolean!
+
+  """Access token to authenticate subsequent requests. Null on failure."""
+  token: String
+
+  """Refresh token used to obtain a new access token. Null on failure."""
+  refreshToken: String
+
+  """The authenticated user. Null on failure."""
+  user: User
+
+  """List of errors that occurred. Empty if successful."""
+  errors: [Error!]
+}
+
+"""
+Response for the logout mutation.
+"""
+type LogoutResponse {
+  """True if the session was ended successfully"""
+  success: Boolean!
+
+  """List of errors that occurred. Empty if successful."""
+  errors: [Error!]
+}
+
+extend type Mutation {
+  """Authenticate a customer with email and password"""
+  login(input: LoginInput!): AuthPayload!
+
+  """Register a new customer account"""
+  register(input: RegisterInput!): AuthPayload!
+
+  """End a customer session by invalidating their refresh token"""
+  logout(input: LogoutInput!): LogoutResponse!
+}

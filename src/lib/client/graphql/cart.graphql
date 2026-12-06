@@ -125,6 +125,9 @@ type AppliedCoupon {
   "Reference to the discount definition"
   discountId: ID!
   
+  "Source type of the discount"
+  sourceType: DiscountSourceType!
+  
   "Source of the coupon (manual or auto-applied)"
   source: CouponSource!
   
@@ -159,6 +162,23 @@ enum CouponSource {
   
   "System automatically applied the promotion"
   AUTO
+}
+
+"""
+DiscountSourceType identifies what kind of discount produced an applied coupon.
+"""
+enum DiscountSourceType {
+  "Applied via a coupon code"
+  COUPON
+
+  "Applied via an automatic promotion rule"
+  PROMOTION_RULE
+
+  "Applied via a gift card"
+  GIFT_CARD
+
+  "Manually applied by admin or customer support"
+  MANUAL
 }
 
 """
