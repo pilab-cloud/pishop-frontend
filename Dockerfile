@@ -1,5 +1,5 @@
 # Single stage build, the app should be compiled in this stage
-FROM oven/bun:alpine AS runner
+FROM docker.io/oven/bun:alpine AS runner
 
 LABEL org.opencontainers.image.authors="Paal Gyula <gyula@pilab.hu>"
 LABEL org.opencontainers.image.source="https://github.com/pilab-cloud/pishop-frontend"
