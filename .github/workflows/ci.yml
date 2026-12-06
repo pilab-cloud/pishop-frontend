@@ -1,0 +1,46 @@
+name: 🧪 CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: ⬇️ Checkout code
+        uses: actions/checkout@v4
+
+      - name: ⚙️ Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: ⚙️ Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: 📥 Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: 🔎 Type check
+        run: pnpm exec tsc --noEmit
+
+      - name: 🧹 Lint
+        run: pnpm exec eslint .
+
+      - name: 🏗️ Build
+        env:
+          PAYLOAD_SECRET: 'ci-build-secret'
+          PREVIEW_SECRET: 'ci-preview-secret'
+          # Valid URI shape only; no connection is made during the build because
+          # every CMS-backed route is dynamically rendered.
+          DATABASE_URI: 'mongodb://127.0.0.1:27017/pishop-build'
+          NEXT_PUBLIC_GRAPHQL_URL: 'https://shop.pilab.hu/storefront.graphql'
+        run: pnpm build

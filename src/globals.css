@@ -3,135 +3,83 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --geist-primary: #f5c615;
-  --geist-primary-50: #fff8e3;
-  --geist-primary-100: #ffe7b7;
-  --geist-primary-200: #ffd391;
-  --geist-primary-300: #ffc07a;
-  --geist-primary-400: #ffb95d;
-  --geist-primary-500: #f5c615;
-  --geist-primary-600: #f3a33b;
-  --geist-primary-700: #f09e31;
-  --geist-primary-800: #ee9023;
-  --geist-primary-900: #e7761f;
-  --geist-primary-950: #da6a1a;
+  /* Brand palette — Dana gold is the single accent color */
+  --brand-50: #fff8e3;
+  --brand-100: #ffe7b7;
+  --brand-200: #ffd391;
+  --brand-300: #ffc07a;
+  --brand-400: #ffb95d;
+  --brand-500: #f5c615;
+  --brand-600: #e6b800;
+  --brand-700: #cc9f00;
+  --brand-800: #997700;
+  --brand-900: #664f00;
 
-  --geist-secondary: #f5c615;
-  --geist-accent: #f5c615;
-  --geist-foreground: #fff;
-  --geist-background: #f5c615;
+  --font-sans: var(--font-lato), "Lato", sans-serif;
+  --font-heading: var(--font-montserrat), "Montserrat", sans-serif;
 
-  --font-sans: var(--font-inter), "Inter", sans-serif;
-
-  --radius: 0.625rem;
+  --radius: 0;
 
   --background: oklch(1 0 0);
-
   --foreground: oklch(0.145 0 0);
 
   --card: oklch(1 0 0);
-
   --card-foreground: oklch(0.145 0 0);
 
   --popover: oklch(1 0 0);
-
   --popover-foreground: oklch(0.145 0 0);
 
-  --primary: oklch(0.205 0 0);
+  /* Primary = Dana gold. --primary-foreground is dark for contrast on gold. */
+  --primary: #f5c615;
+  --primary-foreground: #212121;
 
-  --primary-foreground: oklch(0.985 0 0);
+  /* "Dark CTA" — the near-black solid buttons (add-to-cart, checkout, etc.) */
+  --cta: #212121;
+  --cta-foreground: #ffffff;
+  --cta-hover: #000000;
 
   --secondary: oklch(0.97 0 0);
-
   --secondary-foreground: oklch(0.205 0 0);
 
   --muted: oklch(0.97 0 0);
-
-  --muted-foreground: oklch(0.556 0 0);
+  --muted-foreground: #6b6b6b;
 
   --accent: oklch(0.97 0 0);
-
   --accent-foreground: oklch(0.205 0 0);
 
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: #d9232d;
+  --success: #1f9d55;
+  --warning: #b7791f;
 
-  --border: oklch(0.922 0 0);
-
-  --input: oklch(0.922 0 0);
-
-  --ring: oklch(0.708 0 0);
+  --border: #e5e5e5;
+  --input: #9a9a9a;
+  --ring: #f5c615;
 
   --chart-1: oklch(0.646 0.222 41.116);
-
   --chart-2: oklch(0.6 0.118 184.704);
-
   --chart-3: oklch(0.398 0.07 227.392);
-
   --chart-4: oklch(0.828 0.189 84.429);
-
   --chart-5: oklch(0.769 0.188 70.08);
 
   --sidebar: oklch(0.985 0 0);
-
   --sidebar-foreground: oklch(0.145 0 0);
-
-  --sidebar-primary: oklch(0.205 0 0);
-
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-
+  --sidebar-primary: #f5c615;
+  --sidebar-primary-foreground: #212121;
   --sidebar-accent: oklch(0.97 0 0);
-
   --sidebar-accent-foreground: oklch(0.205 0 0);
-
   --sidebar-border: oklch(0.922 0 0);
-
   --sidebar-ring: oklch(0.708 0 0);
-}
 
-.input[type="text"] {
-  @apply border-gray-200;
-  @apply text-gray-200;
-  @apply bg-gray-200;
-  @apply rounded-md;
-  @apply p-2;
-  @apply w-full;
-  @apply h-10;
-  @apply border-2;
-}
+  /* Dana dark palette — used by header, footer, hero, dark sections */
+  --dana-dark: #212121;
+  --dana-darker: #141414;
+  --dana-gray: #333333;
+  --dana-light-gray: #ededed;
+  --dana-border: #efefef;
+  --dana-on-dark: #e5e5e5;
+  --dana-on-dark-muted: #9a9a9a;
 
-.page-gray-600 {
-  @apply text-gray-200;
-  background-color: #333333;
-}
-
-.page-gray-800 {
-  @apply text-gray-200;
-  background-color: #212121;
-}
-
-.page-gray-900 {
-  @apply text-gray-200;
-  background-color: #1e1e1e;
-}
-
-.page-gray-950 {
-  @apply text-gray-200;
-  background-color: #141414;
-}
-
-.footer-links a {
-  transition: color 0.2s ease-in-out;
-  @apply text-gray-200;
-  background-color: #212121;
-}
-
-.footer-links a:hover {
-  @apply text-primary;
-  background-color: #1e1e1e;
-}
-
-.breadcrumb-bg {
-  background-color: #ededed;
+  --shadow-popover: 0 8px 24px rgb(0 0 0 / 0.25);
 }
 
 /* Animate ripple */
@@ -152,10 +100,6 @@
   background-repeat: no-repeat;
   /* min-height: 400px; */
   background-size: 40%;
-}
-
-.products-font {
-  font-family: var(--font-lato), "Lato", sans-serif;
 }
 
 .products-tab > div {
@@ -190,76 +134,43 @@
   }
 }
 
-@layer base {
-  :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
-    --accent: 0 0% 96.1%;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 65%;
-    --input: 0 0% 65%;
-    --ring: 0 0% 3.9%;
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
-    --radius: 0.5rem;
-  }
-  .dark {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
-  }
-}
-
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  /* Radius scale (design-system.md §3): square, 2px, pill. */
+  --radius-xs: 0;
+  --radius-sm: 2px;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --shadow-popover: var(--shadow-popover);
+  --color-cta-hover: var(--cta-hover);
+  --color-primary-hover: var(--brand-600);
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
+  --color-brand-900: var(--brand-900);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-dana-on-dark: var(--dana-on-dark);
+  --color-dana-on-dark-muted: var(--dana-on-dark-muted);
+  --font-sans: var(--font-sans);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--geist-primary);
+  --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--geist-secondary);
+  --color-cta: var(--cta);
+  --color-cta-foreground: var(--cta-foreground);
+  --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
@@ -282,6 +193,12 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-dana-dark: var(--dana-dark);
+  --color-dana-darker: var(--dana-darker);
+  --color-dana-gray: var(--dana-gray);
+  --color-dana-light-gray: var(--dana-light-gray);
+  --color-dana-border: var(--dana-border);
+  --font-heading: var(--font-heading);
 }
 
 .dark {
@@ -291,8 +208,10 @@
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
+  --primary: #f5c615;
+  --primary-foreground: #212121;
+  --cta: #ffffff;
+  --cta-foreground: #212121;
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
@@ -310,8 +229,8 @@
   --chart-5: oklch(0.645 0.246 16.439);
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-primary: #f5c615;
+  --sidebar-primary-foreground: #212121;
   --sidebar-accent: oklch(0.269 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);

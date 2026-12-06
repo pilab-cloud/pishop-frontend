@@ -1,16 +1,16 @@
-import { dirname } from 'path'
-import { fileURLToPath } from 'url'
-import { FlatCompat } from '@eslint/eslintrc'
+import nextVitals from 'eslint-config-next/core-web-vitals'
+import nextTypeScript from 'eslint-config-next/typescript'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-const compat = new FlatCompat({
-  baseDirectory: __dirname,
-})
-
+/**
+ * Flat ESLint config for Next.js 16.
+ *
+ * `eslint-config-next@16` ships native flat configs, so wrapping it in
+ * `FlatCompat` (the pre-v15 pattern) is no longer needed — and doing so crashes
+ * the config validator with a circular-structure error.
+ */
 const eslintConfig = [
-  ...compat.extends('next/core-web-vitals', 'next/typescript'),
+  ...nextVitals,
+  ...nextTypeScript,
   {
     rules: {
       '@typescript-eslint/ban-ts-comment': 'warn',
@@ -31,7 +31,16 @@ const eslintConfig = [
     },
   },
   {
-    ignores: ['.next/'],
+    ignores: [
+      '.next/**',
+      'node_modules/**',
+      'public/**',
+      'dist/**',
+      'staging/**',
+      'design/**',
+      'src/payload-types.ts',
+      'next-env.d.ts',
+    ],
   },
 ]
 

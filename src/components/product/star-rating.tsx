@@ -1,6 +1,7 @@
 'use client'
 
 import { cn } from '@/lib/utils'
+import { Rating } from '@pishop/headless/rating'
 import { FC } from 'react'
 import { FaRegStar, FaStar, FaStarHalfAlt } from 'react-icons/fa'
 
@@ -10,21 +11,18 @@ type StarRatingProps = {
   className?: string
 }
 
-export const StarRating: FC<StarRatingProps> = ({ rating = 4, color = 'black', className }) => {
-  const fullStars = Math.floor(rating)
-  const hasHalfStar = rating % 1 >= 0.5
-
-  return (
-    <div className={cn('flex items-center gap-1', className)}>
-      {[...Array(5)].map((_, i) => {
-        if (i < fullStars) {
-          return <FaStar key={i} className={cn('h-4 w-4')} />
-        } else if (i === fullStars && hasHalfStar) {
-          return <FaStarHalfAlt key={i} className={cn('h-4 w-4')} />
-        } else {
-          return <FaRegStar key={i} className={cn('h-4 w-4')} />
-        }
-      })}
-    </div>
-  )
-}
+/** Default-theme skin over the headless Rating primitive. */
+export const StarRating: FC<StarRatingProps> = ({ rating = 4, className }) => (
+  <Rating.Root
+    value={rating}
+    label={`${rating} / 5`}
+    className={cn('flex items-center gap-1', className)}
+  >
+    <Rating.Stars>
+      {({ state }) => {
+        const Icon = state === 'full' ? FaStar : state === 'half' ? FaStarHalfAlt : FaRegStar
+        return <Icon className="h-4 w-4" />
+      }}
+    </Rating.Stars>
+  </Rating.Root>
+)

@@ -5,6 +5,15 @@ import { Archive } from '@/blocks/ArchiveBlock/config'
 import { CallToAction } from '@/blocks/CallToAction/config'
 import { Content } from '@/blocks/Content/config'
 import { FeaturedProductsBlock } from '@/blocks/FeaturedProductsBlock/config'
+import { FeaturedProductBlock } from '@/blocks/FeaturedProductBlock/config'
+import { BestSellersBlock } from '@/blocks/BestSellersBlock/config'
+import { HeroSliderBlock } from '@/blocks/HeroSliderBlock/config'
+import { PromoBannersBlock } from '@/blocks/PromoBannersBlock/config'
+import { BrandLogosBlock } from '@/blocks/BrandLogosBlock/config'
+import { MiniProductListBlock } from '@/blocks/MiniProductListBlock/config'
+import { BestProposesBlock } from '@/blocks/BestProposesBlock/config'
+import { PopularProductBlock } from '@/blocks/PopularProductBlock/config'
+import { ProductSliderBlock } from '@/blocks/ProductSliderBlock/config'
 import { FormBlock } from '@/blocks/Form/config'
 import { MediaBlock } from '@/blocks/MediaBlock/config'
 import { slugField } from '@/fields/slug'
@@ -78,7 +87,16 @@ export const Pages: CollectionConfig<'pages'> = {
       label: 'Elements',
       type: 'blocks',
       blocks: [
+        HeroSliderBlock,
+        PromoBannersBlock,
+        BestProposesBlock,
+        PopularProductBlock,
+        ProductSliderBlock,
         FeaturedProductsBlock,
+        FeaturedProductBlock,
+        BestSellersBlock,
+        MiniProductListBlock,
+        BrandLogosBlock,
         HotDealsBlock,
         CallToAction,
         Content,
@@ -149,7 +167,7 @@ export const Pages: CollectionConfig<'pages'> = {
   versions: {
     drafts: {
       autosave: {
-        interval: 1000, // We set this interval for optimal live preview
+        interval: 800,
       },
       schedulePublish: true,
     },

@@ -13,7 +13,24 @@ import { HotDealsBlock } from "./HotDealsBlock/Component";
 import { ProductShowcaseBlock } from "./ProductShowcaseBlock/Component";
 import { PromotionalBannerBlock } from "./PromotionalBannerBlock/Component";
 
+import { HeroSliderBlock } from "@/blocks/HeroSliderBlock/Component";
+import { PromoBannersBlock } from "@/blocks/PromoBannersBlock/Component";
+import { BrandLogosBlock } from "@/blocks/BrandLogosBlock/Component";
+import { MiniProductListBlock } from "@/blocks/MiniProductListBlock/Component";
+import { FeaturedProductBlock } from "@/blocks/FeaturedProductBlock/Component";
+import { BestProposesBlock } from "@/blocks/BestProposesBlock/Component";
+import { PopularProductBlock } from "@/blocks/PopularProductBlock/Component";
+import { ProductSliderBlock } from "@/blocks/ProductSliderBlock/Component";
+
 const blockComponents = {
+  heroSlider: HeroSliderBlock,
+  promoBanners: PromoBannersBlock,
+  bestProposes: BestProposesBlock,
+  popularProduct: PopularProductBlock,
+  productSlider: ProductSliderBlock,
+  brandLogos: BrandLogosBlock,
+  miniProductList: MiniProductListBlock,
+  featuredProduct: FeaturedProductBlock,
   featuredProducts: FeaturedProductsBlock,
   bestSellers: BestSellersBlock,
   hotDealsBlock: HotDealsBlock,

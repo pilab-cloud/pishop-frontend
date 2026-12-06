@@ -1,7 +1,7 @@
 'use client'
 
 import { Product } from '@/lib/client'
-import { formatCurrency } from '@/lib/formatCurrrency'
+import { ProductCard } from '@pishop/headless/product-card'
 import Image from 'next/image'
 import { useState } from 'react'
 import ProductButtons from './product-buttons'
@@ -24,48 +24,44 @@ const ProductTile: React.FC<ProductTileProps> = ({ product }) => {
   }
 
   return (
-    <div
+    <ProductCard.Root
+      product={product}
       onMouseMove={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      key={product.id}
       className={`
         relative
-        border-gray-200  bg-white 
-        p-6 hover:z-20 
-        transition-all ease-in-out 
+        border-border  bg-white
+        p-6 hover:z-20
+        transition-all ease-in-out
         origin-top scaled-product-tile
         `}
     >
-      <h3
-        className="products-font text-gray-800 text-normal font-semibold mb-3 
-      md:text-medium"
-      >
-        {product.name}
-      </h3>
-      <p className="products-font font-light text-md uppercase text-gray-600 mb-6 md:text-md">
+      <ProductCard.Title className="font-sans text-foreground text-normal font-semibold mb-3 md:text-medium" />
+      <p className="font-sans font-light text-md uppercase text-muted-foreground mb-6 md:text-md">
         Price:
-        <span className="ml-3 text-yellow-500 font-normal">
-          {formatCurrency(product.basePrice?.amount ?? 0).trimEnd()}
-        </span>
-        {/* <span className="text-gray-400 italic">HUF</span> */}
+        <ProductCard.Price className="ml-3 text-primary font-normal" />
       </p>
 
-      {product.images && product.images[0] && (
-        <Image
-          alt={product.images[0].altText || product.name}
-          src={product.images[0].url}
-          width={300}
-          height={200}
-          className="w-full h-80 object-cover my-3 rounded-md md:h-80 lg:h-[250px]"
-        />
-      )}
+      <ProductCard.Image>
+        {({ url, alt }) => (
+          <Image
+            alt={alt}
+            src={url}
+            width={300}
+            height={200}
+            className="w-full h-80 object-cover my-3 rounded-none md:h-80 lg:h-[250px]"
+          />
+        )}
+      </ProductCard.Image>
+
+      <ProductCard.Description className="font-sans text-sm text-muted-foreground line-clamp-2 mb-8" />
 
       <div className="absolute bottom-0 left-0 right-0">
         <div className="flex flex-row justify-center">
           <ProductButtons product={product} show={hover} handle={product.slug} />
         </div>
       </div>
-    </div>
+    </ProductCard.Root>
   )
 }
 

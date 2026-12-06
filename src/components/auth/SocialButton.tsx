@@ -7,16 +7,16 @@ interface SocialButtonProps {
   variant?: 'login' | 'signup'
 }
 
-export const SocialButton = ({ icon, label, onClick, variant = 'login' }: SocialButtonProps) => {
-  const baseClasses =
-    'w-full flex items-center justify-center gap-3 py-3 px-4 rounded-lg border font-medium transition-colors hover:bg-gray-50'
-  const variantClasses =
-    variant === 'signup' ? 'border-gray-300 text-gray-700' : 'border-gray-300 text-gray-700'
-
+export const SocialButton = ({ icon, label, onClick }: SocialButtonProps) => {
   return (
-    <button type="button" onClick={onClick} className={`${baseClasses} ${variantClasses}`}>
+    <button
+      type="button"
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+      className="w-9 h-9 flex items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-cta hover:text-cta-foreground hover:border-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+    >
       {icon}
-      <span className="text-sm">{label}</span>
     </button>
   )
 }

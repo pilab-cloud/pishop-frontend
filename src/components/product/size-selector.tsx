@@ -18,9 +18,10 @@ export const SizeSelector: FC<SizeSelectorProps> = ({
   onSelect,
 }) => {
   const sizeOption = optionGroups.find((opt) => opt.name.toLowerCase() === 'size')
-  if (!sizeOption) return null
 
+  // Hooks must run unconditionally; the value is only used when the option exists.
   const sizeValues = useMemo(() => {
+    if (!sizeOption) return []
     return sizeOption.values.sort((a, b) => {
       const order = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
       const aIndex = order.indexOf(a.toUpperCase())
@@ -31,6 +32,8 @@ export const SizeSelector: FC<SizeSelectorProps> = ({
       return a.localeCompare(b)
     })
   }, [sizeOption])
+
+  if (!sizeOption) return null
 
   return (
     <div className="flex flex-wrap gap-2">
@@ -44,9 +47,7 @@ export const SizeSelector: FC<SizeSelectorProps> = ({
             onClick={() => onSelect(size)}
             className={cn(
               'flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium transition-all',
-              isSelected
-                ? 'bg-gray-800 text-white'
-                : 'bg-white/10 text-white hover:bg-white/20',
+              isSelected ? 'bg-dana-dark text-white' : 'bg-white/10 text-white hover:bg-white/20',
             )}
             aria-label={`Select size ${size}`}
           >
@@ -57,4 +58,3 @@ export const SizeSelector: FC<SizeSelectorProps> = ({
     </div>
   )
 }
-

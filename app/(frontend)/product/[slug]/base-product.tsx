@@ -1,5 +1,6 @@
 import { Gallery } from '@/components/product/gallery'
 import { ProductDescription } from '@/components/product/product-description'
+import { TrackViewItem } from '@/components/consent/TrackViewItem'
 import type { Product } from '@/lib/client'
 
 export const BaseProduct = ({ product }: { product: Product }) => {
@@ -9,6 +10,7 @@ export const BaseProduct = ({ product }: { product: Product }) => {
       itemScope
       itemType="https://schema.org/Product"
     >
+      <TrackViewItem product={product} />
       <div className="h-full w-full basis-full lg:basis-1/2">
         <Gallery
           images={

@@ -1,8 +1,13 @@
 import { Metadata } from 'next'
+import Link from 'next/link'
 import { Suspense } from 'react'
-import { client, Product, PaginationInput, ProductFilterInput } from '@/lib/client'
+import { client, Product, ProductSearchInput, ProductSortBy, SortOrder } from '@/lib/client'
 import { ProductGrid } from '@/components/products/product-grid'
+import { ProductFilters } from '@/components/products/product-filters'
 import { BreadcrumbBar } from '@/components/products/breadcrumb-bar'
+import { getFilterCategories } from '@/lib/catalog-filters'
+import { SearchSortSelect } from './SearchSortSelect'
+import { getT } from '@/i18n/server'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,42 +33,32 @@ async function getSearchResults(
   const page = parseInt(searchParams.page || '1', 10)
   const limit = 12
 
-  const filter: ProductFilterInput = {}
-
-  if (searchParams.q) {
-    filter.tags = [searchParams.q]
+  const input: ProductSearchInput = {
+    query: searchParams.q || '',
+    pagination: { page, limit },
+    sortBy: (searchParams.sort as ProductSortBy) || ProductSortBy.RELEVANCE,
+    sortOrder: SortOrder.DESC,
   }
+
   if (searchParams.category) {
-    filter.category = searchParams.category
+    input.category = searchParams.category
   }
   if (searchParams.collection) {
-    filter.collection = searchParams.collection
+    input.collection = searchParams.collection
   }
   if (searchParams.minPrice) {
-    filter.priceMin = parseFloat(searchParams.minPrice)
+    input.priceMin = parseFloat(searchParams.minPrice)
   }
   if (searchParams.maxPrice) {
-    filter.priceMax = parseFloat(searchParams.maxPrice)
+    input.priceMax = parseFloat(searchParams.maxPrice)
   }
   if (searchParams.inStock === 'true') {
-    filter.inStock = true
-  }
-
-  const pagination: PaginationInput = {
-    page,
-    limit,
-    sortBy: searchParams.sort || 'RELEVANCE',
-    sortOrder: 'DESC',
+    input.inStock = true
   }
 
   try {
-    const products = await client.getProducts(pagination, filter)
-    return {
-      products,
-      total: products.length,
-      page,
-      totalPages: Math.ceil(products.length / limit),
-    }
+    const { products, total, totalPages } = await client.searchProducts(input)
+    return { products, total, page, totalPages }
   } catch (error) {
     console.error('Search error:', error)
     return {
@@ -78,17 +73,22 @@ async function getSearchResults(
 export async function generateMetadata(props: SearchPageProps): Promise<Metadata> {
   const searchParams = await props.searchParams
   const query = searchParams.q || ''
+  const { t } = await getT('catalog')
 
   return {
-    title: query ? `Search: ${query}` : 'Search Products',
-    description: `Search products${query ? ` for "${query}"` : ''}. Find the best deals on laptops, smartphones, headphones and more.`,
+    title: query ? t('search.headingFor', { query }) : t('search.heading'),
+    description: t('search.description'),
   }
 }
 
-const SearchFilters: React.FC<{
+const SearchFilters = async ({
+  searchParams,
+  total,
+}: {
   searchParams: SearchParams
   total: number
-}> = ({ searchParams, total }) => {
+}) => {
+  const { t } = await getT('catalog')
   const currentParams = new URLSearchParams()
 
   if (searchParams.q) currentParams.set('q', searchParams.q)
@@ -97,48 +97,31 @@ const SearchFilters: React.FC<{
   if (searchParams.maxPrice) currentParams.set('maxPrice', searchParams.maxPrice)
   if (searchParams.inStock === 'true') currentParams.set('inStock', 'true')
 
-  const page = parseInt(searchParams.page || '1', 10)
   const sort = searchParams.sort || 'RELEVANCE'
 
-  const sortOptions = [
-    { value: 'RELEVANCE', label: 'Relevance' },
-    { value: 'PRICE_LOW_TO_HIGH', label: 'Price: Low to High' },
-    { value: 'PRICE_HIGH_TO_LOW', label: 'Price: High to Low' },
-    { value: 'NEWEST', label: 'Newest' },
-  ]
-
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 py-4">
-      <div className="text-sm text-gray-600">
-        {total} product{total !== 1 ? 's' : ''} found
-        {searchParams.q && <span> for &quot;{searchParams.q}&quot;</span>}
+    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border py-4">
+      <div className="text-sm text-muted-foreground">
+        {searchParams.q
+          ? t('search.foundFor', { count: total, query: searchParams.q })
+          : t('search.found', { count: total })}
       </div>
 
       <div className="flex items-center gap-4">
-        <select
-          defaultValue={sort}
-          onChange={(e) => {
-            const params = new URLSearchParams(currentParams)
-            params.set('sort', e.target.value)
-            window.location.href = `/search?${params.toString()}`
-          }}
-          className="rounded border border-gray-300 px-3 py-2 text-sm"
-        >
-          {sortOptions.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
+        <SearchSortSelect sort={sort} paramsWithoutSort={currentParams.toString()} />
       </div>
     </div>
   )
 }
 
-const PaginationControls: React.FC<{
+const PaginationControls = async ({
+  searchParams,
+  totalPages,
+}: {
   searchParams: SearchParams
   totalPages: number
-}> = ({ searchParams, totalPages }) => {
+}) => {
+  const { t } = await getT('catalog')
   const page = parseInt(searchParams.page || '1', 10)
 
   if (totalPages <= 1) return null
@@ -161,22 +144,20 @@ const PaginationControls: React.FC<{
       {page > 1 && (
         <a
           href={buildUrl(page - 1)}
-          className="rounded border border-gray-300 px-4 py-2 text-sm hover:bg-gray-100"
+          className="rounded-sm border border-border px-4 py-2 text-sm hover:bg-muted"
         >
-          Previous
+          {t('search.previous')}
         </a>
       )}
 
-      <span className="px-4 text-sm">
-        Page {page} of {totalPages}
-      </span>
+      <span className="px-4 text-sm">{t('search.page', { page, total: totalPages })}</span>
 
       {page < totalPages && (
         <a
           href={buildUrl(page + 1)}
-          className="rounded border border-gray-300 px-4 py-2 text-sm hover:bg-gray-100"
+          className="rounded-sm border border-border px-4 py-2 text-sm hover:bg-muted"
         >
-          Next
+          {t('search.next')}
         </a>
       )}
     </div>
@@ -185,14 +166,18 @@ const PaginationControls: React.FC<{
 
 const SearchPageContent: React.FC<SearchPageProps> = async ({ searchParams }) => {
   const params = await searchParams
+  const { t } = await getT('catalog')
 
-  const { products, total, page, totalPages } = await getSearchResults(params)
+  const [{ products, total, page, totalPages }, categories] = await Promise.all([
+    getSearchResults(params),
+    getFilterCategories(),
+  ])
 
   return (
     <>
       <BreadcrumbBar
         segments={[
-          { name: 'Search', href: '/search' },
+          { name: t('search.title'), href: '/search' },
           ...(params.q ? [{ name: params.q, href: `/search?q=${params.q}` }] : []),
         ]}
       />
@@ -200,28 +185,36 @@ const SearchPageContent: React.FC<SearchPageProps> = async ({ searchParams }) =>
       <div className="mx-auto max-w-[1280px] px-5 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold">
-            {params.q ? `Search: "${params.q}"` : 'Search Products'}
+            {params.q ? t('search.headingFor', { query: params.q }) : t('search.heading')}
           </h1>
         </div>
 
-        <SearchFilters searchParams={params} total={total} />
-
-        {products.length > 0 ? (
-          <>
-            <ProductGrid products={products} />
-            <PaginationControls searchParams={params} totalPages={totalPages} />
-          </>
-        ) : (
-          <div className="py-16 text-center">
-            <p className="text-lg text-gray-600">
-              No products found.
-              {params.q && <span> Try a different search term.</span>}
-            </p>
-            <a href="/search" className="mt-4 inline-block text-primary hover:underline">
-              Clear filters
-            </a>
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
+          <div className="md:col-span-3">
+            <ProductFilters basePath="/search" categories={categories} />
           </div>
-        )}
+
+          <div className="md:col-span-9">
+            <SearchFilters searchParams={params} total={total} />
+
+            {products.length > 0 ? (
+              <>
+                <ProductGrid products={products} />
+                <PaginationControls searchParams={params} totalPages={totalPages} />
+              </>
+            ) : (
+              <div className="py-16 text-center">
+                <p className="text-lg text-muted-foreground">
+                  {t('search.empty')}
+                  {params.q && <span> {t('search.tryDifferent')}</span>}
+                </p>
+                <Link href="/search" className="mt-4 inline-block text-primary hover:underline">
+                  {t('filters.clear')}
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </>
   )

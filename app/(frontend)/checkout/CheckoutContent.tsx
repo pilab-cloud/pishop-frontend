@@ -8,6 +8,7 @@ import { useCartStore } from '@/store/cart-store'
 import { CreditCard, MapPin, Truck } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { CheckoutEmptyCart } from './CheckoutEmptyCart'
 import { CheckoutInformationForm } from './CheckoutInformationForm'
 import { CheckoutShippingForm } from './CheckoutShippingForm'
@@ -15,6 +16,7 @@ import { CheckoutLoading } from './CheckoutLoading'
 import { CheckoutOrderSummary } from './CheckoutOrderSummary'
 import { CheckoutPaymentForm } from './CheckoutPaymentForm'
 import { CheckoutSteps } from './CheckoutSteps'
+import { FancyTitle } from '@/components/fancy-title'
 
 interface CheckoutFormData {
   email: string
@@ -23,7 +25,6 @@ interface CheckoutFormData {
   phone: string
   shippingMethod: string
   shippingDestination?: string
-  paymentMethod: string
   shippingAddress: {
     address1: string
     address2?: string
@@ -40,9 +41,13 @@ interface CheckoutFormData {
     country: string
     zip: string
   }
+  invoiceSameAsShipping: boolean
+  billingCompany: string
+  billingTaxId: string
 }
 
 export function CheckoutContent() {
+  const { t } = useTranslation('checkout')
   const { cart, isLoading, error, init, refresh, setShippingMethod } = useCartStore()
   const router = useRouter()
 
@@ -62,7 +67,6 @@ export function CheckoutContent() {
     phone: '',
     shippingMethod: 'foxpost',
     shippingDestination: '',
-    paymentMethod: 'stripe',
     shippingAddress: {
       address1: '',
       address2: '',
@@ -79,6 +83,9 @@ export function CheckoutContent() {
       country: 'HU',
       zip: '',
     },
+    invoiceSameAsShipping: true,
+    billingCompany: '',
+    billingTaxId: '',
   })
 
   useEffect(() => {
@@ -105,7 +112,11 @@ export function CheckoutContent() {
           } else if (formData.shippingMethod === 'mpl' || formData.shippingMethod === 'sameday') {
             destination = {
               address: {
-                address: formData.shippingAddress,
+                address: {
+                  ...formData.shippingAddress,
+                  firstName: formData.firstName.trim(),
+                  lastName: formData.lastName.trim(),
+                },
                 contactName: `${formData.firstName} ${formData.lastName}`.trim(),
               },
             }
@@ -130,10 +141,10 @@ export function CheckoutContent() {
   const validateAllInfo = () => {
     const errors: Record<string, string> = {}
 
-    if (!formData.firstName.trim()) errors.firstName = 'First name is required'
-    if (!formData.lastName.trim()) errors.lastName = 'Last name is required'
-    if (!formData.email.trim()) errors.email = 'Email is required'
-    else if (!/\S+@\S+\.\S+/.test(formData.email)) errors.email = 'Please enter a valid email'
+    if (!formData.firstName.trim()) errors.firstName = t('errors.firstName')
+    if (!formData.lastName.trim()) errors.lastName = t('errors.lastName')
+    if (!formData.email.trim()) errors.email = t('errors.emailRequired')
+    else if (!/\S+@\S+\.\S+/.test(formData.email)) errors.email = t('errors.emailInvalid')
 
     setFormErrors(errors)
     return Object.keys(errors).length === 0
@@ -146,98 +157,139 @@ export function CheckoutContent() {
       (formData.shippingMethod === 'foxpost' || formData.shippingMethod === 'gls') &&
       !formData.shippingDestination?.trim()
     ) {
-      errors.shippingDestination = 'Pickup location is required for parcel box services'
+      errors.shippingDestination = t('errors.pickup')
     }
 
     if (formData.shippingMethod === 'mpl' || formData.shippingMethod === 'sameday') {
-      if (!formData.shippingAddress.address1.trim()) errors.shippingAddress1 = 'Address is required'
-      if (!formData.shippingAddress.city.trim()) errors.shippingCity = 'City is required'
-      if (!formData.shippingAddress.province.trim())
-        errors.shippingProvince = 'State/Province is required'
-      if (!formData.shippingAddress.zip.trim()) errors.shippingZip = 'ZIP code is required'
+      if (!formData.shippingAddress.address1.trim()) errors.shippingAddress1 = t('errors.address')
+      if (!formData.shippingAddress.city.trim()) errors.shippingCity = t('errors.city')
+      if (!formData.shippingAddress.province.trim()) errors.shippingProvince = t('errors.province')
+      if (!formData.shippingAddress.zip.trim()) errors.shippingZip = t('errors.zip')
+    }
+
+    // Invoicing data: when the billing address differs from the shipping one
+    // (or the order is delivered to a parcel box, which has no street address),
+    // it has to be complete before a payment session is created.
+    if (!formData.invoiceSameAsShipping || isParcelBoxMethod()) {
+      if (!formData.billingAddress.address1.trim())
+        errors.billingAddress1 = t('errors.billingAddress')
+      if (!formData.billingAddress.city.trim()) errors.billingCity = t('errors.billingCity')
+      if (!formData.billingAddress.zip.trim()) errors.billingZip = t('errors.billingZip')
     }
 
     setFormErrors(errors)
     return Object.keys(errors).length === 0
   }
 
-  const validatePaymentInfo = () => {
-    const errors: Record<string, string> = {}
+  const isParcelBoxMethod = () =>
+    formData.shippingMethod === 'foxpost' || formData.shippingMethod === 'gls'
 
-    if (!formData.paymentMethod) {
-      errors.paymentMethod = 'Please select a payment method'
+  const buildCustomerData = () => {
+    const recipient = {
+      firstName: formData.firstName.trim(),
+      lastName: formData.lastName.trim(),
     }
 
-    setFormErrors(errors)
-    return Object.keys(errors).length === 0
+    // Parcel-box deliveries have no street address, so they always need an
+    // explicitly entered billing address even if "same as shipping" is ticked.
+    const billingSameAsShipping = formData.invoiceSameAsShipping && !isParcelBoxMethod()
+
+    const billingAddress = billingSameAsShipping
+      ? { ...formData.shippingAddress, ...recipient }
+      : { ...formData.billingAddress, ...recipient }
+
+    return {
+      email: formData.email.trim(),
+      firstName: formData.firstName.trim(),
+      lastName: formData.lastName.trim(),
+      phone: formData.phone.trim() || undefined,
+      isGuest: true,
+      shippingAddress: {
+        ...formData.shippingAddress,
+        ...recipient,
+      },
+      billingAddress: {
+        ...billingAddress,
+        company: formData.billingCompany.trim() || undefined,
+      },
+    }
   }
 
-  const handlePlaceOrder = async () => {
+  // The billing tax number has no dedicated GraphQL input field, so it travels
+  // in the checkout metadata (and is available to order processing).
+  const buildCheckoutMetadata = () => {
+    const taxId = formData.billingTaxId.trim()
+    return taxId ? { taxId } : undefined
+  }
+
+  const buildShippingData = () => ({
+    methodId: formData.shippingMethod,
+    address: {
+      ...formData.shippingAddress,
+      firstName: formData.firstName.trim(),
+      lastName: formData.lastName.trim(),
+    },
+  })
+
+  // Creates the checkout session (and its Stripe PaymentIntent + clientSecret)
+  // once, when the user first reaches the payment step, so Stripe Elements
+  // has a clientSecret to mount against before any card details are entered.
+  const goToPayment = async () => {
+    if (!validateShippingInfo()) return
     if (!cart) {
-      alert('Cart not available. Please refresh the page.')
+      setCheckoutError('Cart not available. Please refresh the page.')
       return
     }
 
-    if (!validateAllInfo()) {
-      setCurrentStep(1)
-      return
-    }
-
-    if (!validateShippingInfo()) {
-      setCurrentStep(2)
-      return
-    }
-
-    if (!validatePaymentInfo()) {
+    if (checkoutSession) {
       setCurrentStep(3)
       return
     }
 
-    setPaymentProcessing(true)
+    setLoadingSession(true)
+    setCheckoutError(null)
     try {
-      const customerData = {
-        email: formData.email.trim(),
-        firstName: formData.firstName.trim(),
-        lastName: formData.lastName.trim(),
-        phone: formData.phone.trim() || undefined,
-        isGuest: true,
-        shippingAddress: {
-          ...formData.shippingAddress,
-          firstName: formData.firstName.trim(),
-          lastName: formData.lastName.trim(),
-        },
-        billingAddress: {
-          ...formData.billingAddress,
-          firstName: formData.firstName.trim(),
-          lastName: formData.lastName.trim(),
-        },
-      }
+      const session = await client.createCheckout(
+        cart.id,
+        buildCustomerData(),
+        buildShippingData(),
+        buildCheckoutMetadata(),
+      )
+      setCheckoutSession(session)
+      setCurrentStep(3)
+    } catch (error) {
+      console.error('Error creating checkout session:', error)
+      setCheckoutError(
+        error instanceof Error ? error.message : 'Failed to start payment. Please try again.',
+      )
+    } finally {
+      setLoadingSession(false)
+    }
+  }
 
-      const shippingData = {
-        methodId: formData.shippingMethod,
-        destination: formData.shippingDestination,
-        address: {
-          ...formData.shippingAddress,
-          firstName: formData.firstName.trim(),
-          lastName: formData.lastName.trim(),
-        },
-      }
+  // Called after Stripe has already confirmed the PaymentIntent client-side.
+  const handlePlaceOrder = async () => {
+    if (!checkoutSession) {
+      setCheckoutError('Checkout session not found. Please go back and try again.')
+      return
+    }
 
-      console.log('Creating checkout with customer data:', customerData)
-      console.log('Creating checkout with shipping data:', shippingData)
-
-      const checkoutSession = await client.createCheckout(cart.id, customerData, shippingData)
-      const updatedSession = await client.processPayment(checkoutSession.id, formData.paymentMethod)
+    setPaymentProcessing(true)
+    setCheckoutError(null)
+    try {
+      const updatedSession = await client.processPayment(checkoutSession.id)
 
       if (updatedSession.status === 'PAYMENT_SUCCEEDED') {
         const order = await client.createOrder(checkoutSession.id)
         router.push(`/order-confirmation?order_id=${order.id}`)
       } else {
-        alert('Payment failed. Please try again.')
+        setCheckoutError('Payment could not be confirmed. Please try again.')
       }
     } catch (error) {
-      console.error('Error processing payment:', error)
-      alert('An error occurred while processing your payment. Please try again.')
+      console.error('Error finalizing order:', error)
+      setCheckoutError(
+        error instanceof Error ? error.message : 'An error occurred while finalizing your order.',
+      )
     } finally {
       setPaymentProcessing(false)
     }
@@ -271,12 +323,17 @@ export function CheckoutContent() {
     setCouponError(null)
 
     try {
-      const updatedCart = await client.applyCoupon(couponCode.trim())
+      await client.applyCoupon(couponCode.trim())
       refresh()
       setCouponCode('')
       if (checkoutSession) {
         try {
-          const updatedSession = await client.createCheckout(updatedCart.id)
+          const updatedSession = await client.createCheckout(
+            cart.id,
+            buildCustomerData(),
+            buildShippingData(),
+            buildCheckoutMetadata(),
+          )
           setCheckoutSession(updatedSession)
         } catch (error) {
           console.error('Error updating checkout session after coupon:', error)
@@ -298,11 +355,16 @@ export function CheckoutContent() {
     setCouponError(null)
 
     try {
-      const updatedCart = await client.removeCoupon(couponId)
+      await client.removeCoupon(couponId)
       refresh()
       if (checkoutSession) {
         try {
-          const updatedSession = await client.createCheckout(updatedCart.id)
+          const updatedSession = await client.createCheckout(
+            cart.id,
+            buildCustomerData(),
+            buildShippingData(),
+            buildCheckoutMetadata(),
+          )
           setCheckoutSession(updatedSession)
         } catch (error) {
           console.error('Error updating checkout session after removing coupon:', error)
@@ -363,19 +425,19 @@ export function CheckoutContent() {
                   {currentStep === 1 && (
                     <>
                       <MapPin className="w-5 h-5" />
-                      <span>Contact Information</span>
+                      <FancyTitle label="Contact Information" />
                     </>
                   )}
                   {currentStep === 2 && (
                     <>
                       <Truck className="w-5 h-5" />
-                      <span>Shipping Method & Destination</span>
+                      <FancyTitle label="Shipping Method & Destination" />
                     </>
                   )}
                   {currentStep === 3 && (
                     <>
                       <CreditCard className="w-5 h-5" />
-                      <span>Payment Details</span>
+                      <FancyTitle label="Payment Details" />
                     </>
                   )}
                 </CardTitle>
@@ -398,7 +460,9 @@ export function CheckoutContent() {
                       }}
                       formErrors={formErrors}
                       onInputChange={handleInputChange}
-                      onNext={() => setCurrentStep(2)}
+                      onNext={() => {
+                        if (validateAllInfo()) setCurrentStep(2)
+                      }}
                     />
                   )}
                 </div>
@@ -418,16 +482,19 @@ export function CheckoutContent() {
                         shippingMethod: formData.shippingMethod,
                         shippingDestination: formData.shippingDestination,
                         shippingAddress: formData.shippingAddress,
+                        billingAddress: formData.billingAddress,
+                        invoiceSameAsShipping: formData.invoiceSameAsShipping,
+                        billingCompany: formData.billingCompany,
+                        billingTaxId: formData.billingTaxId,
                       }}
                       formErrors={formErrors}
                       onInputChange={handleInputChange}
                       onAddressChange={handleAddressChange}
+                      onBillingSameChange={(same) =>
+                        setFormData((prev) => ({ ...prev, invoiceSameAsShipping: same }))
+                      }
                       onBack={() => setCurrentStep(1)}
-                      onNext={() => {
-                        if (validateShippingInfo()) {
-                          setCurrentStep(3)
-                        }
-                      }}
+                      onNext={goToPayment}
                     />
                   )}
                 </div>
@@ -441,10 +508,8 @@ export function CheckoutContent() {
                 >
                   {currentStep === 3 && (
                     <CheckoutPaymentForm
-                      paymentMethod={formData.paymentMethod}
-                      formErrors={formErrors}
-                      paymentProcessing={paymentProcessing}
-                      onInputChange={handleInputChange}
+                      clientSecret={checkoutSession?.payment?.clientSecret ?? null}
+                      paymentProcessing={paymentProcessing || loadingSession}
                       onBack={() => setCurrentStep(2)}
                       onPlaceOrder={handlePlaceOrder}
                     />

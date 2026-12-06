@@ -2,7 +2,16 @@ import { ApolloClient, InMemoryCache, HttpLink, from } from '@apollo/client'
 import { onError } from '@apollo/client/link/error'
 import { setContext } from '@apollo/client/link/context'
 
-const GRAPHQL_URL = 'http://localhost:8080/storefront.graphql'
+const SERVER_GRAPHQL_URL =
+  process.env.GRAPHQL_UPSTREAM_URL ||
+  process.env.NEXT_PUBLIC_GRAPHQL_URL ||
+  'http://localhost:8091/storefront.graphql'
+
+// In the browser all GraphQL traffic goes through the same-origin proxy so the
+// httpOnly session token can be attached server-side (see
+// app/(frontend)/api/storefront/graphql/route.ts).
+const GRAPHQL_URL =
+  typeof window === 'undefined' ? SERVER_GRAPHQL_URL : '/api/storefront/graphql'
 
 let apolloClient: ApolloClient
 

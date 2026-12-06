@@ -8,6 +8,7 @@ const bundleAnalyzer = withBundleAnalyzer({
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
+  transpilePackages: ['@pishop/headless'],
   // Next.js 16 experimental features for better performance
   experimental: {
     // Optimize package imports
@@ -22,7 +23,6 @@ const nextConfig = {
     },
     resolveExtensions: ['.mdx', '.tsx', '.ts', '.jsx', '.js', '.json'],
   },
-  // // Webpack optimizations for better bundle splitting
   // webpack: (config, { dev, isServer }) => {
   //   // Optimize bundle splitting
   //   if (!dev && !isServer) {
@@ -59,9 +59,6 @@ const nextConfig = {
     maxInactiveAge: 25 * 1000,
     // Number of pages that should be kept simultaneously without being disposed
     pagesBufferLength: 2,
-  },
-  turbopack: {
-
   },
   images: {
     // loader: "default",

@@ -16,8 +16,8 @@ export function AboutContent() {
       />
       {/* Hero Section */}
       <div className="text-center mb-16">
-        <h1 className={`${title()} text-5xl font-bold text-gray-900 mb-4`}>About PiShop</h1>
-        <p className={`${subtitle()} text-xl text-gray-600 max-w-2xl mx-auto`}>
+        <h1 className={`${title()} text-5xl font-bold text-foreground mb-4`}>About PiShop</h1>
+        <p className={`${subtitle()} text-xl text-muted-foreground max-w-2xl mx-auto`}>
           Your trusted e-commerce partner in Budapest, connecting quality products with customers
           across Hungary and Europe.
         </p>
@@ -28,7 +28,7 @@ export function AboutContent() {
         icon="🏛️"
         title="Budapest Based"
         description="Strategically located in the heart of Budapest, we leverage our central European position to provide efficient logistics and quick delivery times to customers throughout Hungary and neighboring countries."
-        className="border border-gray-200 mb-12"
+        className="border border-border mb-12"
       />
 
       {/* Services Grid */}
@@ -37,31 +37,31 @@ export function AboutContent() {
           icon="📦"
           title="Fulfillment Services"
           description="Our state-of-the-art fulfillment center in Budapest handles storage, packaging, and shipping, ensuring your products reach customers quickly and in perfect condition."
-          className="border border-gray-200"
+          className="border border-border"
         />
         <Card
           icon="🚚"
           title="Drop Shipping"
           description="Streamline your business with our drop shipping solutions. We handle inventory and shipping, while you focus on growing your customer base."
-          className="border border-gray-200"
+          className="border border-border"
         />
         <Card
           icon="🌍"
           title="International Shipping"
           description="Reach customers across Europe with our reliable international shipping network and customs expertise."
-          className="border border-gray-200"
+          className="border border-border"
         />
         <Card
           icon="📊"
           title="Analytics & Support"
           description="Access detailed analytics and dedicated support to optimize your business performance and customer satisfaction."
-          className="border border-gray-200"
+          className="border border-border"
         />
       </div>
 
       {/* Why Choose Us */}
-      <div className="bg-gradient-to-r from-blue-50 to-indigo-50 p-8 mb-12">
-        <h2 className="text-3xl font-bold text-gray-900 mb-6">Why Choose PiShop?</h2>
+      <div className="bg-gradient-to-r from-muted to-muted p-8 mb-12">
+        <h2 className="text-3xl font-bold text-foreground mb-6">Why Choose PiShop?</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <FeatureCard
             icon="⚡"
@@ -79,8 +79,8 @@ export function AboutContent() {
 
       {/* CTA Section */}
       <div className="text-center">
-        <h2 className="text-2xl font-bold text-gray-900 mb-4">Ready to Grow Your Business?</h2>
-        <p className="text-gray-600 mb-8">
+        <h2 className="text-2xl font-bold text-foreground mb-4">Ready to Grow Your Business?</h2>
+        <p className="text-muted-foreground mb-8">
           Join our network of successful sellers and expand your reach across Hungary and Europe.
         </p>
         <Link

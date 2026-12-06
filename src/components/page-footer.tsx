@@ -3,6 +3,7 @@ import { getCachedGlobal } from '@/utilities/getGlobals'
 import Image from 'next/image'
 import Link from 'next/link'
 import { FC } from 'react'
+import { getT } from '@/i18n/server'
 import {
   FaFacebook,
   FaInstagram,
@@ -13,6 +14,7 @@ import {
 } from 'react-icons/fa'
 import { SiX } from 'react-icons/si'
 import { FancyTitle } from './fancy-title'
+import { LocaleSwitcher } from '@/i18n/LocaleSwitcher'
 import { SubscribeForm } from './ui/subscribe-form'
 
 type NavItem = {
@@ -33,20 +35,21 @@ type QuckLinksProps = {
   navItems?: { link: { label: string } }[]
 }
 
-const QuckLinks: FC<QuckLinksProps> = ({ navItems }) => {
+const QuckLinks = async ({ navItems }: QuckLinksProps) => {
+  const { t } = await getT('layout')
   const links = [
-    { label: 'Home', url: '/' },
-    { label: 'About us', url: '/about' },
-    { label: 'Blog', url: '/blog' },
-    { label: 'Services', url: '/service' },
-    { label: 'Contact us', url: '/contact' },
+    { label: t('footer.home'), url: '/' },
+    { label: t('footer.about'), url: '/about' },
+    { label: t('footer.blog'), url: '/blog' },
+    { label: t('footer.services'), url: '/about' },
+    { label: t('footer.contact'), url: '/contact' },
   ]
 
   return (
-    <div className="footer-links flex flex-col gap-8 md:flex-row md:gap-16">
+    <div className="flex flex-col gap-8 [&_a]:text-dana-on-dark [&_a]:transition-colors [&_a:hover]:text-primary md:flex-row md:gap-16">
       <div>
-        <h3 className="font-bold text-lg md:text-xl mb-5 uppercase">
-          <FancyTitle label="Quick links" />
+        <h3 className="font-bold font-heading text-lg md:text-xl mb-5 uppercase">
+          <FancyTitle label={t('footer.quickLinks')} />
         </h3>
         <div
           className="w-full space-x-20 flex flex-row justify-between 
@@ -54,7 +57,7 @@ const QuckLinks: FC<QuckLinksProps> = ({ navItems }) => {
         >
           <ul className="list list-outside space-y-3 text-sm md:text-base">
             {links.map((link) => (
-              <li className="list-item" key={link.url}>
+              <li className="list-item" key={`${link.url}-${link.label}`}>
                 <Link href={link.url} className="hover:text-primary">
                   {link.label}
                 </Link>
@@ -65,28 +68,28 @@ const QuckLinks: FC<QuckLinksProps> = ({ navItems }) => {
       </div>
 
       <div>
-        <h3 className="font-bold text-lg md:text-xl mb-5 uppercase">
-          <FancyTitle label="Customer Care" />
+        <h3 className="font-bold font-heading text-lg md:text-xl mb-5 uppercase">
+          <FancyTitle label={t('footer.customerCare')} />
         </h3>
         <div className="flex flex-row space-x-12">
           <ul className="list list-outside space-y-3 text-sm md:text-base">
             <li className="list-item">
-              <Link href="/account">My account</Link>
+              <Link href="/account">{t('footer.account')}</Link>
             </li>
             <li className="list-item">
-              <Link href="/track-order">Order tracking</Link>
+              <Link href="/order-tracking">{t('footer.orderTracking')}</Link>
             </li>
             <li className="list-item">
-              <Link href="/wishlist">Wish list</Link>
+              <Link href="/wishlist">{t('footer.wishlist')}</Link>
             </li>
             <li className="list-item">
-              <Link href="/contact">Returns/Exchange</Link>
+              <Link href="/contact">{t('footer.returns')}</Link>
             </li>
             <li className="list-item">
-              <Link href="/docs">FAQs</Link>
+              <Link href="/docs">{t('footer.faqs')}</Link>
             </li>
             <li className="list-item">
-              <Link href="/docs">Product support</Link>
+              <Link href="/docs">{t('footer.support')}</Link>
             </li>
           </ul>
         </div>
@@ -104,21 +107,23 @@ const FooterContactSection = ({
   contactEmail: string
   contactPhone: string
   contactAddress: string
-  logo: Media
+  logo?: Media | null
 }) => {
   return (
     <div className="flex flex-col gap-4">
       <div className="relative">
-        <Image
-          alt="PiShop Logo"
-          title="PiShop Logo"
-          src={logo.url!}
-          width={180}
-          height={100}
-          className="mb-8"
-        />
-        <FancyTitle label="PiShop" /> is the <i>fastest</i> e-commerce engine in th market! When you
-        are looking for the best e-commerce solution, you can count on us! We have a{' '}
+        {logo?.url && (
+          <Image
+            alt="PiShop Logo"
+            title="PiShop Logo"
+            src={logo.url}
+            width={180}
+            height={100}
+            className="mb-8"
+          />
+        )}
+        <FancyTitle label="PiShop" /> is the <i>fastest</i> e-commerce engine in the market! When
+        you are looking for the best e-commerce solution, you can count on us! We have a{' '}
         <strong>
           REST <FancyTitle label="API" />{' '}
         </strong>
@@ -145,7 +150,7 @@ const FooterContactSection = ({
 
 const CopyrightSection = ({ copyright }: { copyright: string }) => {
   return (
-    <div className="w-full page-gray-900 text-white">
+    <div className="w-full bg-dana-dark text-dana-on-dark">
       <div
         className="mx-auto
         px-0 py-5
@@ -157,6 +162,7 @@ const CopyrightSection = ({ copyright }: { copyright: string }) => {
           md:flex-row gap-5 md:gap-16"
         >
           <div className="my-auto text-center md:text-left text-sm font-medium">{copyright}</div>
+          <LocaleSwitcher className="my-auto w-fit bg-transparent text-sm" />
           <div className="my-auto flex flex-row justify-center sm:justify-start gap-4 text-2xl">
             <Link href="/" className="hover:text-primary">
               <SiX />
@@ -192,7 +198,7 @@ export const PageFooter = async () => {
   const navItems = (footerData?.navItems as NavItem[]) || []
 
   return (
-    <footer className="w-full page-gray-800">
+    <footer className="w-full bg-dana-dark text-dana-on-dark">
       <SubscribeForm />
 
       <div>

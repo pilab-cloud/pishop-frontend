@@ -132,6 +132,38 @@ The application implements several caching strategies:
 - Rate limiting
 - Input validation and sanitization
 
+## 🧪 Testing
+
+### End-to-end checkout
+
+`e2e/complete-order.spec.ts` drives a complete guest order in a real browser:
+browse → add to cart → change quantity / remove a line → checkout → shipping
+method + pickup point + delivery address → invoicing data → Stripe test-card
+payment → order confirmation → order tracking.
+
+Prerequisites:
+
+- `pi-shop-api` running and seeded (products, shipping methods)
+- Stripe **test** keys configured on the backend (`STRIPE_ENABLED`, secret +
+  publishable key mirrored into the frontend)
+- this frontend running (default `http://localhost:3001`)
+
+```bash
+pnpm test:e2e:install   # one-off: download Chromium
+pnpm dev                # in another terminal
+pnpm test:e2e
+```
+
+Override the target with `E2E_BASE_URL`. Failures keep a trace and video under
+`test-results/`; open them with `npx playwright show-trace <file>`.
+
+### Storefront API access
+
+Browser code never talks to the GraphQL gateway directly. It calls the
+same-origin `/api/storefront/graphql` route, which forwards to
+`GRAPHQL_UPSTREAM_URL` (defaults to `NEXT_PUBLIC_GRAPHQL_URL`) and attaches the
+httpOnly access token. Server components call the gateway directly.
+
 ## 🤝 Contributing
 
 We welcome contributions! Please see our [Contributing Guidelines](CONTRIBUTING.md) for details.

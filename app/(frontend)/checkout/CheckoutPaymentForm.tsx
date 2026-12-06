@@ -1,173 +1,108 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
-import { CheckCircle, CreditCard, Loader2 } from 'lucide-react'
-import dynamic from 'next/dynamic'
-
-// Dynamically import heavy components to reduce initial bundle size
-const FloatingLabelInput = dynamic(
-  () => import('@/components/ui/floating-label-input').then((mod) => mod.FloatingLabelInput),
-  {
-    loading: () => <div className="h-12 bg-gray-200 animate-pulse rounded" />,
-  },
-)
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { FancyTitle } from '@/components/fancy-title'
+import { getStripe } from '@/lib/stripe'
+import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
+import { CheckCircle, Loader2 } from 'lucide-react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 interface CheckoutPaymentFormProps {
-  paymentMethod: string
-  formErrors: Record<string, string>
+  clientSecret: string | null
   paymentProcessing: boolean
-  onInputChange: (field: string, value: string) => void
   onBack: () => void
-  onPlaceOrder: () => void
+  onPlaceOrder: () => void | Promise<void>
 }
 
-export const CheckoutPaymentForm = ({
-  paymentMethod,
-  formErrors,
+function ComingSoonOption({
+  label,
+  description,
+  badge,
+}: {
+  label: string
+  description: string
+  badge: string
+}) {
+  return (
+    <label className="flex items-center space-x-3 p-4 border opacity-60 cursor-not-allowed">
+      <RadioGroup disabled className="contents">
+        <RadioGroupItem value={label} disabled />
+      </RadioGroup>
+      <div className="flex-1">
+        <div className="font-medium flex items-center gap-2">
+          {label}
+          <span className="text-xs font-normal px-1.5 py-0.5 bg-muted text-muted-foreground">
+            Coming soon
+          </span>
+        </div>
+        <div className="text-sm text-muted-foreground">{description}</div>
+      </div>
+      <div className="w-8 h-8 rounded-full flex items-center justify-center bg-muted text-muted-foreground font-bold text-sm">
+        {badge}
+      </div>
+    </label>
+  )
+}
+
+function StripeCardSection({
   paymentProcessing,
-  onInputChange,
   onBack,
   onPlaceOrder,
-}: CheckoutPaymentFormProps) => {
+}: Pick<CheckoutPaymentFormProps, 'paymentProcessing' | 'onBack' | 'onPlaceOrder'>) {
+  const { t } = useTranslation('checkout')
+  const stripe = useStripe()
+  const elements = useElements()
+  const [confirming, setConfirming] = useState(false)
+  const [stripeError, setStripeError] = useState<string | null>(null)
+
+  const submitting = confirming || paymentProcessing
+
+  const handleSubmit = async () => {
+    if (!stripe || !elements) return
+
+    setStripeError(null)
+    setConfirming(true)
+    try {
+      const { error } = await stripe.confirmPayment({
+        elements,
+        redirect: 'if_required',
+      })
+
+      if (error) {
+        setStripeError(error.message || t('errors.paymentFailed'))
+        return
+      }
+
+      await onPlaceOrder()
+    } finally {
+      setConfirming(false)
+    }
+  }
+
   return (
-    <div className="space-y-6">
-      {/* Payment Method Selection */}
-      <div className="space-y-4">
-        <h3 className="text-lg font-semibold">Select Payment Method</h3>
-        <div className="grid grid-cols-1 gap-3">
-          <label className="flex items-center space-x-3 p-4 border rounded-lg cursor-pointer hover:bg-muted/50">
-            <input
-              type="radio"
-              name="paymentMethod"
-              value="stripe"
-              checked={paymentMethod === 'stripe'}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                onInputChange('paymentMethod', e.target.value)
-              }
-              className="text-primary"
-            />
-            <div className="flex-1">
-              <div className="font-medium">Credit/Debit Card (Stripe)</div>
-              <div className="text-sm text-muted-foreground">
-                Pay securely with your card
-              </div>
-            </div>
-            <div className="flex space-x-1 text-muted-foreground">
-              <div className="w-8 h-5 bg-blue-600 rounded text-xs text-white flex items-center justify-center font-bold">
-                V
-              </div>
-              <div className="w-8 h-5 bg-red-600 rounded text-xs text-white flex items-center justify-center font-bold">
-                M
-              </div>
-              <div className="w-8 h-5 bg-yellow-400 rounded text-xs text-black flex items-center justify-center font-bold">
-                A
-              </div>
-            </div>
-          </label>
-
-          <label className="flex items-center space-x-3 p-4 border rounded-lg cursor-pointer hover:bg-muted/50">
-            <input
-              type="radio"
-              name="paymentMethod"
-              value="revolut"
-              checked={paymentMethod === 'revolut'}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                onInputChange('paymentMethod', e.target.value)
-              }
-              className="text-primary"
-            />
-            <div className="flex-1">
-              <div className="font-medium">Revolut Pay</div>
-              <div className="text-sm text-muted-foreground">
-                Fast and secure payment with Revolut
-              </div>
-            </div>
-            <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
-              <span className="text-white font-bold text-sm">R</span>
-            </div>
-          </label>
-
-          <label className="flex items-center space-x-3 p-4 border rounded-lg cursor-pointer hover:bg-muted/50">
-            <input
-              type="radio"
-              name="paymentMethod"
-              value="paypal"
-              checked={paymentMethod === 'paypal'}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                onInputChange('paymentMethod', e.target.value)
-              }
-              className="text-primary"
-            />
-            <div className="flex-1">
-              <div className="font-medium">PayPal</div>
-              <div className="text-sm text-muted-foreground">
-                Pay with your PayPal account
-              </div>
-            </div>
-            <div className="w-8 h-5 bg-blue-600 rounded text-xs text-white flex items-center justify-center font-bold">
-              P
-            </div>
-          </label>
-        </div>
-        {formErrors.paymentMethod && (
-          <p className="text-sm text-destructive">{formErrors.paymentMethod}</p>
-        )}
-      </div>
-
-      {/* Credit Card Form - Only show for Stripe */}
-      {paymentMethod === 'stripe' && (
-        <div className="bg-muted/50 rounded-lg p-4">
-          <p className="text-sm text-muted-foreground mb-4">
-            Enter your card details to complete the payment.
-          </p>
-          <div className="space-y-4">
-            <FloatingLabelInput
-              id="cardNumber"
-              label="Card Number"
-              type="text"
-              placeholder="1234 5678 9012 3456"
-              icon={<CreditCard className="w-4 h-4" />}
-              required
-            />
-            <div className="grid grid-cols-2 gap-4">
-              <FloatingLabelInput
-                id="expiry"
-                label="Expiry Date"
-                type="text"
-                placeholder="MM/YY"
-                required
-              />
-              <FloatingLabelInput
-                id="cvv"
-                label="CVV"
-                type="text"
-                placeholder="123"
-                required
-              />
-            </div>
-          </div>
-        </div>
-      )}
-
+    <div className="space-y-4">
+      <PaymentElement />
+      {stripeError && <p className="text-sm text-destructive">{stripeError}</p>}
       <div className="flex justify-between pt-4">
-        <Button variant="outline" onClick={onBack} size="lg">
-          <CheckCircle className="w-4 h-4 mr-2" />
-          Back to Shipping
+        <Button variant="outline" onClick={onBack} size="lg" disabled={submitting}>
+          {t('payment.backToShipping')}
         </Button>
         <Button
-          onClick={onPlaceOrder}
-          disabled={paymentProcessing}
+          onClick={handleSubmit}
+          disabled={!stripe || !elements || submitting}
           size="lg"
           className="min-w-[160px]"
         >
-          {paymentProcessing ? (
+          {submitting ? (
             <>
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              Processing...
+              {t('payment.processing')}
             </>
           ) : (
             <>
-              Complete Order
+              {t('payment.complete')}
               <CheckCircle className="w-4 h-4 ml-2" />
             </>
           )}
@@ -177,6 +112,62 @@ export const CheckoutPaymentForm = ({
   )
 }
 
+export const CheckoutPaymentForm = ({
+  clientSecret,
+  paymentProcessing,
+  onBack,
+  onPlaceOrder,
+}: CheckoutPaymentFormProps) => {
+  const { t } = useTranslation('checkout')
+  return (
+    <div className="space-y-6">
+      <div className="space-y-4">
+        <h3 className="text-lg font-semibold">
+          <FancyTitle label={t('payment.method')} />
+        </h3>
+        <div className="grid grid-cols-1 gap-3">
+          <div className="p-4 border bg-muted/30">
+            <div className="flex items-center space-x-3 mb-4">
+              <RadioGroup value="card" className="contents">
+                <RadioGroupItem value="card" aria-label={t('payment.card')} />
+              </RadioGroup>
+              <div className="flex-1">
+                <div className="font-medium">{t('payment.card')}</div>
+                <div className="text-sm text-muted-foreground">{t('payment.cardDescription')}</div>
+              </div>
+            </div>
 
+            {clientSecret ? (
+              <Elements stripe={getStripe()} options={{ clientSecret }}>
+                <StripeCardSection
+                  paymentProcessing={paymentProcessing}
+                  onBack={onBack}
+                  onPlaceOrder={onPlaceOrder}
+                />
+              </Elements>
+            ) : (
+              <div className="space-y-4">
+                <div className="flex items-center justify-center py-8 text-muted-foreground">
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  {t('payment.preparing')}
+                </div>
+                <div className="flex justify-start">
+                  <Button variant="outline" onClick={onBack} size="lg">
+                    {t('payment.backToShipping')}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
 
-
+          <ComingSoonOption
+            label="Revolut Pay"
+            description={t('payment.revolutDescription')}
+            badge="R"
+          />
+          <ComingSoonOption label="PayPal" description={t('payment.paypalDescription')} badge="P" />
+        </div>
+      </div>
+    </div>
+  )
+}

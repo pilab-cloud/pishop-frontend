@@ -17,16 +17,16 @@ export default function Error({
   }, [error]);
 
   return (
-    <div className="my-8 flex items-center justify-center bg-gray-50">
-      <div className="max-w-md w-full mx-auto p-8 bg-white shadow-2xl">
+    <div className="my-8 flex items-center justify-center bg-muted">
+      <div className="max-w-md w-full mx-auto p-8 bg-white shadow-popover">
         <div className="flex flex-col items-center space-y-4">
-          <div className="p-3 bg-red-100 rounded-full">
-            <AlertCircle className="h-8 w-8 text-red-600" />
+          <div className="p-3 bg-destructive/10 rounded-full">
+            <AlertCircle className="h-8 w-8 text-destructive" />
           </div>
-          <h2 className="text-2xl font-bold text-gray-900">
+          <h2 className="text-2xl font-bold text-foreground">
             Oops! Something went wrong
           </h2>
-          <p className="text-gray-600 text-center">
+          <p className="text-muted-foreground text-center">
             We apologize for the inconvenience. Please try again or contact
             support if the problem persists.
           </p>

@@ -35,30 +35,30 @@ const ProductTileCard: React.FC<{
   showBadges: boolean
 }> = ({ tile, showPrice, showBadges }) => {
   const product = tile.product
-  if (!product) return null
-
   const [isHovered, setIsHovered] = useState(false)
+
+  if (!product) return null
 
   return (
     <div
       className={`
         group relative flex flex-col
-        border border-gray-200 bg-white
+        border border-border bg-white
         transition-all duration-300 ease-in-out
-        hover:shadow-lg hover:z-10
+        hover:shadow-popover hover:z-10
         ${tile.tileType === 'featured' ? 'ring-2 ring-primary' : ''}
       `}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
       {showBadges && tile.badge && (
-        <span className="absolute left-2 top-2 z-10 rounded bg-primary px-2 py-1 text-xs font-bold text-white">
+        <span className="absolute left-2 top-2 z-10 rounded-sm bg-primary px-2 py-1 text-xs font-bold text-white">
           {tile.badge}
         </span>
       )}
 
       <Link href={`/product/${product.slug}`} className="block flex-1 p-4">
-        <div className="relative mb-3 aspect-square overflow-hidden rounded-md bg-gray-100">
+        <div className="relative mb-3 aspect-square overflow-hidden rounded-none bg-muted">
           {product.images?.[0] ? (
             <Image
               src={product.images[0].url}
@@ -68,25 +68,25 @@ const ProductTileCard: React.FC<{
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center text-gray-400">
+            <div className="flex h-full w-full items-center justify-center text-muted-foreground">
               No Image
             </div>
           )}
         </div>
 
-        <h3 className="mb-1 line-clamp-2 text-sm font-semibold text-gray-900 md:text-base">
+        <h3 className="mb-1 line-clamp-2 text-sm font-semibold text-foreground md:text-base">
           {tile.overrideTitle || product.name}
         </h3>
 
         {tile.overrideDescription && (
-          <p className="mb-2 text-xs text-gray-600">{tile.overrideDescription}</p>
+          <p className="mb-2 text-xs text-muted-foreground">{tile.overrideDescription}</p>
         )}
 
         {showPrice && (
           <div className="mt-auto">
             {product.compareAtPrice?.amount &&
               product.compareAtPrice.amount > (product.basePrice?.amount || 0) && (
-                <span className="text-xs text-gray-500 line-through">
+                <span className="text-xs text-muted-foreground line-through">
                   {formatCurrency(product.compareAtPrice.amount).trimEnd()}
                 </span>
               )}
@@ -129,7 +129,7 @@ export const TopSalesSection: React.FC<TopSalesSectionProps> = ({
           {(title || subtitle) && (
             <div className="mb-8">
               {title && <h2 className="text-3xl font-bold">{title}</h2>}
-              {subtitle && <p className="mt-2 text-gray-600">{subtitle}</p>}
+              {subtitle && <p className="mt-2 text-muted-foreground">{subtitle}</p>}
             </div>
           )}
 
@@ -144,13 +144,11 @@ export const TopSalesSection: React.FC<TopSalesSectionProps> = ({
               <Link
                 href={callToAction.link}
                 className={`
-                  inline-block rounded px-6 py-3 font-semibold
+                  inline-block rounded-sm px-6 py-3 font-semibold
                   ${
                     callToAction.style === 'outline'
                       ? 'border-2 border-primary text-primary hover:bg-primary hover:text-white'
-                      : callToAction.style === 'secondary'
-                        ? 'bg-gray-900 text-white hover:bg-gray-700'
-                        : 'bg-primary text-white hover:bg-primary/90'
+                      : 'bg-dana-dark text-white hover:bg-dana-dark'
                   }
                 `}
               >
@@ -170,7 +168,7 @@ export const TopSalesSection: React.FC<TopSalesSectionProps> = ({
           {(title || subtitle) && (
             <div className="mb-8">
               {title && <h2 className="text-3xl font-bold">{title}</h2>}
-              {subtitle && <p className="mt-2 text-gray-600">{subtitle}</p>}
+              {subtitle && <p className="mt-2 text-muted-foreground">{subtitle}</p>}
             </div>
           )}
 
@@ -187,13 +185,11 @@ export const TopSalesSection: React.FC<TopSalesSectionProps> = ({
               <Link
                 href={callToAction.link}
                 className={`
-                  inline-block rounded px-6 py-3 font-semibold
+                  inline-block rounded-sm px-6 py-3 font-semibold
                   ${
                     callToAction.style === 'outline'
                       ? 'border-2 border-primary text-primary hover:bg-primary hover:text-white'
-                      : callToAction.style === 'secondary'
-                        ? 'bg-gray-900 text-white hover:bg-gray-700'
-                        : 'bg-primary text-white hover:bg-primary/90'
+                      : 'bg-dana-dark text-white hover:bg-dana-dark'
                   }
                 `}
               >
@@ -212,7 +208,7 @@ export const TopSalesSection: React.FC<TopSalesSectionProps> = ({
         {(title || subtitle) && (
           <div className="mb-8">
             {title && <h2 className="text-3xl font-bold">{title}</h2>}
-            {subtitle && <p className="mt-2 text-gray-600">{subtitle}</p>}
+            {subtitle && <p className="mt-2 text-muted-foreground">{subtitle}</p>}
           </div>
         )}
 
@@ -227,12 +223,12 @@ export const TopSalesSection: React.FC<TopSalesSectionProps> = ({
             <Link
               href={callToAction.link}
               className={`
-                inline-block rounded px-6 py-3 font-semibold
+                inline-block rounded-sm px-6 py-3 font-semibold
                 ${
                   callToAction.style === 'outline'
                     ? 'border-2 border-primary text-primary hover:bg-primary hover:text-white'
                     : callToAction.style === 'secondary'
-                      ? 'bg-gray-900 text-white hover:bg-gray-700'
+                      ? 'bg-dana-dark text-white hover:bg-dana-gray'
                       : 'bg-primary text-white hover:bg-primary/90'
                 }
               `}

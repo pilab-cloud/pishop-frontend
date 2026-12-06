@@ -1,5 +1,6 @@
 'use client'
 
+import { Gallery as Headless } from '@pishop/headless/gallery'
 import { GridTileImage } from '@/components/grid/tile'
 import { useProduct, useUpdateURL } from '@/components/product/product-context'
 import { Instagram, Twitter } from 'lucide-react'
@@ -11,7 +12,6 @@ export function Gallery({ images }: { images: { src: string; altText: string }[]
   const updateURL = useUpdateURL()
   const imageIndex = state.image ? parseInt(state.image) : 0
 
-  const currentImage = images[imageIndex]
   const shareUrl = typeof window !== 'undefined' ? window.location.href : ''
   const shareTitle = 'Check out this product!'
 
@@ -33,94 +33,86 @@ export function Gallery({ images }: { images: { src: string; altText: string }[]
   }
 
   return (
-    <div className="flex flex-col">
-      <form>
-        <div className="relative aspect-square w-full overflow-hidden bg-white">
-          {currentImage ? (
-            <Image
-              className="h-full w-full object-contain"
-              fill
-              sizes="(min-width: 1024px) 50vw, 100vw"
-              alt={currentImage.altText}
-              src={currentImage.src}
-              priority={true}
-              itemProp="image"
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center bg-gray-100">
-              <div className="text-center">
-                <div className="mb-2 text-6xl text-gray-400">📷</div>
-                <p className="text-sm text-gray-500">No image available</p>
+    <Headless.Root
+      images={images}
+      index={imageIndex}
+      onIndexChange={(index) => updateURL(updateImage(index.toString()))}
+      className="flex flex-col"
+    >
+      <div className="relative aspect-square w-full overflow-hidden bg-white">
+        <Headless.Main>
+          {(currentImage) =>
+            currentImage ? (
+              <Image
+                className="h-full w-full object-contain"
+                fill
+                sizes="(min-width: 1024px) 50vw, 100vw"
+                alt={currentImage.altText}
+                src={currentImage.src}
+                priority={true}
+                itemProp="image"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center bg-muted">
+                <div className="text-center">
+                  <div className="mb-2 text-6xl text-muted-foreground">📷</div>
+                  <p className="text-sm text-muted-foreground">No image available</p>
+                </div>
               </div>
-            </div>
-          )}
-        </div>
-      </form>
+            )
+          }
+        </Headless.Main>
+      </div>
 
-      {images.length > 1 && (
-        <div className="mt-6 flex flex-col gap-6">
-          <ul className="flex items-center justify-center gap-2 overflow-auto">
-            {images.slice(0, 5).map((image, index) => {
-              const isActive = index === imageIndex
-
-              return (
-                <li key={image.src} className="h-20 w-20 flex-shrink-0">
-                  <button
-                    formAction={() => {
-                      const newState = updateImage(index.toString())
-                      updateURL(newState)
-                    }}
-                    aria-label="Select product image"
-                    className="h-full w-full"
-                  >
-                    <GridTileImage
-                      alt={image.altText}
-                      src={image.src}
-                      width={80}
-                      height={80}
-                      active={isActive}
-                    />
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        </div>
-      )}
+      <Headless.Thumbnails
+        max={5}
+        buttonClassName="h-full w-full"
+        className="mt-6 flex items-center justify-center gap-2 overflow-auto [&>li]:h-20 [&>li]:w-20 [&>li]:flex-shrink-0"
+      >
+        {(image, { active }) => (
+          <GridTileImage
+            alt={image.altText}
+            src={image.src}
+            width={80}
+            height={80}
+            active={active}
+          />
+        )}
+      </Headless.Thumbnails>
 
       <div className="mt-6 flex items-center gap-4">
-        <span className="text-sm font-medium text-gray-700">SHARE THIS:</span>
+        <span className="text-sm font-medium text-foreground">SHARE THIS:</span>
         <div className="flex gap-3">
           <button
             onClick={() => handleShare('facebook')}
-            className="flex h-8 w-8 items-center justify-center rounded border border-gray-300 bg-white text-gray-700 transition-colors hover:bg-gray-50"
+            className="flex h-8 w-8 items-center justify-center rounded-sm border border-border bg-white text-foreground transition-colors hover:bg-muted"
             aria-label="Share on Facebook"
           >
             <span className="text-sm font-bold">f</span>
           </button>
           <button
             onClick={() => handleShare('twitter')}
-            className="flex h-8 w-8 items-center justify-center rounded border border-gray-300 bg-white text-gray-700 transition-colors hover:bg-gray-50"
+            className="flex h-8 w-8 items-center justify-center rounded-sm border border-border bg-white text-foreground transition-colors hover:bg-muted"
             aria-label="Share on Twitter"
           >
             <Twitter className="h-4 w-4" />
           </button>
           <button
             onClick={() => handleShare('instagram')}
-            className="flex h-8 w-8 items-center justify-center rounded border border-gray-300 bg-gray-800 text-white transition-colors hover:bg-gray-700"
+            className="flex h-8 w-8 items-center justify-center rounded-sm border border-border bg-dana-dark text-white transition-colors hover:bg-dana-gray"
             aria-label="Share on Instagram"
           >
             <Instagram className="h-4 w-4" />
           </button>
           <button
             onClick={() => handleShare('google')}
-            className="flex h-8 w-8 items-center justify-center rounded border border-gray-300 bg-white text-gray-700 transition-colors hover:bg-gray-50"
+            className="flex h-8 w-8 items-center justify-center rounded-sm border border-border bg-white text-foreground transition-colors hover:bg-muted"
             aria-label="Share on Google"
           >
             <span className="text-sm font-bold">G</span>
           </button>
         </div>
       </div>
-    </div>
+    </Headless.Root>
   )
 }

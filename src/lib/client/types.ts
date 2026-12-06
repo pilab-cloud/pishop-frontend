@@ -17,7 +17,16 @@ export interface ProductInventory {
   allowBackorder: boolean;
 }
 
+export interface ProductSpecification {
+  key: string;
+  label: string;
+  value: string;
+  unit?: string | null;
+  group?: string | null;
+}
+
 export interface Product {
+  specifications?: ProductSpecification[];
   id: string;
   sku: string;
   name: string;
@@ -161,6 +170,36 @@ export interface GraphQLError {
   code: string;
   message: string;
   field?: string;
+}
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  firstName?: string;
+  lastName?: string;
+}
+
+export interface AuthPayload {
+  success: boolean;
+  token?: string;
+  refreshToken?: string;
+  user?: AuthUser;
+  errors?: GraphQLError[];
+}
+
+export interface LoginResponse {
+  login: AuthPayload;
+}
+
+export interface RegisterResponse {
+  register: AuthPayload;
+}
+
+export interface LogoutResponse {
+  logout: {
+    success: boolean;
+    errors?: GraphQLError[];
+  };
 }
 
 export interface CreateCartResponse {

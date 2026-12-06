@@ -27,7 +27,7 @@ export const MegaMenuSection = () => {
   }
 
   return (
-    <div className="hidden sm:block bg-white border-b border-gray-200">
+    <div className="hidden sm:block bg-white border-b border-border">
       <div className="max-w-[1280px] mx-auto px-5 py-4">
         <MegaMenu categoryTree={categoryTree} />
       </div>

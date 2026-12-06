@@ -2,12 +2,14 @@
 
 import { Card, CardContent } from '@/components/ui/card'
 import { CheckCircle } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 interface CheckoutStepsProps {
   currentStep: number
 }
 
 export const CheckoutSteps = ({ currentStep }: CheckoutStepsProps) => {
+  const { t } = useTranslation('checkout')
   return (
     <Card>
       <CardContent className="p-6">
@@ -25,7 +27,7 @@ export const CheckoutSteps = ({ currentStep }: CheckoutStepsProps) => {
             <span
               className={`text-sm font-medium ${currentStep >= 1 ? 'text-foreground' : 'text-muted-foreground'}`}
             >
-              Information
+              {t('steps.information')}
             </span>
           </div>
           <div className="flex-1 h-px bg-border mx-4" />
@@ -42,7 +44,7 @@ export const CheckoutSteps = ({ currentStep }: CheckoutStepsProps) => {
             <span
               className={`text-sm font-medium ${currentStep >= 2 ? 'text-foreground' : 'text-muted-foreground'}`}
             >
-              Shipping
+              {t('steps.shipping')}
             </span>
           </div>
           <div className="flex-1 h-px bg-border mx-4" />
@@ -59,7 +61,7 @@ export const CheckoutSteps = ({ currentStep }: CheckoutStepsProps) => {
             <span
               className={`text-sm font-medium ${currentStep >= 3 ? 'text-foreground' : 'text-muted-foreground'}`}
             >
-              Payment
+              {t('steps.payment')}
             </span>
           </div>
         </div>
@@ -67,7 +69,3 @@ export const CheckoutSteps = ({ currentStep }: CheckoutStepsProps) => {
     </Card>
   )
 }
-
-
-
-

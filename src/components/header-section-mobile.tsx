@@ -1,27 +1,31 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
+import type { CategoryTreeNode } from '@/lib/client/types'
 import { cn } from '@/lib/utils'
 import { Header, Media } from '@/payload-types'
 import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import Link from 'next/link'
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { FaBars, FaSearch, FaTimes } from 'react-icons/fa'
 import { TfiHeart, TfiReload } from 'react-icons/tfi'
 import { CMSLink } from './Link'
+import { HeaderSearchForm } from './header-search-form'
 
 // Dynamically import heavy components to reduce initial bundle size
 const AuthPopover = dynamic(
   () => import('./auth/auth-section-top').then((mod) => ({ default: mod.AuthSectionTop })),
   {
     ssr: false,
-    loading: () => <div className="w-30 h-6 bg-gray-200 animate-pulse rounded" />,
+    loading: () => <div className="w-30 h-6 bg-muted animate-pulse rounded-sm" />,
   },
 )
+
 const CartIcon = dynamic(() => import('./cart-icon').then((mod) => ({ default: mod.CartIcon })), {
   ssr: false,
-  loading: () => <div className="w-4 h-4 animate-pulse rounded" />,
+  loading: () => <div className="w-4 h-4 animate-pulse rounded-sm" />,
 })
 
 interface HeaderSectionMobileProps {
@@ -30,6 +34,7 @@ interface HeaderSectionMobileProps {
   collections: any[]
   logo: Media
   navItems: any[]
+  categoryTree: CategoryTreeNode[]
 }
 
 export const HeaderSectionMobile = ({
@@ -38,7 +43,9 @@ export const HeaderSectionMobile = ({
   collections,
   logo,
   navItems,
+  categoryTree,
 }: HeaderSectionMobileProps) => {
+  const { t } = useTranslation('layout')
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [isSearchOpen, setIsSearchOpen] = useState(false)
 
@@ -67,7 +74,7 @@ export const HeaderSectionMobile = ({
             variant="ghost"
             size="icon"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="text-white hover:bg-gray-700"
+            className="text-white hover:bg-dana-gray"
           >
             {isMobileMenuOpen ? <FaTimes /> : <FaBars />}
           </Button>
@@ -81,11 +88,11 @@ export const HeaderSectionMobile = ({
             variant="ghost"
             size="icon"
             onClick={() => setIsSearchOpen(!isSearchOpen)}
-            className="text-white hover:bg-gray-700"
+            className="text-white hover:bg-dana-gray"
           >
             <FaSearch />
           </Button>
-          <AuthPopover />
+          <AuthPopover compact />
           <CartIcon variant="mobile" />
         </div>
       </div>
@@ -93,26 +100,13 @@ export const HeaderSectionMobile = ({
       {/* Mobile Search */}
       {isSearchOpen && (
         <div className="sm:hidden px-5 pb-4" onClick={(e) => e.stopPropagation()}>
-          <div className="flex flex-row rounded-full bg-white border border-gray-700 text-gray-900 w-full">
-            <select className="bg-transparent flex-shrink ml-4 focus:outline-none text-sm min-w-0">
-              <option disabled value="">
-                Category
-              </option>
-              <option value="all">All</option>
-              {categories.map((category) => (
-                <option key={category.slug} value={category.slug || ''}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
-            <input
-              className="focus:outline-none px-4 py-2 flex-1 rounded-full text-sm"
-              placeholder="Search..."
-              type="text"
+          <div className="flex flex-row rounded-full bg-white border border-dana-gray text-foreground w-full">
+            <HeaderSearchForm
+              categories={categories}
+              selectClassName="bg-transparent flex-shrink ml-4 focus:outline-none text-sm min-w-0"
+              inputClassName="focus:outline-none px-4 py-2 flex-1 rounded-full text-sm"
+              buttonClassName="focus:outline-none px-4 py-2 flex-shrink-0"
             />
-            <button className="focus:outline-none px-4 py-2 flex-shrink-0">
-              <FaSearch className="w-4 h-4" />
-            </button>
           </div>
         </div>
       )}
@@ -125,36 +119,63 @@ export const HeaderSectionMobile = ({
             className="sm:hidden fixed inset-0 z-40 bg-black/50"
             onClick={() => setIsMobileMenuOpen(false)}
           />
-          {/* Drawer */}
           <div
             className={cn(
-              'sm:hidden fixed right-0 top-0 z-50 h-full w-80 max-w-[90vw] bg-white shadow-xl transform transition-all duration-300 ease-in-out',
+              'sm:hidden fixed left-0 top-0 z-50 h-full w-80 max-w-[85vw] bg-white shadow-popover transform transition-all duration-300 ease-in-out',
               isMobileMenuOpen
                 ? 'translate-x-0 opacity-100'
-                : 'translate-x-full opacity-0 pointer-events-none',
+                : '-translate-x-full opacity-0 pointer-events-none',
             )}
           >
             {/* Drawer Header */}
-            <div className="flex items-center justify-between p-4 border-b border-gray-200">
-              <h2 className="text-lg font-semibold text-gray-900">Menu</h2>
+            <div className="flex items-center justify-between p-4 bg-dana-dark text-white">
+              <h2 className="text-lg font-bold uppercase tracking-wider">Menu</h2>
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="text-gray-500 hover:text-gray-700"
+                className="text-dana-on-dark hover:text-white hover:bg-dana-dark"
               >
                 <FaTimes />
               </Button>
             </div>
 
             {/* Drawer Content */}
-            <div className="flex-1 overflow-y-auto p-4">
-              {/* Navigation Items */}
-              <ul className="space-y-4 mb-6">
+            <div className="flex-1 overflow-y-auto h-full pb-20">
+              <ul className="flex flex-col w-full">
+                {/* Dynamic Categories from the storefront API */}
+                {categoryTree.map((node) => (
+                  <MobileCategoryNode
+                    key={node.category.id}
+                    node={node}
+                    onNavigate={() => setIsMobileMenuOpen(false)}
+                  />
+                ))}
+
+                {/* Dynamic Collections from Payload */}
+                <li className="border-b border-border">
+                  <MobileAccordionItem title={t('header.collections')}>
+                    <ul className="py-1">
+                      {collections?.map((collection) => (
+                        <li key={collection?.id}>
+                          <Link
+                            href={`/collections/${collection.collection}`}
+                            className="block py-2 text-muted-foreground hover:text-primary pl-4 border-b border-border"
+                            onClick={() => setIsMobileMenuOpen(false)}
+                          >
+                            {collection.label}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </MobileAccordionItem>
+                </li>
+
+                {/* Dynamic Nav Items */}
                 {navItems.map(({ link }, i) => (
-                  <li key={i}>
+                  <li key={i} className="border-b border-border block py-3 px-4">
                     <CMSLink
-                      className="block text-gray-900 hover:text-primary transition-colors text-lg font-medium"
+                      className="text-foreground hover:text-primary font-medium uppercase text-[13px]"
                       {...link}
                       appearance="inline"
                       onClick={() => setIsMobileMenuOpen(false)}
@@ -162,40 +183,98 @@ export const HeaderSectionMobile = ({
                   </li>
                 ))}
               </ul>
-
-              {/* Collections */}
-              <div className="border-t border-gray-200 pt-4">
-                <h3 className="text-gray-900 font-semibold uppercase mb-3 text-sm">Collections</h3>
-                <ul className="space-y-3">
-                  {collections?.map((collection) => (
-                    <li key={collection?.id}>
-                      <Link
-                        href={`/collections/${collection.collection}`}
-                        className="block text-gray-700 hover:text-primary transition-colors text-base"
-                        onClick={() => setIsMobileMenuOpen(false)}
-                      >
-                        {collection.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {/* Action Icons */}
-              <div className="border-t border-gray-200 pt-4 mt-6">
-                <div className="flex justify-around">
-                  <button className="text-gray-600 hover:text-primary transition-colors p-2">
-                    <TfiReload fontSize={24} />
-                  </button>
-                  <button className="text-gray-600 hover:text-primary transition-colors p-2">
-                    <TfiHeart fontSize={24} />
-                  </button>
-                </div>
-              </div>
             </div>
           </div>
         </>
       )}
     </>
+  )
+}
+
+// Recursive category entry for the mobile drawer, driven by the storefront
+// category tree instead of hardcoded demo items.
+const MobileCategoryNode = ({
+  node,
+  depth = 0,
+  onNavigate,
+}: {
+  node: CategoryTreeNode
+  depth?: number
+  onNavigate: () => void
+}) => {
+  const { category, children } = node
+  const hasChildren = Boolean(children && children.length > 0)
+  const paddingLeft = depth === 0 ? 'pl-4' : 'pl-8'
+
+  if (!hasChildren) {
+    return (
+      <li className="border-b border-border last:border-b-0">
+        <Link
+          href={`/collections/${category.slug}`}
+          onClick={onNavigate}
+          className={`block py-2 text-muted-foreground hover:text-primary ${paddingLeft}`}
+        >
+          {category.name}
+        </Link>
+      </li>
+    )
+  }
+
+  return (
+    <li className="border-b border-border">
+      <MobileAccordionItem title={category.name}>
+        <ul className="py-1">
+          <li>
+            <Link
+              href={`/collections/${category.slug}`}
+              onClick={onNavigate}
+              className={`block py-2 text-muted-foreground hover:text-primary ${paddingLeft} border-b border-border`}
+            >
+              All {category.name}
+            </Link>
+          </li>
+          {children!.map((child) => (
+            <MobileCategoryNode
+              key={child.category.id}
+              node={child}
+              depth={depth + 1}
+              onNavigate={onNavigate}
+            />
+          ))}
+        </ul>
+      </MobileAccordionItem>
+    </li>
+  )
+}
+
+// Local helper component for accordion behavior
+const MobileAccordionItem = ({
+  title,
+  children,
+  isSubLevel = false,
+}: {
+  title: string
+  children: React.ReactNode
+  isSubLevel?: boolean
+}) => {
+  const [isOpen, setIsOpen] = useState(false)
+
+  return (
+    <div className="w-full">
+      <button
+        className={`w-full flex justify-between items-center py-3 text-foreground transition-colors ${isSubLevel ? 'pl-4 pr-4 font-normal' : 'px-4 font-medium uppercase text-[13px]'}`}
+        onClick={() => setIsOpen(!isOpen)}
+      >
+        {title}
+        <span className="text-lg leading-none font-light text-muted-foreground">
+          {isOpen ? '-' : '+'}
+        </span>
+      </button>
+      <div
+        className={`overflow-hidden transition-all duration-300 ease-in-out ${isOpen ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'}`}
+      >
+        <div className="bg-muted/50">{children}</div>
+      </div>
+    </div>
   )
 }

@@ -3,11 +3,14 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useRouter } from 'next/navigation'
 import { FC, useCallback, useMemo } from 'react'
-import { FaArrowsAltH, FaCartPlus, FaEye, FaRegHeart } from 'react-icons/fa'
+import { FaArrowsAltH, FaCartPlus, FaEye, FaHeart, FaRegHeart } from 'react-icons/fa'
 
 import type { Product } from '@/lib/client'
 import { cn } from '@/lib/utils'
 import { useCartStore } from '@/store/cart-store'
+import { useWishlistStore } from '@/store/wishlist-store'
+import { WishlistToggle } from '@pishop/headless/wishlist-toggle'
+import { useTranslation } from 'react-i18next'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@ui/tooltip'
 
 type ProductButtonsProps = {
@@ -31,6 +34,9 @@ export const ProductButtons: FC<ProductButtonsProps> = ({
 }) => {
   const router = useRouter()
   const { addToCart, isLoading } = useCartStore()
+  const { t } = useTranslation('catalog')
+  const wishlistIds = useWishlistStore((state) => state.productIds)
+  const inWishlist = Boolean(product && wishlistIds.includes(product.id))
 
   const resolvedHandle = handle ?? product?.slug ?? ''
 
@@ -74,7 +80,7 @@ export const ProductButtons: FC<ProductButtonsProps> = ({
   }
 
   const baseButtonClasses =
-    'rounded-full p-3 text-white shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2'
+    'rounded-full p-3 text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2'
 
   return (
     <TooltipProvider>
@@ -90,7 +96,7 @@ export const ProductButtons: FC<ProductButtonsProps> = ({
                     exit="hidden"
                     initial="hidden"
                     role="link"
-                    aria-label="View details"
+                    aria-label={t('actions.viewDetails')}
                     data-href={resolvedHandle ? `/product/${resolvedHandle}` : undefined}
                     onClick={handleNavigateTo(
                       resolvedHandle ? `/product/${resolvedHandle}` : undefined,
@@ -100,13 +106,13 @@ export const ProductButtons: FC<ProductButtonsProps> = ({
                     whileHover={whileHover}
                     className={cn(
                       baseButtonClasses,
-                      'bg-gray-600 drop-shadow cursor-pointer hover:bg-primary/90',
+                      'bg-dana-gray drop-shadow cursor-pointer hover:bg-primary/90',
                     )}
                   >
                     <FaEye />
                   </motion.button>
                 </TooltipTrigger>
-                <TooltipContent>View details</TooltipContent>
+                <TooltipContent>{t('actions.viewDetails')}</TooltipContent>
               </Tooltip>
             )}
 
@@ -115,7 +121,7 @@ export const ProductButtons: FC<ProductButtonsProps> = ({
                 <motion.button
                   type="button"
                   animate="visible"
-                  aria-label="Compare product"
+                  aria-label={t('actions.compareProduct')}
                   disabled={noCompare}
                   exit="hidden"
                   initial="hidden"
@@ -124,7 +130,7 @@ export const ProductButtons: FC<ProductButtonsProps> = ({
                   whileHover={whileHover}
                   className={cn(
                     baseButtonClasses,
-                    'bg-blue-800 drop-shadow',
+                    'bg-cta-hover drop-shadow',
                     noCompare
                       ? 'cursor-not-allowed opacity-60'
                       : 'cursor-pointer hover:bg-primary/90',
@@ -133,33 +139,40 @@ export const ProductButtons: FC<ProductButtonsProps> = ({
                   <FaArrowsAltH />
                 </motion.button>
               </TooltipTrigger>
-              <TooltipContent>Compare</TooltipContent>
+              <TooltipContent>{t('actions.compare')}</TooltipContent>
             </Tooltip>
 
             <Tooltip delayDuration={0}>
               <TooltipTrigger asChild>
-                <motion.button
-                  type="button"
-                  animate="visible"
-                  aria-label="Add to wishlist"
-                  disabled={noWishlist}
-                  exit="hidden"
-                  initial="hidden"
-                  transition={{ duration: 0.2 }}
-                  variants={buttonVariants}
-                  whileHover={whileHover}
-                  className={cn(
-                    baseButtonClasses,
-                    'bg-blue-800',
-                    noWishlist
-                      ? 'cursor-not-allowed opacity-60'
-                      : 'cursor-pointer hover:bg-primary/90',
-                  )}
+                <WishlistToggle
+                  asChild
+                  active={inWishlist}
+                  onActiveChange={() => product && useWishlistStore.getState().toggle(product.id)}
+                  aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+                  disabled={noWishlist || !product}
                 >
-                  <FaRegHeart />
-                </motion.button>
+                  <motion.button
+                    animate="visible"
+                    exit="hidden"
+                    initial="hidden"
+                    transition={{ duration: 0.2 }}
+                    variants={buttonVariants}
+                    whileHover={whileHover}
+                    className={cn(
+                      baseButtonClasses,
+                      inWishlist ? 'bg-primary text-black' : 'bg-cta-hover',
+                      noWishlist || !product
+                        ? 'cursor-not-allowed opacity-60'
+                        : 'cursor-pointer hover:bg-primary/90',
+                    )}
+                  >
+                    {inWishlist ? <FaHeart /> : <FaRegHeart />}
+                  </motion.button>
+                </WishlistToggle>
               </TooltipTrigger>
-              <TooltipContent>Add to wishlist</TooltipContent>
+              <TooltipContent>
+                {inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+              </TooltipContent>
             </Tooltip>
 
             <Tooltip delayDuration={0}>
@@ -167,7 +180,7 @@ export const ProductButtons: FC<ProductButtonsProps> = ({
                 <motion.button
                   type="button"
                   animate="visible"
-                  aria-label="Add to cart"
+                  aria-label={t('actions.addToCart')}
                   aria-busy={isLoading}
                   disabled={isCartDisabled}
                   exit="hidden"
@@ -179,7 +192,7 @@ export const ProductButtons: FC<ProductButtonsProps> = ({
                   onClick={handleAddToCart}
                   className={cn(
                     baseButtonClasses,
-                    'bg-blue-800',
+                    'bg-cta-hover',
                     isCartDisabled
                       ? 'cursor-not-allowed opacity-60'
                       : 'cursor-pointer hover:bg-primary/90',
@@ -188,7 +201,9 @@ export const ProductButtons: FC<ProductButtonsProps> = ({
                   <FaCartPlus className={cn(isLoading && 'animate-pulse')} />
                 </motion.button>
               </TooltipTrigger>
-              <TooltipContent>{isCartDisabled ? 'Unavailable' : 'Add to cart'}</TooltipContent>
+              <TooltipContent>
+                {isCartDisabled ? t('actions.unavailable') : t('actions.addToCart')}
+              </TooltipContent>
             </Tooltip>
           </div>
         )}

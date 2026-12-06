@@ -70,6 +70,13 @@ export const GET_PRODUCT = gql`
         amount
         currencyCode
       }
+      specifications {
+        key
+        label
+        value
+        unit
+        group
+      }
       isActive
       isDigital
       weight
@@ -223,20 +230,6 @@ export const GET_CATEGORIES = gql`
         slug
         isActive
       }
-      products {
-        id
-        name
-        slug
-        basePrice {
-          amount
-          currencyCode
-        }
-        images {
-          id
-          url
-          altText
-        }
-      }
       seo {
         title
         description
@@ -291,6 +284,22 @@ export const GET_CATEGORY = gql`
         createdAt
         updatedAt
       }
+      seo {
+        title
+        description
+        keywords
+      }
+      isActive
+      sortOrder
+      createdAt
+      updatedAt
+    }
+  }
+`
+
+export const GET_CATEGORY_PRODUCTS = gql`
+  query GetCategoryProducts($category: String!, $pagination: PaginationInput, $filters: ProductFiltersInput) {
+    categoryProducts(category: $category, pagination: $pagination, filters: $filters) {
       products {
         id
         sku
@@ -323,15 +332,7 @@ export const GET_CATEGORY = gql`
         createdAt
         updatedAt
       }
-      seo {
-        title
-        description
-        keywords
-      }
-      isActive
-      sortOrder
-      createdAt
-      updatedAt
+      total
     }
   }
 `
@@ -391,6 +392,22 @@ export const GET_COLLECTION = gql`
         width
         height
       }
+      seo {
+        title
+        description
+        keywords
+      }
+      isActive
+      sortOrder
+      createdAt
+      updatedAt
+    }
+  }
+`
+
+export const GET_COLLECTION_PRODUCTS = gql`
+  query GetCollectionProducts($collection: String!, $pagination: PaginationInput, $filters: ProductFiltersInput) {
+    collectionProducts(collection: $collection, pagination: $pagination, filters: $filters) {
       products {
         id
         sku
@@ -423,15 +440,7 @@ export const GET_COLLECTION = gql`
         createdAt
         updatedAt
       }
-      seo {
-        title
-        description
-        keywords
-      }
-      isActive
-      sortOrder
-      createdAt
-      updatedAt
+      total
     }
   }
 `
@@ -484,8 +493,8 @@ export const SEARCH_PRODUCTS = gql`
 `
 
 export const GET_PRODUCTS_BY_IDS = gql`
-  query GetProductsByIds($ids: [ID!]!) {
-    products {
+  query GetProductsByIds($limit: Int!) {
+    products(pagination: { page: 1, limit: $limit }) {
       id
       sku
       name
@@ -560,20 +569,6 @@ export const GET_CATEGORY_TREE = gql`
           slug
           isActive
         }
-        products {
-          id
-          name
-          slug
-          basePrice {
-            amount
-            currencyCode
-          }
-          images {
-            id
-            url
-            altText
-          }
-        }
         seo {
           title
           description
@@ -607,20 +602,6 @@ export const GET_CATEGORY_TREE = gql`
             name
             slug
             isActive
-          }
-          products {
-            id
-            name
-            slug
-            basePrice {
-              amount
-              currencyCode
-            }
-            images {
-              id
-              url
-              altText
-            }
           }
           seo {
             title

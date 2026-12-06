@@ -27,7 +27,7 @@ export const CartIcon = ({ variant = 'desktop' }: CartIconProps = {}) => {
       <>
         <button
           onClick={handleClick}
-          className="fixed bottom-6 right-6 z-50 flex items-center justify-center w-14 h-14 bg-primary hover:bg-primary/90 text-white rounded-full shadow-lg transition-all duration-200 ease-in-out hover:scale-105 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+          className="fixed bottom-6 right-6 z-50 flex items-center justify-center w-14 h-14 bg-primary hover:bg-primary/90 text-white rounded-full shadow-popover transition-all duration-200 ease-in-out hover:scale-105 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
           aria-label="Open cart"
         >
           <FaCartPlus fontSize={24} className="text-white" />
@@ -64,7 +64,11 @@ export const CartIcon = ({ variant = 'desktop' }: CartIconProps = {}) => {
   )
 
   return (
-    <AnimatedPopover trigger={trigger} sideOffset={0} className="w-96 p-0">
+    <AnimatedPopover
+      trigger={trigger}
+      sideOffset={0}
+      className="w-80 p-0 rounded-none border border-border shadow-none"
+    >
       <CartPopover />
     </AnimatedPopover>
   )

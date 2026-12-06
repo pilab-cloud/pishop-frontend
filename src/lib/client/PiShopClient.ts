@@ -27,12 +27,17 @@ import type {
   CategoryTreeNode,
   PaginationInput,
   ProductFilterInput,
+  ProductSearchInput,
   ShippingProvider,
   ShippingMethod,
   PickupPoint,
   ParcelBox,
   CategoriesResponse,
   CollectionsResponse,
+  AuthPayload,
+  LoginResponse,
+  RegisterResponse,
+  LogoutResponse,
 } from './types'
 import type { PiShopClientConfig } from './config'
 import {
@@ -40,8 +45,10 @@ import {
   GET_PRODUCT,
   GET_CATEGORIES,
   GET_CATEGORY,
+  GET_CATEGORY_PRODUCTS,
   GET_COLLECTIONS,
   GET_COLLECTION,
+  GET_COLLECTION_PRODUCTS,
   GET_CATEGORY_TREE,
   SEARCH_PRODUCTS,
   GET_PRODUCTS_BY_IDS,
@@ -71,6 +78,7 @@ import {
 } from './queries/checkout'
 import { CREATE_ORDER, GET_ORDER, GET_ORDERS, GET_ORDER_BY_NUMBER } from './queries/orders'
 import { GET_COLLECTIONS_QUERY } from './queries/collection'
+import { LOGIN, REGISTER, LOGOUT } from './queries/auth'
 
 /**
  * Headless GraphQL client for PiShop e-commerce platform
@@ -230,6 +238,39 @@ export class PiShopClient {
   }
 
   /**
+   * Full-text search for products by name/description, with optional filters
+   *
+   * @param input - Search text, filters, sort, and pagination
+   * @returns Promise resolving to matching products and pagination info
+   */
+  async searchProducts(
+    input: ProductSearchInput,
+  ): Promise<{ products: Product[]; total: number; totalPages: number }> {
+    try {
+      const result = await this.client.query<{
+        searchProducts: { products: Product[]; pagination: { total: number; totalPages: number } }
+      }>({
+        query: SEARCH_PRODUCTS,
+        variables: { input },
+      })
+
+      if (result.error) {
+        console.error('GraphQL error in searchProducts:', result.error)
+        return { products: [], total: 0, totalPages: 0 }
+      }
+
+      return {
+        products: result.data?.searchProducts?.products || [],
+        total: result.data?.searchProducts?.pagination?.total || 0,
+        totalPages: result.data?.searchProducts?.pagination?.totalPages || 0,
+      }
+    } catch (error) {
+      console.error('Error searching products:', error)
+      return { products: [], total: 0, totalPages: 0 }
+    }
+  }
+
+  /**
    * Fetch a single product by slug or ID
    *
    * @param slugOrId - Product slug or ID
@@ -269,8 +310,11 @@ export class PiShopClient {
     }
 
     try {
+      // The storefront schema has no "fetch by IDs" filter, so we fetch a page
+      // large enough to cover the catalog and filter client-side.
       const result = await this.client.query<{ products: Product[] }>({
         query: GET_PRODUCTS_BY_IDS,
+        variables: { limit: 200 },
       })
 
       if (result.error) {
@@ -279,7 +323,8 @@ export class PiShopClient {
       }
 
       const allProducts = result.data?.products || []
-      return allProducts.filter((p) => ids.includes(p.id))
+      const byId = new Map(allProducts.map((p) => [p.id, p]))
+      return ids.map((id) => byId.get(id)).filter((p): p is Product => Boolean(p))
     } catch (error) {
       console.error('Error fetching products by IDs:', error)
       return []
@@ -317,7 +362,10 @@ export class PiShopClient {
    * @param slugOrId - Category slug or ID
    * @returns Promise resolving to category or null
    */
-  async getCategory(slugOrId: string): Promise<Category | null> {
+  async getCategory(
+    slugOrId: string,
+    sort?: { sortBy: string; sortOrder?: string },
+  ): Promise<Category | null> {
     try {
       const isId = slugOrId.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)
 
@@ -331,7 +379,26 @@ export class PiShopClient {
         return null
       }
 
-      return result.data?.category || null
+      const category = result.data?.category
+      if (!category) return null
+
+      // The Category type has no `products` field in the schema; products
+      // for a category are fetched separately via categoryProducts.
+      const productsResult = await this.client.query<{
+        categoryProducts: { products: Product[]; total: number }
+      }>({
+        query: GET_CATEGORY_PRODUCTS,
+        variables: {
+          category: category.slug,
+          pagination: { page: 1, limit: 100 },
+          filters: sort ? { sortBy: sort.sortBy, sortOrder: sort.sortOrder } : undefined,
+        },
+      })
+
+      return {
+        ...category,
+        products: productsResult.data?.categoryProducts?.products || [],
+      }
     } catch (error) {
       console.error('Error fetching category:', error)
       return null
@@ -403,7 +470,10 @@ export class PiShopClient {
    * @param slugOrId - Collection slug or ID
    * @returns Promise resolving to collection or null
    */
-  async getCollection(slugOrId: string): Promise<Collection | null> {
+  async getCollection(
+    slugOrId: string,
+    sort?: { sortBy: string; sortOrder?: string },
+  ): Promise<Collection | null> {
     try {
       const isId = slugOrId.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)
 
@@ -418,7 +488,26 @@ export class PiShopClient {
         return null
       }
 
-      return result.data?.collection || null
+      const collection = result.data?.collection
+      if (!collection) return null
+
+      // The Collection type has no `products` field in the schema; products
+      // for a collection are fetched separately via collectionProducts.
+      const productsResult = await this.client.query<{
+        collectionProducts: { products: Product[]; total: number }
+      }>({
+        query: GET_COLLECTION_PRODUCTS,
+        variables: {
+          collection: collection.slug,
+          pagination: { page: 1, limit: 100 },
+          filters: sort ? { sortBy: sort.sortBy, sortOrder: sort.sortOrder } : undefined,
+        },
+      })
+
+      return {
+        ...collection,
+        products: productsResult.data?.collectionProducts?.products || [],
+      }
     } catch (error) {
       console.error('Error fetching collection:', error)
       console.error('Variables used:', { slugOrId })
@@ -864,6 +953,7 @@ export class PiShopClient {
       methodId: string
       address: Address
     },
+    metadata?: Record<string, unknown>,
   ): Promise<CheckoutSession> {
     const checkoutCartId = cartId || this._cartId
     if (!checkoutCartId) {
@@ -877,6 +967,7 @@ export class PiShopClient {
           cartId: checkoutCartId,
           customer,
           shipping,
+          ...(metadata ? { metadata } : {}),
         },
       },
     })
@@ -967,19 +1058,22 @@ export class PiShopClient {
   }
 
   /**
-   * Process payment for checkout session
+   * Verify and finalize payment for a checkout session.
+   *
+   * Card confirmation itself happens client-side via Stripe.js against the
+   * session's clientSecret (see the checkout payment step) — this call
+   * checks that confirmation succeeded and transitions the session
+   * accordingly. `ProcessPaymentInput` only carries the session ID.
    *
    * @param sessionId - Checkout session ID
-   * @param paymentMethodId - Payment method ID
    * @returns Promise resolving to updated checkout session
    */
-  async processPayment(sessionId: string, paymentMethodId: string): Promise<CheckoutSession> {
+  async processPayment(sessionId: string): Promise<CheckoutSession> {
     const { data } = await this.client.mutate<ProcessPaymentResponse>({
       mutation: PROCESS_PAYMENT,
       variables: {
         input: {
           sessionId,
-          paymentMethodId,
         },
       },
     })
@@ -1133,6 +1227,85 @@ export class PiShopClient {
   }
 
   /**
+   * Authenticate a customer with email and password
+   *
+   * @param email - Account email
+   * @param password - Account password
+   * @returns Promise resolving to the auth payload (success/token/user/errors)
+   */
+  async login(email: string, password: string): Promise<AuthPayload> {
+    try {
+      const { data } = await this.client.mutate<LoginResponse>({
+        mutation: LOGIN,
+        variables: { input: { email, password } },
+      })
+
+      return (
+        data?.login || {
+          success: false,
+          errors: [{ code: 'UNKNOWN_ERROR', message: 'Login failed' }],
+        }
+      )
+    } catch (error) {
+      return {
+        success: false,
+        errors: [{ code: 'NETWORK_ERROR', message: (error as Error).message }],
+      }
+    }
+  }
+
+  /**
+   * Register a new customer account
+   *
+   * @param input - Registration details (email, password, firstName, lastName, acceptedTerms)
+   * @returns Promise resolving to the auth payload (success/token/user/errors)
+   */
+  async register(input: {
+    email: string
+    password: string
+    firstName: string
+    lastName: string
+    acceptedTerms: boolean
+  }): Promise<AuthPayload> {
+    try {
+      const { data } = await this.client.mutate<RegisterResponse>({
+        mutation: REGISTER,
+        variables: { input },
+      })
+
+      return (
+        data?.register || {
+          success: false,
+          errors: [{ code: 'UNKNOWN_ERROR', message: 'Registration failed' }],
+        }
+      )
+    } catch (error) {
+      return {
+        success: false,
+        errors: [{ code: 'NETWORK_ERROR', message: (error as Error).message }],
+      }
+    }
+  }
+
+  /**
+   * End a customer session by invalidating their refresh token
+   *
+   * @param refreshToken - The refresh token issued at login/registration
+   */
+  async logout(refreshToken: string): Promise<boolean> {
+    try {
+      const { data } = await this.client.mutate<LogoutResponse>({
+        mutation: LOGOUT,
+        variables: { input: { refreshToken } },
+      })
+
+      return data?.logout.success ?? false
+    } catch {
+      return false
+    }
+  }
+
+  /**
    * Get direct access to the Apollo Client instance
    * For advanced use cases
    */
@@ -1141,8 +1314,19 @@ export class PiShopClient {
   }
 }
 
+/**
+ * Server-side rendering has no origin, so it talks to the gateway directly.
+ * The browser goes through the same-origin proxy, which attaches the httpOnly
+ * access token and hides the API host.
+ */
+const SERVER_GRAPHQL_URL =
+  process.env.GRAPHQL_UPSTREAM_URL ||
+  process.env.NEXT_PUBLIC_GRAPHQL_URL ||
+  'http://localhost:8091/storefront.graphql'
+
 const client = new PiShopClient({
-  apiUrl: process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:8080/storefront.graphql',
+  apiUrl:
+    typeof window === 'undefined' ? SERVER_GRAPHQL_URL : '/api/storefront/graphql',
 })
 
 export default client

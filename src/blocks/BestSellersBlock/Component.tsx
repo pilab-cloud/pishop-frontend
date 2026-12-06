@@ -1,54 +1,31 @@
 import React from 'react'
 
 import type { BestSellersProps } from '@/payload-types'
+import { getCachedProductsByIds } from '@/lib/server-catalog'
+import { BestSellersSection } from '@/components/products/best-sellers-section'
 
-export const BestSellersBlock: React.FC<BestSellersProps> = (props) => {
-  const { title, subtitle, displaySettings, callToAction } = props
+export const BestSellersBlock: React.FC<BestSellersProps> = async (props) => {
+  const { title, source, products: manualProducts } = props
 
-  // This is a placeholder component - the actual implementation would fetch products
-  // based on the source configuration and render them according to displaySettings
+  // Only the manual-selection source is implemented; auto (top-selling) and
+  // promotionalContent sourcing need their own data pipelines and aren't
+  // exercised by any content in this project yet.
+  if (source !== 'manual' || !manualProducts || manualProducts.length === 0) {
+    return null
+  }
 
-  return (
-    <section className="py-12">
-      <div className="container">
-        {title && (
-          <div className="text-center mb-8">
-            <h2 className="text-3xl font-bold mb-2">{title}</h2>
-            {subtitle && <p className="text-muted-foreground">{subtitle}</p>}
-          </div>
-        )}
+  const sorted = [...manualProducts].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+  const ids = sorted.map((p) => p.productId)
 
-        {/* Placeholder for product grid/carousel */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          {/* Products would be rendered here based on source and display settings */}
-          <div className="border rounded-lg p-4">
-            <div className="aspect-square bg-muted rounded mb-4"></div>
-            <div className="space-y-2">
-              <div className="h-4 bg-muted rounded"></div>
-              <div className="h-4 bg-muted rounded w-3/4"></div>
-            </div>
-          </div>
-        </div>
+  let products: Awaited<ReturnType<typeof getCachedProductsByIds>> = []
+  try {
+    products = await getCachedProductsByIds(ids)
+  } catch (error) {
+    console.error('Failed to fetch products for BestSellersBlock:', error)
+    return null
+  }
 
-        {callToAction?.text && callToAction?.link && (
-          <div className="text-center">
-            <a
-              href={callToAction.link}
-              className={`inline-flex items-center px-6 py-3 rounded-md font-medium transition-colors ${
-                callToAction.style === 'primary'
-                  ? 'bg-primary text-primary-foreground hover:bg-primary/90'
-                  : callToAction.style === 'secondary'
-                  ? 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
-                  : callToAction.style === 'outline'
-                  ? 'border border-input bg-background hover:bg-accent hover:text-accent-foreground'
-                  : 'text-primary underline-offset-4 hover:underline'
-              }`}
-            >
-              {callToAction.text}
-            </a>
-          </div>
-        )}
-      </div>
-    </section>
-  )
+  if (products.length === 0) return null
+
+  return <BestSellersSection title={title || undefined} products={products} />
 }

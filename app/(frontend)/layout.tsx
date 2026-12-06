@@ -1,12 +1,5 @@
 import '@/globals.css'
-import { Inter, Lato } from 'next/font/google'
-
-const inter = Inter({
-  subsets: ['latin', 'latin-ext'],
-  weight: ['400', '500', '600', '700'],
-  display: 'swap',
-  variable: '--font-inter',
-})
+import { Lato, Montserrat } from 'next/font/google'
 
 const lato = Lato({
   subsets: ['latin', 'latin-ext'],
@@ -15,15 +8,25 @@ const lato = Lato({
   variable: '--font-lato',
 })
 
+const montserrat = Montserrat({
+  subsets: ['latin', 'latin-ext'],
+  weight: ['400', '600', '700', '800'],
+  display: 'swap',
+  variable: '--font-montserrat',
+})
+
 import { ConditionalToaster } from '@/components/ConditionalToaster'
 import { CartProvider } from '@/components/cart/CartProvider' // New import
 import { AppErrorBoundary, SectionErrorBoundary } from '@/components/error-boundary'
 import { HeaderSection } from '@/components/header-section'
 import { PageFooter } from '@/components/page-footer'
-import { GoogleAnalytics } from '@next/third-parties/google'
+import { ConsentBanner } from '@/components/consent/ConsentBanner'
+import { ConsentGatedAnalytics } from '@/components/consent/ConsentGatedAnalytics'
 import clsx from 'clsx'
 import { Metadata, Viewport } from 'next'
 import { Providers } from './providers'
+import { I18nProvider } from '@/i18n/I18nProvider'
+import { getLocale } from '@/i18n/server'
 
 const gaId = process.env.NEXT_PUBLIC_GA_ID
 
@@ -56,37 +59,45 @@ export const viewport: Viewport = {
   ],
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale()
   return (
-    <html suppressHydrationWarning lang="en" className={`${inter.variable} ${lato.variable}`}>
+    <html
+      suppressHydrationWarning
+      lang={locale}
+      className={`${lato.variable} ${montserrat.variable}`}
+    >
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       </head>
       <body className={clsx('bg-background font-sans antialiased')}>
-        <AppErrorBoundary>
-          <Providers themeProps={{ forcedTheme: 'light' }}>
-            <CartProvider>
-              {/* New CartProvider wrapper */}
-              <div className="relative flex flex-col min-h-screen">
-                <SectionErrorBoundary>
-                  <HeaderSection />
-                </SectionErrorBoundary>
-                {/* <SectionErrorBoundary>
+        <I18nProvider locale={locale}>
+          <AppErrorBoundary>
+            <Providers themeProps={{ forcedTheme: 'light' }}>
+              <CartProvider>
+                {/* New CartProvider wrapper */}
+                <div className="relative flex flex-col min-h-screen">
+                  <SectionErrorBoundary>
+                    <HeaderSection />
+                  </SectionErrorBoundary>
+                  {/* <SectionErrorBoundary>
                   <MegaMenuSection />
                 </SectionErrorBoundary> */}
-                <main>
-                  <SectionErrorBoundary>{children}</SectionErrorBoundary>
-                </main>
-                <SectionErrorBoundary>
-                  <PageFooter />
-                </SectionErrorBoundary>
-              </div>
-              <ConditionalToaster />
-            </CartProvider>
-          </Providers>
-        </AppErrorBoundary>
-        <GoogleAnalytics gaId={gaId as string} />
+                  <main>
+                    <SectionErrorBoundary>{children}</SectionErrorBoundary>
+                  </main>
+                  <SectionErrorBoundary>
+                    <PageFooter />
+                  </SectionErrorBoundary>
+                </div>
+                <ConditionalToaster />
+              </CartProvider>
+            </Providers>
+          </AppErrorBoundary>
+          <ConsentGatedAnalytics gaId={gaId} />
+          <ConsentBanner />
+        </I18nProvider>
       </body>
     </html>
   )

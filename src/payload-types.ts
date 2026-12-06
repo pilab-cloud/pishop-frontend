@@ -70,6 +70,7 @@ export interface Config {
     hotDealsBlock: HotDealsBlock;
     productShowcase: ProductShowcaseProps;
     promotionalBanner: PromotionalBannerProps;
+    featuredProducts: FeaturedProductsProps;
   };
   collections: {
     pages: Page;
@@ -77,6 +78,8 @@ export interface Config {
     media: Media;
     users: User;
     promotionalContent: PromotionalContent;
+    'contact-messages': ContactMessage;
+    'newsletter-subscribers': NewsletterSubscriber;
     redirects: Redirect;
     forms: Form;
     'form-submissions': FormSubmission;
@@ -94,6 +97,8 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     promotionalContent: PromotionalContentSelect<false> | PromotionalContentSelect<true>;
+    'contact-messages': ContactMessagesSelect<false> | ContactMessagesSelect<true>;
+    'newsletter-subscribers': NewsletterSubscribersSelect<false> | NewsletterSubscribersSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
@@ -107,6 +112,7 @@ export interface Config {
   db: {
     defaultIDType: string;
   };
+  fallbackLocale: null;
   globals: {
     header: Header;
     footer: Footer;
@@ -118,9 +124,10 @@ export interface Config {
     promotions: PromotionsSelect<false> | PromotionsSelect<true>;
   };
   locale: null;
-  user: User & {
-    collection: 'users';
+  widgets: {
+    collections: CollectionsWidget;
   };
+  user: User;
   jobs: {
     tasks: {
       schedulePublish: TaskSchedulePublish;
@@ -682,109 +689,6 @@ export interface PromotionalBannerProps {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "pages".
- */
-export interface Page {
-  id: string;
-  title: string;
-  tags?:
-    | {
-        /**
-         * Add and manage tags for this document.
-         */
-        tags?:
-          | {
-              tag: string;
-              id?: string | null;
-            }[]
-          | null;
-        id?: string | null;
-      }[]
-    | null;
-  elements: (
-    | FeaturedProductsProps
-    | HotDealsBlock
-    | CallToActionBlock
-    | ContentBlock
-    | MediaBlock
-    | ArchiveBlock
-    | FormBlock
-  )[];
-  meta?: {
-    title?: string | null;
-    /**
-     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
-     */
-    image?: (string | null) | Media;
-    description?: string | null;
-  };
-  hero: {
-    type: 'none' | 'highImpact' | 'mediumImpact' | 'lowImpact' | 'centeredImpact' | 'sideBySide';
-    richText?: {
-      root: {
-        type: string;
-        children: {
-          type: any;
-          version: number;
-          [k: string]: unknown;
-        }[];
-        direction: ('ltr' | 'rtl') | null;
-        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-        indent: number;
-        version: number;
-      };
-      [k: string]: unknown;
-    } | null;
-    links?:
-      | {
-          link: {
-            type?: ('reference' | 'custom') | null;
-            newTab?: boolean | null;
-            reference?:
-              | ({
-                  relationTo: 'pages';
-                  value: string | Page;
-                } | null)
-              | ({
-                  relationTo: 'posts';
-                  value: string | Post;
-                } | null);
-            url?: string | null;
-            label: string;
-            /**
-             * Choose how the link should be rendered.
-             */
-            appearance?: ('default' | 'outline') | null;
-          };
-          id?: string | null;
-        }[]
-      | null;
-    media?: (string | null) | Media;
-  };
-  markdown?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  publishedAt?: string | null;
-  slug?: string | null;
-  slugLock?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "FeaturedProductsProps".
  */
 export interface FeaturedProductsProps {
@@ -878,6 +782,375 @@ export interface FeaturedProductsProps {
   id?: string | null;
   blockName?: string | null;
   blockType: 'featuredProducts';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages".
+ */
+export interface Page {
+  id: string;
+  title: string;
+  tags?:
+    | {
+        /**
+         * Add and manage tags for this document.
+         */
+        tags?:
+          | {
+              tag: string;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  elements: (
+    | HeroSliderProps
+    | PromoBannersProps
+    | BestProposesProps
+    | PopularProductProps
+    | ProductSliderProps
+    | FeaturedProductsProps
+    | FeaturedProductProps
+    | BestSellersProps
+    | MiniProductListProps
+    | BrandLogosProps
+    | HotDealsBlock
+    | CallToActionBlock
+    | ContentBlock
+    | MediaBlock
+    | ArchiveBlock
+    | FormBlock
+  )[];
+  meta?: {
+    title?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (string | null) | Media;
+    description?: string | null;
+  };
+  hero: {
+    type: 'none' | 'highImpact' | 'mediumImpact' | 'lowImpact' | 'centeredImpact' | 'sideBySide';
+    richText?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+    links?:
+      | {
+          link: {
+            type?: ('reference' | 'custom') | null;
+            newTab?: boolean | null;
+            reference?:
+              | ({
+                  relationTo: 'pages';
+                  value: string | Page;
+                } | null)
+              | ({
+                  relationTo: 'posts';
+                  value: string | Post;
+                } | null);
+            url?: string | null;
+            label: string;
+            /**
+             * Choose how the link should be rendered.
+             */
+            appearance?: ('default' | 'outline') | null;
+          };
+          id?: string | null;
+        }[]
+      | null;
+    media?: (string | null) | Media;
+  };
+  markdown?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  publishedAt?: string | null;
+  slug?: string | null;
+  slugLock?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HeroSliderProps".
+ */
+export interface HeroSliderProps {
+  /**
+   * Admin label for this block
+   */
+  title: string;
+  slides: {
+    /**
+     * Select a product from the storefront.
+     */
+    product: string;
+    /**
+     * Text shown above the product name (e.g. 'Featured', 'Best Price')
+     */
+    badgeText?: string | null;
+    /**
+     * Override the product name in the slide
+     */
+    overrideTitle?: string | null;
+    /**
+     * Override the product description in the slide
+     */
+    overrideDescription?: string | null;
+    /**
+     * Optional background image for this slide
+     */
+    backgroundImage?: (string | null) | Media;
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'heroSlider';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "PromoBannersProps".
+ */
+export interface PromoBannersProps {
+  /**
+   * Admin label (not shown on frontend)
+   */
+  title?: string | null;
+  banners?:
+    | {
+        image: string | Media;
+        /**
+         * Tile headline, e.g. "Fly Camera"
+         */
+        heading: string;
+        /**
+         * Short line under the heading, e.g. "Hot Product"
+         */
+        subheading?: string | null;
+        /**
+         * Freeform price/offer text, e.g. "From $1200" or "Up to 45% off"
+         */
+        priceText?: string | null;
+        /**
+         * Optional button label, e.g. "Buy now"
+         */
+        ctaText?: string | null;
+        link?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'promoBanners';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "BestProposesProps".
+ */
+export interface BestProposesProps {
+  /**
+   * Section heading (first letter is highlighted)
+   */
+  title?: string | null;
+  /**
+   * How to display the products
+   */
+  layout?: ('grid' | 'carousel') | null;
+  /**
+   * Tab labels shown above the section (e.g. Featured / On sale / Top rate)
+   */
+  tabs?:
+    | {
+        label: string;
+        id?: string | null;
+      }[]
+    | null;
+  primary: {
+    /**
+     * Select a product from the storefront.
+     */
+    productId: string;
+    badgeIcon?: ('headphones' | 'watch' | 'smartphone' | 'camera' | 'laptop') | null;
+    badgeColor?: ('red' | 'blue' | 'green') | null;
+  };
+  secondary?:
+    | {
+        /**
+         * Select a product from the storefront.
+         */
+        productId: string;
+        badgeIcon?: ('headphones' | 'watch' | 'smartphone' | 'camera' | 'laptop') | null;
+        badgeColor?: ('red' | 'blue' | 'green') | null;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'bestProposes';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "PopularProductProps".
+ */
+export interface PopularProductProps {
+  /**
+   * Section heading (first letter is highlighted)
+   */
+  title?: string | null;
+  /**
+   * Each tab shows its own icon and product grid
+   */
+  categories?:
+    | {
+        label: string;
+        icon: 'headphones' | 'watch' | 'smartphone' | 'gamepad' | 'laptop' | 'tv';
+        products?:
+          | {
+              /**
+               * Select a product from the storefront.
+               */
+              productId: string;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'popularProduct';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ProductSliderProps".
+ */
+export interface ProductSliderProps {
+  /**
+   * Section heading
+   */
+  title?: string | null;
+  /**
+   * Optional subtitle below the heading
+   */
+  subtitle?: string | null;
+  products?:
+    | {
+        /**
+         * Select a product from the storefront.
+         */
+        productId: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Number of visible columns on desktop
+   */
+  columns?: ('3' | '4' | '5') | null;
+  /**
+   * Show product prices
+   */
+  showPrice?: boolean | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'productSlider';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FeaturedProductProps".
+ */
+export interface FeaturedProductProps {
+  title?: string | null;
+  /**
+   * Select a product from the storefront.
+   */
+  product: string;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'featuredProduct';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "MiniProductListProps".
+ */
+export interface MiniProductListProps {
+  /**
+   * Admin label (not shown on frontend)
+   */
+  title?: string | null;
+  newArrivals?:
+    | {
+        /**
+         * Select a product from the storefront.
+         */
+        product: string;
+        id?: string | null;
+      }[]
+    | null;
+  topRated?:
+    | {
+        /**
+         * Select a product from the storefront.
+         */
+        product: string;
+        id?: string | null;
+      }[]
+    | null;
+  bestSellers?:
+    | {
+        /**
+         * Select a product from the storefront.
+         */
+        product: string;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'miniProductList';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "BrandLogosProps".
+ */
+export interface BrandLogosProps {
+  /**
+   * Admin label (not shown on frontend)
+   */
+  title?: string | null;
+  logos?:
+    | {
+        image: string | Media;
+        link?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'brandLogos';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -993,6 +1266,7 @@ export interface User {
   resetPasswordExpiration?: string | null;
   salt?: string | null;
   hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
   loginAttempts?: number | null;
   lockUntil?: string | null;
   sessions?:
@@ -1003,6 +1277,7 @@ export interface User {
       }[]
     | null;
   password?: string | null;
+  collection: 'users';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1244,9 +1519,6 @@ export interface Form {
       )[]
     | null;
   submitButtonLabel?: string | null;
-  /**
-   * Choose whether to display an on-page message or redirect to a different page after they submit the form.
-   */
   confirmationType?: ('message' | 'redirect') | null;
   confirmationMessage?: {
     root: {
@@ -1266,9 +1538,6 @@ export interface Form {
   redirect?: {
     url: string;
   };
-  /**
-   * Send custom emails when the form submits. Use comma separated lists to send the same email to multiple recipients. To reference a value from this form, wrap that field's name with double curly brackets, i.e. {{firstName}}. You can use a wildcard {{*}} to output all data and {{*:table}} to format it as an HTML table in the email.
-   */
   emails?:
     | {
         emailTo?: string | null;
@@ -1277,9 +1546,6 @@ export interface Form {
         replyTo?: string | null;
         emailFrom?: string | null;
         subject: string;
-        /**
-         * Enter the message that should be sent in this email.
-         */
         message?: {
           root: {
             type: string;
@@ -1298,6 +1564,32 @@ export interface Form {
         id?: string | null;
       }[]
     | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contact-messages".
+ */
+export interface ContactMessage {
+  id: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  status?: ('new' | 'answered' | 'archived') | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "newsletter-subscribers".
+ */
+export interface NewsletterSubscriber {
+  id: string;
+  email: string;
+  status?: ('subscribed' | 'unsubscribed') | null;
+  subscribedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1512,6 +1804,14 @@ export interface PayloadLockedDocument {
         value: string | PromotionalContent;
       } | null)
     | ({
+        relationTo: 'contact-messages';
+        value: string | ContactMessage;
+      } | null)
+    | ({
+        relationTo: 'newsletter-subscribers';
+        value: string | NewsletterSubscriber;
+      } | null)
+    | ({
         relationTo: 'redirects';
         value: string | Redirect;
       } | null)
@@ -1589,7 +1889,16 @@ export interface PagesSelect<T extends boolean = true> {
   elements?:
     | T
     | {
+        heroSlider?: T | HeroSliderPropsSelect<T>;
+        promoBanners?: T | PromoBannersPropsSelect<T>;
+        bestProposes?: T | BestProposesPropsSelect<T>;
+        popularProduct?: T | PopularProductPropsSelect<T>;
+        productSlider?: T | ProductSliderPropsSelect<T>;
         featuredProducts?: T | FeaturedProductsPropsSelect<T>;
+        featuredProduct?: T | FeaturedProductPropsSelect<T>;
+        bestSellers?: T | BestSellersPropsSelect<T>;
+        miniProductList?: T | MiniProductListPropsSelect<T>;
+        brandLogos?: T | BrandLogosPropsSelect<T>;
         hotDealsBlock?: T | HotDealsBlockSelect<T>;
         cta?: T | CallToActionBlockSelect<T>;
         content?: T | ContentBlockSelect<T>;
@@ -1636,6 +1945,116 @@ export interface PagesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HeroSliderProps_select".
+ */
+export interface HeroSliderPropsSelect<T extends boolean = true> {
+  title?: T;
+  slides?:
+    | T
+    | {
+        product?: T;
+        badgeText?: T;
+        overrideTitle?: T;
+        overrideDescription?: T;
+        backgroundImage?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "PromoBannersProps_select".
+ */
+export interface PromoBannersPropsSelect<T extends boolean = true> {
+  title?: T;
+  banners?:
+    | T
+    | {
+        image?: T;
+        heading?: T;
+        subheading?: T;
+        priceText?: T;
+        ctaText?: T;
+        link?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "BestProposesProps_select".
+ */
+export interface BestProposesPropsSelect<T extends boolean = true> {
+  title?: T;
+  layout?: T;
+  tabs?:
+    | T
+    | {
+        label?: T;
+        id?: T;
+      };
+  primary?:
+    | T
+    | {
+        productId?: T;
+        badgeIcon?: T;
+        badgeColor?: T;
+      };
+  secondary?:
+    | T
+    | {
+        productId?: T;
+        badgeIcon?: T;
+        badgeColor?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "PopularProductProps_select".
+ */
+export interface PopularProductPropsSelect<T extends boolean = true> {
+  title?: T;
+  categories?:
+    | T
+    | {
+        label?: T;
+        icon?: T;
+        products?:
+          | T
+          | {
+              productId?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ProductSliderProps_select".
+ */
+export interface ProductSliderPropsSelect<T extends boolean = true> {
+  title?: T;
+  subtitle?: T;
+  products?:
+    | T
+    | {
+        productId?: T;
+        id?: T;
+      };
+  columns?: T;
+  showPrice?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "FeaturedProductsProps_select".
  */
 export interface FeaturedProductsPropsSelect<T extends boolean = true> {
@@ -1669,6 +2088,103 @@ export interface FeaturedProductsPropsSelect<T extends boolean = true> {
         text?: T;
         link?: T;
         style?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FeaturedProductProps_select".
+ */
+export interface FeaturedProductPropsSelect<T extends boolean = true> {
+  title?: T;
+  product?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "BestSellersProps_select".
+ */
+export interface BestSellersPropsSelect<T extends boolean = true> {
+  title?: T;
+  subtitle?: T;
+  source?: T;
+  promotionalContent?: T;
+  products?:
+    | T
+    | {
+        productId?: T;
+        salesRank?: T;
+        badge?: T;
+        sortOrder?: T;
+        id?: T;
+      };
+  autoSettings?:
+    | T
+    | {
+        timeframe?: T;
+        category?: T;
+        minSales?: T;
+      };
+  displaySettings?:
+    | T
+    | {
+        layout?: T;
+        columns?: T;
+        showRankings?: T;
+        showBadges?: T;
+        maxItems?: T;
+      };
+  callToAction?:
+    | T
+    | {
+        text?: T;
+        link?: T;
+        style?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "MiniProductListProps_select".
+ */
+export interface MiniProductListPropsSelect<T extends boolean = true> {
+  title?: T;
+  newArrivals?:
+    | T
+    | {
+        product?: T;
+        id?: T;
+      };
+  topRated?:
+    | T
+    | {
+        product?: T;
+        id?: T;
+      };
+  bestSellers?:
+    | T
+    | {
+        product?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "BrandLogosProps_select".
+ */
+export interface BrandLogosPropsSelect<T extends boolean = true> {
+  title?: T;
+  logos?:
+    | T
+    | {
+        image?: T;
+        link?: T;
+        id?: T;
       };
   id?: T;
   blockName?: T;
@@ -1910,6 +2426,7 @@ export interface UsersSelect<T extends boolean = true> {
   resetPasswordExpiration?: T;
   salt?: T;
   hash?: T;
+  resetPasswordRequestedAt?: T;
   loginAttempts?: T;
   lockUntil?: T;
   sessions?:
@@ -1957,6 +2474,30 @@ export interface PromotionalContentSelect<T extends boolean = true> {
         seoDescription?: T;
         displayStyle?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contact-messages_select".
+ */
+export interface ContactMessagesSelect<T extends boolean = true> {
+  name?: T;
+  email?: T;
+  subject?: T;
+  message?: T;
+  status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "newsletter-subscribers_select".
+ */
+export interface NewsletterSubscribersSelect<T extends boolean = true> {
+  email?: T;
+  status?: T;
+  subscribedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2571,6 +3112,16 @@ export interface PromotionsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "collections_widget".
+ */
+export interface CollectionsWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "TaskSchedulePublish".
  */
 export interface TaskSchedulePublish {
@@ -2587,7 +3138,10 @@ export interface TaskSchedulePublish {
           value: string | Post;
         } | null);
     global?: string | null;
-    user?: (string | null) | User;
+    user?: {
+      relationTo: 'users';
+      value: string | User;
+    } | null;
   };
   output?: unknown;
 }

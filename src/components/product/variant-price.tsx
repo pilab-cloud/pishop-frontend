@@ -23,9 +23,10 @@ export const VariantPrice: FC<VariantPriceProps> = ({ product }) => {
           <meta
             itemProp="availability"
             content={
-              (product.inventory.quantity && product.inventory.quantity > 0) || product.inventory.allowBackorder
-                ? "https://schema.org/InStock"
-                : "https://schema.org/OutOfStock"
+              (product.inventory.quantity && product.inventory.quantity > 0) ||
+              product.inventory.allowBackorder
+                ? 'https://schema.org/InStock'
+                : 'https://schema.org/OutOfStock'
             }
           />
         )}
@@ -34,7 +35,7 @@ export const VariantPrice: FC<VariantPriceProps> = ({ product }) => {
         <Price
           amount={product.compareAtPrice.amount}
           currencyCode={product.compareAtPrice.currencyCode}
-          className="text-lg text-gray-500 line-through"
+          className="text-lg text-muted-foreground line-through"
         />
       )}
     </div>

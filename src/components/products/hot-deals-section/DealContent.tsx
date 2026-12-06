@@ -39,10 +39,12 @@ export const DealContent = ({
             <li key={index}>{feature}</li>
           ))}
         </ul>
-        <span className="text-lg uppercase products-font">
+        <span className="text-lg uppercase font-sans">
           <span className="font-uppercase">Price: </span>
           <span className="text-primary font-bold">{deal.currentPrice}</span>
-          <span className="line-through italic text-gray-400 ml-2">{deal.originalPrice}</span>
+          <span className="line-through italic text-muted-foreground ml-2">
+            {deal.originalPrice}
+          </span>
         </span>
 
         <ProductButtons show noWishlist noCompare handle={productSlug || ''} />

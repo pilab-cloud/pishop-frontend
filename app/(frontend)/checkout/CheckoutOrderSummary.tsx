@@ -1,6 +1,8 @@
 'use client'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { useTranslation } from 'react-i18next'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { FancyTitle } from '@/components/fancy-title'
 import { Separator } from '@/components/ui/separator'
 import { Cart } from '@/lib/client/types'
 import { formatCurrency } from '@/lib/formatCurrrency'
@@ -10,12 +12,12 @@ import Image from 'next/image'
 
 // Dynamically import heavy components to reduce initial bundle size
 const Button = dynamic(() => import('@/components/ui/button').then((mod) => mod.Button), {
-  loading: () => <div className="h-10 bg-gray-200 animate-pulse rounded" />,
+  loading: () => <div className="h-10 bg-muted animate-pulse" />,
 })
 const FloatingLabelInput = dynamic(
   () => import('@/components/ui/floating-label-input').then((mod) => mod.FloatingLabelInput),
   {
-    loading: () => <div className="h-12 bg-gray-200 animate-pulse rounded" />,
+    loading: () => <div className="h-12 bg-muted animate-pulse" />,
   },
 )
 
@@ -38,28 +40,29 @@ export const CheckoutOrderSummary = ({
   onApplyCoupon,
   onRemoveCoupon,
 }: CheckoutOrderSummaryProps) => {
+  const { t } = useTranslation('checkout')
   return (
     <div className="lg:w-96">
       <Card className="sticky top-4">
         <CardHeader>
-          <CardTitle className="flex items-center space-x-2">
+          <h2 className="flex items-center space-x-2 text-xl font-bold">
             <ShoppingBag className="w-5 h-5" />
-            <span>Order Summary</span>
-          </CardTitle>
+            <FancyTitle label={t('summary.title')} />
+          </h2>
         </CardHeader>
         <CardContent className="space-y-4">
           {/* Cart Items */}
           <div className="space-y-3">
             {cart?.items.map((item) => (
               <div key={item.id} className="flex items-center space-x-3">
-                <div className="w-12 h-12 bg-muted rounded-md flex items-center justify-center">
+                <div className="w-12 h-12 bg-muted border border-border flex items-center justify-center">
                   {item.product.images?.[0] ? (
                     <Image
                       src={item.product.images[0].url}
                       alt={item.product.name}
                       width={48}
                       height={48}
-                      className="w-full h-full object-cover rounded-md"
+                      className="w-full h-full object-cover"
                     />
                   ) : (
                     <ShoppingBag className="w-6 h-6 text-muted-foreground" />
@@ -69,7 +72,9 @@ export const CheckoutOrderSummary = ({
                   <p className="text-sm font-medium truncate">{item.product.name}</p>
                   <p className="text-xs text-muted-foreground">Qty: {item.quantity}</p>
                 </div>
-                <p className="text-sm font-medium">${item.totalPrice.amount.toFixed(2)}</p>
+                <p className="text-sm font-medium">
+                  {formatCurrency(item.totalPrice.amount, item.totalPrice.currencyCode)}
+                </p>
               </div>
             ))}
           </div>
@@ -79,18 +84,18 @@ export const CheckoutOrderSummary = ({
           {/* Coupon Code Section */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-medium">Have a coupon?</h4>
+              <h4 className="text-sm font-medium">{t('summary.haveCoupon')}</h4>
             </div>
             <div className="flex space-x-2">
               <FloatingLabelInput
                 id="couponCode"
-                label="Coupon Code"
+                label={t('summary.couponCode')}
                 type="text"
                 value={couponCode}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                   onCouponCodeChange(e.target.value)
                 }
-                placeholder="Enter coupon code"
+                placeholder={t('summary.couponPlaceholder')}
                 className="flex-1"
                 onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) =>
                   e.key === 'Enter' && onApplyCoupon()
@@ -103,34 +108,38 @@ export const CheckoutOrderSummary = ({
                 size="sm"
                 className="min-w-[80px]"
               >
-                {couponLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Apply'}
+                {couponLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : t('summary.apply')}
               </Button>
             </div>
             {couponError && <p className="text-sm text-destructive">{couponError}</p>}
             {cart?.appliedCoupons && cart.appliedCoupons.length > 0 && (
               <div className="space-y-2">
-                <p className="text-sm font-medium">Applied Coupons:</p>
+                <p className="text-sm font-medium">{t('summary.appliedCoupons')}</p>
                 {cart.appliedCoupons.map((coupon) => (
                   <div
                     key={coupon.id}
-                    className="flex items-center justify-between bg-green-50 border border-green-200 rounded-md p-2"
+                    className="flex items-center justify-between bg-success/10 border border-success/10 p-2"
                   >
                     <div className="flex-1">
-                      <p className="text-sm font-medium text-green-800">{coupon.couponCode}</p>
-                      <p className="text-xs text-green-600">{coupon.description}</p>
+                      <p className="text-sm font-medium text-success">{coupon.couponCode}</p>
+                      <p className="text-xs text-success">{coupon.description}</p>
                     </div>
                     <div className="flex items-center space-x-2">
-                      <span className="text-sm font-medium text-green-800">
-                        -${coupon.discountAmount.amount.toFixed(2)}
+                      <span className="text-sm font-medium text-success">
+                        -
+                        {formatCurrency(
+                          coupon.discountAmount.amount,
+                          coupon.discountAmount.currencyCode,
+                        )}
                       </span>
                       <Button
                         onClick={() => onRemoveCoupon(coupon.id)}
                         disabled={couponLoading}
                         variant="ghost"
                         size="sm"
-                        className="h-6 w-6 p-0 text-green-600 hover:text-green-800 hover:bg-green-100"
+                        className="h-6 w-6 p-0 text-success hover:text-success hover:bg-success/10"
                       >
-                        <span className="sr-only">Remove coupon</span>×
+                        <span className="sr-only">{t('summary.removeCoupon')}</span>×
                       </Button>
                     </div>
                   </div>
@@ -144,7 +153,7 @@ export const CheckoutOrderSummary = ({
           {/* Order Totals */}
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
-              <span>Subtotal</span>
+              <span>{t('summary.subtotal')}</span>
               <span>
                 {formatCurrency(
                   cart?.totals?.subtotal?.amount || 0,
@@ -154,7 +163,7 @@ export const CheckoutOrderSummary = ({
             </div>
             {cart?.totals?.shipping && cart.totals.shipping.amount > 0 && (
               <div className="flex justify-between text-sm">
-                <span>Shipping</span>
+                <span>{t('summary.shipping')}</span>
                 <span>
                   {formatCurrency(cart.totals.shipping.amount, cart.totals.shipping.currencyCode)}
                 </span>
@@ -162,13 +171,13 @@ export const CheckoutOrderSummary = ({
             )}
             {cart?.totals?.tax && cart.totals.tax.amount > 0 && (
               <div className="flex justify-between text-sm">
-                <span>Tax</span>
+                <span>{t('summary.tax')}</span>
                 <span>{formatCurrency(cart.totals.tax.amount, cart.totals.tax.currencyCode)}</span>
               </div>
             )}
             {cart?.totals?.discount && cart.totals.discount.amount > 0 && (
-              <div className="flex justify-between text-sm text-green-600">
-                <span>Discount</span>
+              <div className="flex justify-between text-sm text-success">
+                <span>{t('summary.discount')}</span>
                 <span>
                   -{formatCurrency(cart.totals.discount.amount, cart.totals.discount.currencyCode)}
                 </span>
@@ -176,7 +185,7 @@ export const CheckoutOrderSummary = ({
             )}
             <Separator />
             <div className="flex justify-between text-lg font-bold">
-              <span>Total</span>
+              <span>{t('summary.total')}</span>
               <span>
                 {formatCurrency(
                   cart?.totals?.total?.amount || 0,
@@ -187,12 +196,12 @@ export const CheckoutOrderSummary = ({
           </div>
 
           {/* Security Badge */}
-          <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+          <div className="bg-success/10 border border-success/10 p-3">
             <div className="flex items-center space-x-2">
-              <CheckCircle className="w-4 h-4 text-green-600" />
-              <span className="text-sm text-green-800 font-medium">Secure Checkout</span>
+              <CheckCircle className="w-4 h-4 text-success" />
+              <span className="text-sm text-success font-medium">{t('summary.secure')}</span>
             </div>
-            <p className="text-xs text-green-700 mt-1">
+            <p className="text-xs text-success mt-1">
               Your payment information is encrypted and secure.
             </p>
           </div>

@@ -1,0 +1,37 @@
+{
+  "name": "@pishop/headless",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Unstyled, framework-agnostic commerce primitives shared by every PiShop tenant/shop storefront",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./add-to-cart": "./src/add-to-cart/index.tsx",
+    "./gallery": "./src/gallery/index.tsx",
+    "./product-card": "./src/product-card/index.tsx",
+    "./quantity-selector": "./src/quantity-selector/index.tsx",
+    "./variant-selector": "./src/variant-selector/index.tsx",
+    "./rating": "./src/rating/index.tsx",
+    "./search-box": "./src/search-box/index.tsx",
+    "./wishlist-toggle": "./src/wishlist-toggle/index.tsx",
+    "./cart-line": "./src/cart-line/index.tsx",
+    "./cart-summary": "./src/cart-summary/index.tsx",
+    "./filter-facet": "./src/filter-facet/index.tsx",
+    "./mega-menu": "./src/mega-menu/index.tsx",
+    "./types": "./src/types.ts"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "dependencies": {
+    "@radix-ui/react-slot": "^1.2.4"
+  },
+  "devDependencies": {
+    "@types/react": "*",
+    "typescript": "5.6.3"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

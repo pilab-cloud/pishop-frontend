@@ -8,16 +8,8 @@ export const Footer: GlobalConfig = {
   admin: {
     group: 'Content',
     description: 'The footer content of the website. It includes the logo, contact information, quick links, and copyright text.',
-    preview: ({ slug }) => {
-      const encodedParams = new URLSearchParams({
-        slug: typeof slug === 'string' ? slug : 'home',
-        collection: 'pages',
-        path: `/${slug}`,
-        previewSecret: process.env.PREVIEW_SECRET || '',
-      })
-
-      return `/preview?${encodedParams.toString()}` 
-    },
+    // The footer is rendered on every page, so preview the homepage.
+    preview: () => '/',
   },
   access: {
     read: () => true,

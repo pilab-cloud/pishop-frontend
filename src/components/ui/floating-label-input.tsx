@@ -9,20 +9,7 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 
 const FloatingInput = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, ...props }, ref) => {
-    return (
-      <Input
-        ref={ref}
-        className={cn(
-          'peer',
-          // Hide placeholder by default
-          '[&::placeholder]:opacity-0 [&::placeholder]:pointer-events-none',
-          // Show placeholder only when focused
-          '[&::placeholder]:focus:opacity-100 [&::placeholder]:focus:pointer-events-auto',
-          className,
-        )}
-        {...props}
-      />
-    )
+    return <Input ref={ref} className={cn('peer', className)} {...props} />
   },
 )
 
@@ -36,7 +23,10 @@ const FloatingLabel = React.forwardRef<
     <Label
       ref={ref}
       className={cn(
-        'peer-focus:secondary peer-focus:dark:secondary absolute start-2 top-2 z-10 origin-[0] -translate-y-4 scale-75 transform bg-background px-2 text-sm text-gray-500 duration-300 peer-placeholder-shown:top-1/2 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:scale-100 peer-focus:top-2 peer-focus:-translate-y-4 peer-focus:scale-75 peer-focus:px-2 dark:bg-background rtl:peer-focus:left-auto rtl:peer-focus:translate-x-1/4 cursor-text',
+        'pointer-events-none absolute start-3 top-1/2 z-10 origin-left -translate-y-1/2 cursor-text bg-background px-1 text-base text-muted-foreground transition-[transform,top] duration-150',
+        'peer-focus:top-0 peer-focus:-translate-y-1/2 peer-focus:scale-75 peer-focus:text-foreground',
+        'peer-[:not(:placeholder-shown)]:top-0 peer-[:not(:placeholder-shown)]:-translate-y-1/2 peer-[:not(:placeholder-shown)]:scale-75',
+        'peer-aria-[invalid=true]:text-destructive',
         className,
       )}
       {...props}
@@ -58,13 +48,13 @@ const FloatingLabelInput = React.forwardRef<
 >(({ id, label, icon, onIconClick, className, ...props }, ref) => {
   return (
     <div className={cn('relative w-full', className)}>
-      <FloatingInput ref={ref} id={id} {...props} />
+      <FloatingInput ref={ref} id={id} {...props} placeholder=" " />
       <FloatingLabel htmlFor={id}>{label}</FloatingLabel>
       {icon && (
         <button
           type="button"
           onClick={onIconClick}
-          className="absolute right-3 top-1/2 -translate-y-1/2 z-20 p-1 text-gray-500 hover:text-gray-700 focus:outline-none focus:text-gray-700 transition-colors"
+          className="absolute right-3 top-1/2 -translate-y-1/2 z-20 p-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors"
         >
           {icon}
         </button>
@@ -87,23 +77,13 @@ const FloatingTextarea = React.forwardRef<
 >(({ id, label, icon, onIconClick, className, ...props }, ref) => {
   return (
     <div className={cn('relative w-full', className)}>
-      <Textarea
-        ref={ref}
-        id={id}
-        className={cn(
-          // Hide placeholder by default
-          '[&::placeholder]:opacity-0 [&::placeholder]:pointer-events-none',
-          // Show placeholder only when focused
-          '[&::placeholder]:focus:opacity-100 [&::placeholder]:focus:pointer-events-auto',
-        )}
-        {...props}
-      />
+      <Textarea ref={ref} id={id} className="peer" placeholder=" " {...props} />
       <FloatingLabel htmlFor={id}>{label}</FloatingLabel>
       {icon && (
         <button
           type="button"
           onClick={onIconClick}
-          className="absolute right-3 top-3 z-20 p-1 text-gray-500 hover:text-gray-700 focus:outline-none focus:text-gray-700 transition-colors"
+          className="absolute right-3 top-3 z-20 p-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors"
         >
           {icon}
         </button>

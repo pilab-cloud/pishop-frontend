@@ -54,11 +54,11 @@ export const ProductShowcaseBlock: React.FC<ProductShowcaseProps> = (props) => {
           {Array.from({ length: parseInt(layout?.columns || '4') }, (_, i) => (
             <div key={i} className="group relative">
               {/* Product Card Placeholder */}
-              <div className="aspect-square bg-muted rounded-lg mb-4 overflow-hidden">
+              <div className="aspect-square bg-muted rounded-none mb-4 overflow-hidden">
                 <div className="w-full h-full bg-gradient-to-br from-muted to-muted-foreground/20"></div>
                 {contentSettings?.showBadges && (
                   <div className="absolute top-2 left-2">
-                    <span className="bg-primary text-primary-foreground text-xs px-2 py-1 rounded">
+                    <span className="bg-primary text-primary-foreground text-xs px-2 py-1 rounded-sm">
                       NEW
                     </span>
                   </div>
@@ -78,7 +78,7 @@ export const ProductShowcaseBlock: React.FC<ProductShowcaseProps> = (props) => {
                   </div>
                 )}
                 {contentSettings?.showQuickAdd && (
-                  <button className="w-full bg-primary text-primary-foreground py-2 px-4 rounded text-sm font-medium hover:bg-primary/90 transition-colors">
+                  <button className="w-full bg-primary text-primary-foreground py-2 px-4 rounded-sm text-sm font-medium hover:bg-primary/90 transition-colors">
                     Add to Cart
                   </button>
                 )}
@@ -94,7 +94,7 @@ export const ProductShowcaseBlock: React.FC<ProductShowcaseProps> = (props) => {
           }`}>
             <CMSLink
               url={callToAction.link}
-              className="inline-flex items-center px-6 py-3 bg-primary text-primary-foreground rounded-md font-medium hover:bg-primary/90 transition-colors"
+              className="inline-flex items-center px-6 py-3 bg-primary text-primary-foreground rounded-none font-medium hover:bg-primary/90 transition-colors"
             >
               {callToAction.text}
             </CMSLink>

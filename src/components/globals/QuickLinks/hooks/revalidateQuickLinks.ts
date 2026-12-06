@@ -1,16 +1,13 @@
-import type { GlobalAfterChangeHook } from "payload";
+import type { GlobalAfterChangeHook } from 'payload'
 
-import { revalidateTag } from "next/cache";
+import { revalidateTag } from 'next/cache'
 
-export const revalidateQuickLinks: GlobalAfterChangeHook = ({
-  doc,
-  req: { payload, context },
-}) => {
+export const revalidateQuickLinks: GlobalAfterChangeHook = ({ doc, req: { payload, context } }) => {
   if (!context.disableRevalidate) {
-    payload.logger.info(`Revalidating quick links`);
+    payload.logger.info(`Revalidating quick links`)
 
-    revalidateTag("global_quickLinks", 'default');
+    revalidateTag('global_quickLinks', 'default')
   }
 
-  return doc;
-};
+  return doc
+}
