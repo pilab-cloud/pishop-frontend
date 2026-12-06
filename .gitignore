@@ -48,3 +48,8 @@ next-env.d.ts
 
 # Codegraph index
 .codegraph/
+
+# Local environment files (use .env.example)
+.env
+.env.*
+!.env.example
