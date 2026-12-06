@@ -33,6 +33,11 @@ jobs:
           node-version: '22'
           cache: 'pnpm'
 
+      - name: 🥟 Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
       - name: 🧹 Clean stale workspace install
         run: rm -rf node_modules packages/headless/node_modules
 
