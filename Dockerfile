@@ -2,7 +2,7 @@
 FROM oven/bun:alpine AS runner
 
 LABEL org.opencontainers.image.authors="Paal Gyula <gyula@pilab.hu>"
-LABEL org.opencontainers.image.source="https://github.com/pilab-dev/pishop-frontend"
+LABEL org.opencontainers.image.source="https://github.com/pilab-cloud/pishop-frontend"
 LABEL org.opencontainers.image.description="Pishop frontend"
 LABEL org.opencontainers.image.title="Pishop frontend"
 LABEL org.opencontainers.image.version="1.0.0"
