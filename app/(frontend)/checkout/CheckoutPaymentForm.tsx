@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next'
 
 interface CheckoutPaymentFormProps {
   clientSecret: string | null
+  zeroTotal?: boolean
   paymentProcessing: boolean
   onBack: () => void
   onPlaceOrder: () => void | Promise<void>
@@ -114,6 +115,7 @@ function StripeCardSection({
 
 export const CheckoutPaymentForm = ({
   clientSecret,
+  zeroTotal = false,
   paymentProcessing,
   onBack,
   onPlaceOrder,
@@ -137,7 +139,39 @@ export const CheckoutPaymentForm = ({
               </div>
             </div>
 
-            {clientSecret ? (
+            {zeroTotal ? (
+              <div className="space-y-4">
+                <div className="rounded-md border border-success/20 bg-success/10 p-4">
+                  <p className="font-medium text-success">{t('payment.noPaymentRequired')}</p>
+                  <p className="text-sm text-success/80 mt-1">
+                    {t('payment.coveredByGiftCard')}
+                  </p>
+                </div>
+                <div className="flex justify-between pt-2">
+                  <Button variant="outline" onClick={onBack} size="lg" disabled={paymentProcessing}>
+                    {t('payment.backToShipping')}
+                  </Button>
+                  <Button
+                    onClick={() => void onPlaceOrder()}
+                    disabled={paymentProcessing}
+                    size="lg"
+                    className="min-w-[160px]"
+                  >
+                    {paymentProcessing ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        {t('payment.processing')}
+                      </>
+                    ) : (
+                      <>
+                        {t('payment.complete')}
+                        <CheckCircle className="w-4 h-4 ml-2" />
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
+            ) : clientSecret ? (
               <Elements stripe={getStripe()} options={{ clientSecret }}>
                 <StripeCardSection
                   paymentProcessing={paymentProcessing}

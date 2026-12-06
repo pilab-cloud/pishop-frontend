@@ -111,6 +111,8 @@ const en = {
       backToShipping: 'Back to Shipping',
       processing: 'Processing...',
       complete: 'Complete Order',
+      noPaymentRequired: 'No payment required',
+      coveredByGiftCard: 'Your gift card covers the full order total.',
       revolutDescription: 'Fast and secure payment with Revolut',
       paypalDescription: 'Pay with your PayPal account',
     },

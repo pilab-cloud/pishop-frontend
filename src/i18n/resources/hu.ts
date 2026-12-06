@@ -112,6 +112,8 @@ const hu: Resources = {
       backToShipping: 'Vissza a szállításhoz',
       processing: 'Feldolgozás...',
       complete: 'Megrendelés leadása',
+      noPaymentRequired: 'Nem szükséges fizetés',
+      coveredByGiftCard: 'Az ajándékkártyád fedezi a teljes rendelés összegét.',
       revolutDescription: 'Gyors és biztonságos fizetés Revoluttal',
       paypalDescription: 'Fizetés PayPal-fiókkal',
     },

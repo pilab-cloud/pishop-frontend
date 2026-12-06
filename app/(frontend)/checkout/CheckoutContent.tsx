@@ -587,6 +587,7 @@ export function CheckoutContent() {
                   {currentStep === 3 && (
                     <CheckoutPaymentForm
                       clientSecret={checkoutSession?.payment?.clientSecret ?? null}
+                      zeroTotal={(checkoutSession?.totals?.total?.amount ?? -1) === 0}
                       paymentProcessing={paymentProcessing || loadingSession}
                       onBack={() => setCurrentStep(2)}
                       onPlaceOrder={handlePlaceOrder}
