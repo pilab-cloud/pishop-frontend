@@ -19,7 +19,7 @@
     "@hookform/resolvers": "^5.2.2",
     "@next/third-parties": "16.2.2",
     "@payloadcms/admin-bar": "^3.81.0",
-    "@payloadcms/db-mongodb": "^3.81.0",
+    "@payloadcms/db-mongodb": "^3.87.0",
     "@payloadcms/eslint-config": "^3.28.0",
     "@payloadcms/live-preview-react": "^3.81.0",
     "@payloadcms/next": "^3.81.0",
