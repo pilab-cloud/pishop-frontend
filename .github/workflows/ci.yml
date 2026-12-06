@@ -33,12 +33,19 @@ jobs:
           cache: 'pnpm'
 
       - name: 🧹 Clean stale workspace install
-        run: rm -rf node_modules
+        run: rm -rf node_modules packages/headless/node_modules
+
+      - name: 🖥️ Runner diagnostics
+        run: |
+          df -h .
+          free -m || true
 
       - name: 📥 Install dependencies
         env:
           NODE_OPTIONS: --max-old-space-size=4096
-        run: pnpm install --frozen-lockfile --child-concurrency=1 --network-concurrency=4
+        # Native packages ship prebuilt binaries; skipping install scripts avoids
+        # the pnpm worker crash seen on the shared runner when build tools are absent.
+        run: pnpm install --frozen-lockfile --ignore-scripts --child-concurrency=1 --network-concurrency=4 --reporter=append-only
 
       - name: 🔎 Type check
         run: pnpm exec tsc --noEmit
