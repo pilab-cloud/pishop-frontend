@@ -22,7 +22,7 @@
     "@payloadcms/db-mongodb": "^3.81.0",
     "@payloadcms/eslint-config": "^3.28.0",
     "@payloadcms/live-preview-react": "^3.81.0",
-    "@payloadcms/next": "^3.81.0",
+    "@payloadcms/next": "^3.88.0",
     "@payloadcms/payload-cloud": "^3.81.0",
     "@payloadcms/plugin-form-builder": "^3.81.0",
     "@payloadcms/plugin-nested-docs": "^3.81.0",
