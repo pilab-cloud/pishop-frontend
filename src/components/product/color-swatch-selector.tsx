@@ -54,7 +54,7 @@ export const ColorSwatchSelector: FC<ColorSwatchSelectorProps> = ({
             className={cn(
               'h-8 w-8 rounded-full border-2 transition-all',
               isSelected
-                ? 'border-gray-800 ring-2 ring-gray-600'
+                ? 'border-dana-gray ring-2 ring-dana-gray'
                 : 'border-white/30 hover:border-white/50',
             )}
             style={{ backgroundColor: colorHex }}
@@ -65,4 +65,3 @@ export const ColorSwatchSelector: FC<ColorSwatchSelectorProps> = ({
     </div>
   )
 }
-

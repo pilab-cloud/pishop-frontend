@@ -66,7 +66,7 @@ export function ContactForm() {
 
       {state.message && (
         <p
-          className={`text-sm ${state.success ? "text-green-700" : "text-destructive"}`}
+          className={`text-sm ${state.success ? "text-success" : "text-destructive"}`}
           role="status"
         >
           {state.message}

@@ -7,6 +7,7 @@ import { Header, Media } from '@/payload-types'
 import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import Link from 'next/link'
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { FaBars, FaSearch, FaTimes } from 'react-icons/fa'
 import { TfiHeart, TfiReload } from 'react-icons/tfi'
@@ -18,13 +19,13 @@ const AuthPopover = dynamic(
   () => import('./auth/auth-section-top').then((mod) => ({ default: mod.AuthSectionTop })),
   {
     ssr: false,
-    loading: () => <div className="w-30 h-6 bg-gray-200 animate-pulse rounded" />,
+    loading: () => <div className="w-30 h-6 bg-muted animate-pulse rounded-sm" />,
   },
 )
 
 const CartIcon = dynamic(() => import('./cart-icon').then((mod) => ({ default: mod.CartIcon })), {
   ssr: false,
-  loading: () => <div className="w-4 h-4 animate-pulse rounded" />,
+  loading: () => <div className="w-4 h-4 animate-pulse rounded-sm" />,
 })
 
 interface HeaderSectionMobileProps {
@@ -44,6 +45,7 @@ export const HeaderSectionMobile = ({
   navItems,
   categoryTree,
 }: HeaderSectionMobileProps) => {
+  const { t } = useTranslation('layout')
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [isSearchOpen, setIsSearchOpen] = useState(false)
 
@@ -72,7 +74,7 @@ export const HeaderSectionMobile = ({
             variant="ghost"
             size="icon"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="text-white hover:bg-gray-700"
+            className="text-white hover:bg-dana-gray"
           >
             {isMobileMenuOpen ? <FaTimes /> : <FaBars />}
           </Button>
@@ -86,7 +88,7 @@ export const HeaderSectionMobile = ({
             variant="ghost"
             size="icon"
             onClick={() => setIsSearchOpen(!isSearchOpen)}
-            className="text-white hover:bg-gray-700"
+            className="text-white hover:bg-dana-gray"
           >
             <FaSearch />
           </Button>
@@ -98,7 +100,7 @@ export const HeaderSectionMobile = ({
       {/* Mobile Search */}
       {isSearchOpen && (
         <div className="sm:hidden px-5 pb-4" onClick={(e) => e.stopPropagation()}>
-          <div className="flex flex-row rounded-full bg-white border border-gray-700 text-gray-900 w-full">
+          <div className="flex flex-row rounded-full bg-white border border-dana-gray text-foreground w-full">
             <HeaderSearchForm
               categories={categories}
               selectClassName="bg-transparent flex-shrink ml-4 focus:outline-none text-sm min-w-0"
@@ -119,20 +121,20 @@ export const HeaderSectionMobile = ({
           />
           <div
             className={cn(
-              'sm:hidden fixed left-0 top-0 z-50 h-full w-80 max-w-[85vw] bg-white shadow-2xl transform transition-all duration-300 ease-in-out',
+              'sm:hidden fixed left-0 top-0 z-50 h-full w-80 max-w-[85vw] bg-white shadow-popover transform transition-all duration-300 ease-in-out',
               isMobileMenuOpen
                 ? 'translate-x-0 opacity-100'
                 : '-translate-x-full opacity-0 pointer-events-none',
             )}
           >
             {/* Drawer Header */}
-            <div className="flex items-center justify-between p-4 bg-gray-900 text-white">
+            <div className="flex items-center justify-between p-4 bg-dana-dark text-white">
               <h2 className="text-lg font-bold uppercase tracking-wider">Menu</h2>
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="text-gray-300 hover:text-white hover:bg-gray-800"
+                className="text-dana-on-dark hover:text-white hover:bg-dana-dark"
               >
                 <FaTimes />
               </Button>
@@ -143,18 +145,22 @@ export const HeaderSectionMobile = ({
               <ul className="flex flex-col w-full">
                 {/* Dynamic Categories from the storefront API */}
                 {categoryTree.map((node) => (
-                  <MobileCategoryNode key={node.category.id} node={node} onNavigate={() => setIsMobileMenuOpen(false)} />
+                  <MobileCategoryNode
+                    key={node.category.id}
+                    node={node}
+                    onNavigate={() => setIsMobileMenuOpen(false)}
+                  />
                 ))}
 
                 {/* Dynamic Collections from Payload */}
-                <li className="border-b border-gray-100">
-                  <MobileAccordionItem title="Collections">
+                <li className="border-b border-border">
+                  <MobileAccordionItem title={t('header.collections')}>
                     <ul className="py-1">
                       {collections?.map((collection) => (
                         <li key={collection?.id}>
                           <Link
                             href={`/collections/${collection.collection}`}
-                            className="block py-2 text-gray-500 hover:text-primary pl-4 border-b border-gray-50"
+                            className="block py-2 text-muted-foreground hover:text-primary pl-4 border-b border-border"
                             onClick={() => setIsMobileMenuOpen(false)}
                           >
                             {collection.label}
@@ -167,9 +173,9 @@ export const HeaderSectionMobile = ({
 
                 {/* Dynamic Nav Items */}
                 {navItems.map(({ link }, i) => (
-                  <li key={i} className="border-b border-gray-100 block py-3 px-4">
+                  <li key={i} className="border-b border-border block py-3 px-4">
                     <CMSLink
-                      className="text-gray-800 hover:text-primary font-medium uppercase text-[13px]"
+                      className="text-foreground hover:text-primary font-medium uppercase text-[13px]"
                       {...link}
                       appearance="inline"
                       onClick={() => setIsMobileMenuOpen(false)}
@@ -202,11 +208,11 @@ const MobileCategoryNode = ({
 
   if (!hasChildren) {
     return (
-      <li className="border-b border-gray-100 last:border-b-0">
+      <li className="border-b border-border last:border-b-0">
         <Link
           href={`/collections/${category.slug}`}
           onClick={onNavigate}
-          className={`block py-2 text-gray-500 hover:text-primary ${paddingLeft}`}
+          className={`block py-2 text-muted-foreground hover:text-primary ${paddingLeft}`}
         >
           {category.name}
         </Link>
@@ -215,14 +221,14 @@ const MobileCategoryNode = ({
   }
 
   return (
-    <li className="border-b border-gray-100">
+    <li className="border-b border-border">
       <MobileAccordionItem title={category.name}>
         <ul className="py-1">
           <li>
             <Link
               href={`/collections/${category.slug}`}
               onClick={onNavigate}
-              className={`block py-2 text-gray-500 hover:text-primary ${paddingLeft} border-b border-gray-50`}
+              className={`block py-2 text-muted-foreground hover:text-primary ${paddingLeft} border-b border-border`}
             >
               All {category.name}
             </Link>
@@ -242,24 +248,32 @@ const MobileCategoryNode = ({
 }
 
 // Local helper component for accordion behavior
-const MobileAccordionItem = ({ title, children, isSubLevel = false }: { title: string; children: React.ReactNode; isSubLevel?: boolean }) => {
+const MobileAccordionItem = ({
+  title,
+  children,
+  isSubLevel = false,
+}: {
+  title: string
+  children: React.ReactNode
+  isSubLevel?: boolean
+}) => {
   const [isOpen, setIsOpen] = useState(false)
-  
+
   return (
     <div className="w-full">
-      <button 
-        className={`w-full flex justify-between items-center py-3 text-gray-800 transition-colors ${isSubLevel ? 'pl-4 pr-4 font-normal' : 'px-4 font-medium uppercase text-[13px]'}`}
+      <button
+        className={`w-full flex justify-between items-center py-3 text-foreground transition-colors ${isSubLevel ? 'pl-4 pr-4 font-normal' : 'px-4 font-medium uppercase text-[13px]'}`}
         onClick={() => setIsOpen(!isOpen)}
       >
         {title}
-        <span className="text-lg leading-none font-light text-gray-500">{isOpen ? '-' : '+'}</span>
+        <span className="text-lg leading-none font-light text-muted-foreground">
+          {isOpen ? '-' : '+'}
+        </span>
       </button>
-      <div 
+      <div
         className={`overflow-hidden transition-all duration-300 ease-in-out ${isOpen ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'}`}
       >
-        <div className="bg-gray-50/50">
-          {children}
-        </div>
+        <div className="bg-muted/50">{children}</div>
       </div>
     </div>
   )

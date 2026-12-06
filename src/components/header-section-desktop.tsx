@@ -5,6 +5,7 @@ import { Header, Media } from '@/payload-types'
 import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import Link from 'next/link'
+import { useTranslation } from 'react-i18next'
 import {
   FaCartPlus,
   FaFacebook,
@@ -27,7 +28,7 @@ const AuthPopover = dynamic(
     loading: () => (
       <button className="flex items-center gap-1.5 text-white hover:text-primary transition-colors text-sm font-medium">
         <FaUser className="h-2.5 w-2.5" />
-        <span className="text-gray-500">Initializing authentication...</span>
+        <span className="text-dana-on-dark-muted">Initializing authentication...</span>
       </button>
     ),
   },
@@ -38,8 +39,9 @@ const CartIcon = dynamic(() => import('./cart-icon').then((mod) => ({ default: m
 })
 
 const TopRow = () => {
+  const { t } = useTranslation('layout')
   return (
-    <div className="bg-[#141414] hidden sm:block">
+    <div className="bg-dana-darker hidden sm:block">
       <div className="max-w-[1280px] mx-auto px-5 py-2 flex flex-row justify-between items-center">
         <div>
           <ul className="flex flex-row text-sm space-x-3">
@@ -61,14 +63,20 @@ const TopRow = () => {
           </ul>
         </div>
 
-        <div className="flex items-center space-x-6 font-medium text-sm text-gray-300">
-          <Link href="/about" className="flex flex-row items-center space-x-2 hover:text-primary transition-colors">
+        <div className="flex items-center space-x-6 font-medium text-sm text-dana-on-dark">
+          <Link
+            href="/about"
+            className="flex flex-row items-center space-x-2 hover:text-primary transition-colors"
+          >
             <FaWrench fontSize={14} />
-            <span>Guarantee</span>
+            <span>{t('header.guarantee')}</span>
           </Link>
-          <Link href="/contact" className="flex flex-row items-center space-x-2 hover:text-primary transition-colors">
+          <Link
+            href="/contact"
+            className="flex flex-row items-center space-x-2 hover:text-primary transition-colors"
+          >
             <FaFlag fontSize={14} />
-            <span>Store location</span>
+            <span>{t('header.storeLocation')}</span>
           </Link>
           <div className="flex flex-row items-center space-x-2">
             <FaMoneyBill fontSize={14} />
@@ -125,7 +133,7 @@ export const HeaderSectionDesktop = ({
         </div>
 
         {/* This is the search box of the header section */}
-        <div className="hidden md:flex flex-row flex-1 rounded-full bg-white border-gray-700 text-gray-900 max-w-[550px]">
+        <div className="hidden md:flex flex-row flex-1 rounded-full bg-background text-foreground max-w-[550px]">
           <HeaderSearchForm
             categories={categories}
             selectClassName="bg-transparent flex-shrink ml-6 focus:outline-none"
@@ -136,7 +144,7 @@ export const HeaderSectionDesktop = ({
       </div>
 
       {/* Desktop Bottom Row */}
-      <div className="hidden sm:block bg-[#141414] text-white">
+      <div className="hidden sm:block bg-dana-darker text-white">
         <div className="max-w-[1280px] uppercase mx-auto px-5 py-4 flex flex-row justify-between items-center">
           <div className="flex-1">
             <MegaMenu categoryTree={categoryTree} />

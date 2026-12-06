@@ -57,11 +57,9 @@ async function main() {
   console.log(`Fetched ${products.length} products from GraphQL API`)
 
   // Index products by slug for easy lookup
-  const bySlug = (slug: string) => {
-    const p = products.find((p) => p.slug === slug)
-    if (!p) console.warn(`  WARNING: product "${slug}" not found in GraphQL API`)
-    return p
-  }
+  const bySlug = (slug: string) => products.find((p) => p.slug === slug)
+  const byKeyword = (keyword: string, n: number) =>
+    products.filter((p) => `${p.slug} ${p.name}`.toLowerCase().includes(keyword)).slice(0, n)
 
   const uploadMedia = async (fileName: string, altSuffix: string) => {
     const alt = `${SEED_MARKER} ${altSuffix}`
@@ -182,12 +180,16 @@ async function main() {
     await payload.delete({ collection: 'pages', id: existing.docs[0].id, context: skipRevalidate })
   }
 
-  // Product categories from the real catalog
-  const laptops = ['macbook-air-m2', 'lenovo-thinkpad-x1', 'dell-xps-13', 'hp-spectre-x360', 'custom-field-test-laptop']
-  const phones = ['iphone-15', 'galaxy-s7-edge', 'pixel-8-pro', 'oneplus-12']
-  const watches = ['apple-watch-sport-green', 'sony-smartwatch-2-sw2', 'mota-smartwatch-g2-pro', 'zeaplus-watch-dm360']
-  const headphones = ['sony-wh-1000xm5', 'beats-studio-wireless', 'jbl-tune-wireless', 'skullcandy-shakedown']
-  const cameras = ['canon-eos-1200d']
+  // Product groups picked by keyword so the seed works with any catalog.
+  const laptops = byKeyword('laptop', 5)
+  const phones = byKeyword('phone', 5).filter((p) => !/headphone|earbud/i.test(p.name))
+  const watches = byKeyword('watch', 5)
+  const headphones = byKeyword('headphone', 5)
+  const consoles = [...byKeyword('console', 3), ...byKeyword('xbox', 2), ...byKeyword('ps5', 2)]
+  const cameras = byKeyword('camera', 4)
+  const pool = [...headphones, ...phones, ...laptops, ...watches, ...cameras, ...consoles, ...products]
+  const uniq = <T extends { id: string }>(xs: T[]) => xs.filter((x, i) => xs.findIndex((y) => y.id === x.id) === i)
+  const ids = (xs: Product[]) => xs.map((x) => ({ productId: x.id }))
 
   await payload.create({
     collection: 'pages',
@@ -202,10 +204,12 @@ async function main() {
           blockType: 'heroSlider',
           title: 'Hero Slider',
           slides: [
-            { product: bySlug('macbook-air-m2')?.id, badgeText: 'Best price:', overrideTitle: 'MacBook Air M2', backgroundImage: heroImages[0] },
-            { product: bySlug('iphone-15')?.id, badgeText: 'Best price:', overrideTitle: 'iPhone 15', backgroundImage: heroImages[1] },
-            { product: bySlug('sony-wh-1000xm5')?.id, badgeText: 'Best price:', overrideTitle: 'Sony WH-1000XM5', backgroundImage: heroImages[2] },
-          ].filter((s) => s.product),
+            { product: headphones[0], label: 'Headphones', img: heroImages[0] },
+            { product: watches[0], label: 'Watch', img: heroImages[1] },
+            { product: phones[0], label: 'Smartphone', img: heroImages[2] },
+          ]
+            .filter((x) => x.product)
+            .map((x) => ({ product: x.product!.id, badgeText: 'Best price:', overrideTitle: x.product!.name, backgroundImage: x.img })),
         },
 
         // 2. Promo Banners
@@ -214,7 +218,7 @@ async function main() {
           title: 'Promo Banners',
           banners: [
             { image: bannerImages[0], heading: 'Fly Camera', subheading: 'Hot Product', link: '/collections/cameras' },
-            { image: bannerImages[1], heading: 'MacBook Air M2', subheading: 'Full-HD Laptop', priceText: 'From 155 000 Ft', ctaText: 'Buy now', link: '/collections/laptops' },
+            { image: bannerImages[1], heading: laptops[0]?.name ?? 'Laptops', subheading: 'Full-HD Laptop', priceText: 'Best price', ctaText: 'Buy now', link: '/collections/laptops' },
             { image: bannerImages[2], heading: 'Big Summer Sale', subheading: 'Headphones', priceText: 'Up to 45% off', link: '/collections/headphones' },
           ].filter((b) => b.image),
         },
@@ -230,14 +234,14 @@ async function main() {
             { label: 'Top rate' },
           ],
           primary: {
-            productId: bySlug('macbook-air-m2')?.id,
-            badgeIcon: 'laptop',
+            productId: (headphones[0] ?? pool[0]).id,
+            badgeIcon: 'headphones',
             badgeColor: 'red',
           },
           secondary: [
-            { productId: bySlug('iphone-15')?.id, badgeIcon: 'smartphone', badgeColor: 'blue' },
-            { productId: bySlug('sony-wh-1000xm5')?.id, badgeIcon: 'headphones', badgeColor: 'green' },
-          ].filter((s) => s.productId),
+            { productId: (watches[0] ?? pool[1]).id, badgeIcon: 'watch', badgeColor: 'red' },
+            { productId: (phones[0] ?? pool[2]).id, badgeIcon: 'smartphone', badgeColor: 'blue' },
+          ],
         },
 
         // 4. Popular Products
@@ -245,11 +249,21 @@ async function main() {
           blockType: 'popularProduct',
           title: 'Popular Product',
           categories: [
-            { label: 'Laptops', icon: 'laptop', products: laptops.map((slug) => ({ productId: bySlug(slug)?.id })).filter((p) => p.productId) },
-            { label: 'Smartphones', icon: 'smartphone', products: phones.map((slug) => ({ productId: bySlug(slug)?.id })).filter((p) => p.productId) },
-            { label: 'Watches', icon: 'watch', products: watches.map((slug) => ({ productId: bySlug(slug)?.id })).filter((p) => p.productId) },
-            { label: 'Headphones', icon: 'headphones', products: headphones.map((slug) => ({ productId: bySlug(slug)?.id })).filter((p) => p.productId) },
-          ],
+            { label: 'Headphones', icon: 'headphones', products: ids(headphones) },
+            { label: 'Watches', icon: 'watch', products: ids(watches) },
+            { label: 'Smartphones', icon: 'smartphone', products: ids(phones) },
+            { label: 'Consoles', icon: 'gamepad', products: ids(consoles) },
+            { label: 'Laptops', icon: 'laptop', products: ids(laptops) },
+          ].filter((c) => c.products.length > 0),
+        },
+
+        // 4b. Featured product (countdown + gallery)
+        { blockType: 'featuredProduct', title: 'Featured Product', product: (headphones[0] ?? pool[0]).id },
+
+        // 4c. Hot deals
+        {
+          blockType: 'hotDealsBlock',
+          products: uniq([...consoles, ...headphones, ...pool]).slice(0, 3).map((x) => ({ product: x.id })),
         },
 
         // 5. Product Slider
@@ -259,9 +273,16 @@ async function main() {
           subtitle: 'Our most popular products',
           columns: '4',
           showPrice: true,
-          products: [...headphones, ...laptops.slice(0, 3), ...watches.slice(0, 2)]
-            .map((slug) => ({ productId: bySlug(slug)?.id }))
-            .filter((p) => p.productId),
+          products: ids(uniq([...headphones, ...laptops.slice(0, 3), ...watches.slice(0, 2), ...pool]).slice(0, 8)),
+        },
+
+        // 5b. Feature / Top review / Popular mini lists
+        {
+          blockType: 'miniProductList',
+          title: 'Mini lists',
+          newArrivals: uniq([...watches, ...pool]).slice(0, 3).map((x) => ({ product: x.id })),
+          topRated: uniq([...laptops, ...headphones, ...pool]).slice(0, 3).map((x) => ({ product: x.id })),
+          bestSellers: uniq([...cameras, ...headphones, ...pool]).slice(0, 3).map((x) => ({ product: x.id })),
         },
 
         // 6. Brand Logos

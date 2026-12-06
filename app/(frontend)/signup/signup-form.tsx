@@ -172,9 +172,9 @@ const SignupForm = () => {
                       onCheckedChange={(checked) => field.onChange(checked === true)}
                     />
                   </FormControl>
-                  <Label htmlFor="acceptedTerms" className="text-sm text-gray-600">
+                  <Label htmlFor="acceptedTerms" className="text-sm font-normal text-foreground">
                     I accept the{" "}
-                    <Link href="/terms" className="text-primary hover:underline">
+                    <Link href="/terms" className="underline underline-offset-4 hover:text-muted-foreground">
                       Terms of Service
                     </Link>
                   </Label>
@@ -185,13 +185,13 @@ const SignupForm = () => {
           />
 
           {formError && (
-            <p className="text-sm text-red-500 text-center">{formError}</p>
+            <p className="text-sm text-destructive text-center" role="alert">{formError}</p>
           )}
 
           <Button
             disabled={form.formState.isSubmitting}
             type="submit"
-            className="rounded-full bg-black text-white hover:bg-[#f5c615] hover:text-black transition-colors"
+            size="pill"
           >
             {form.formState.isSubmitting ? "Signing up..." : "Sign up"}
           </Button>

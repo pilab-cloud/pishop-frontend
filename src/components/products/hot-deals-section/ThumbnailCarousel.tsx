@@ -14,7 +14,7 @@ export const ThumbnailCarousel = ({ currentDealIndex, onSelectDeal }: ThumbnailC
           role="button"
           key={i}
           onClick={() => onSelectDeal(i)}
-          className={`bg-white w-[70px] h-[70px] cursor-pointer shadow-xl rounded-sm transition-all duration-200 ${
+          className={`bg-white w-[70px] h-[70px] cursor-pointer shadow-popover rounded-sm transition-all duration-200 ${
             i === currentDealIndex ? 'ring-2 ring-primary-600 scale-110' : 'hover:scale-105'
           }`}
         >
@@ -30,5 +30,3 @@ export const ThumbnailCarousel = ({ currentDealIndex, onSelectDeal }: ThumbnailC
     </div>
   )
 }
-
-

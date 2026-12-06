@@ -17,7 +17,16 @@ export interface ProductInventory {
   allowBackorder: boolean;
 }
 
+export interface ProductSpecification {
+  key: string;
+  label: string;
+  value: string;
+  unit?: string | null;
+  group?: string | null;
+}
+
 export interface Product {
+  specifications?: ProductSpecification[];
   id: string;
   sku: string;
   name: string;

@@ -70,6 +70,13 @@ export const GET_PRODUCT = gql`
         amount
         currencyCode
       }
+      specifications {
+        key
+        label
+        value
+        unit
+        group
+      }
       isActive
       isDigital
       weight
@@ -222,20 +229,6 @@ export const GET_CATEGORIES = gql`
         name
         slug
         isActive
-      }
-      products {
-        id
-        name
-        slug
-        basePrice {
-          amount
-          currencyCode
-        }
-        images {
-          id
-          url
-          altText
-        }
       }
       seo {
         title

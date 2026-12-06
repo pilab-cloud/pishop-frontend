@@ -10,7 +10,12 @@ function formatAddress(address: Address) {
   const line2 = [address.address2, address.city, address.province, address.zip]
     .filter(Boolean)
     .join(', ')
-  return { name: `${address.firstName} ${address.lastName}`.trim(), line1: address.address1, line2, country: address.country }
+  return {
+    name: `${address.firstName} ${address.lastName}`.trim(),
+    line1: address.address1,
+    line2,
+    country: address.country,
+  }
 }
 
 function AddressBlock({ title, address }: { title: string; address?: Address }) {
@@ -51,13 +56,14 @@ export function OrderSummaryCard({ order }: { order: Order }) {
                   alt={item.product.images[0].altText || item.product.name}
                   width={64}
                   height={64}
-                  className="w-16 h-16 object-cover rounded-md flex-shrink-0"
+                  className="w-16 h-16 object-cover rounded-none flex-shrink-0"
                 />
               )}
               <div className="flex-1 min-w-0">
                 <p className="font-medium truncate">{item.product.name}</p>
                 <p className="text-sm text-muted-foreground">
-                  Qty {item.quantity} &times; {formatCurrency(item.unitPrice.amount, item.unitPrice.currencyCode)}
+                  Qty {item.quantity} &times;{' '}
+                  {formatCurrency(item.unitPrice.amount, item.unitPrice.currencyCode)}
                 </p>
               </div>
               <p className="font-medium">
@@ -71,26 +77,35 @@ export function OrderSummaryCard({ order }: { order: Order }) {
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
               <span>Subtotal</span>
-              <span>{formatCurrency(order.totals.subtotal.amount, order.totals.subtotal.currencyCode)}</span>
+              <span>
+                {formatCurrency(order.totals.subtotal.amount, order.totals.subtotal.currencyCode)}
+              </span>
             </div>
             <div className="flex justify-between text-sm">
               <span>Shipping</span>
-              <span>{formatCurrency(order.totals.shipping.amount, order.totals.shipping.currencyCode)}</span>
+              <span>
+                {formatCurrency(order.totals.shipping.amount, order.totals.shipping.currencyCode)}
+              </span>
             </div>
             <div className="flex justify-between text-sm">
               <span>Tax</span>
               <span>{formatCurrency(order.totals.tax.amount, order.totals.tax.currencyCode)}</span>
             </div>
             {order.totals.discount.amount > 0 && (
-              <div className="flex justify-between text-sm text-green-600">
+              <div className="flex justify-between text-sm text-success">
                 <span>Discount</span>
-                <span>-{formatCurrency(order.totals.discount.amount, order.totals.discount.currencyCode)}</span>
+                <span>
+                  -
+                  {formatCurrency(order.totals.discount.amount, order.totals.discount.currencyCode)}
+                </span>
               </div>
             )}
             <Separator />
             <div className="flex justify-between text-lg font-semibold">
               <span>Total</span>
-              <span>{formatCurrency(order.totals.total.amount, order.totals.total.currencyCode)}</span>
+              <span>
+                {formatCurrency(order.totals.total.amount, order.totals.total.currencyCode)}
+              </span>
             </div>
           </div>
         </CardContent>

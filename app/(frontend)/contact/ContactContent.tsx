@@ -21,7 +21,7 @@ export function ContactContent() {
           </div>
           <div className="w-1/3 flex flex-col gap-8">
             <FancyTitle className="text-3xl font-bold" label="Get in touch" />
-            <p className="text-lg text-gray-500">
+            <p className="text-lg text-muted-foreground">
               We&apos;re here to help you with any questions or concerns you have.
             </p>
 

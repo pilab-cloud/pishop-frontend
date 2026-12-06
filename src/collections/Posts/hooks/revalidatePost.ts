@@ -16,16 +16,18 @@ export const revalidatePost: CollectionAfterChangeHook<Post> = ({
       payload.logger.info(`Revalidating post at path: ${path}`)
 
       revalidatePath(path)
+      revalidateTag('posts', 'default')
       revalidateTag('posts-sitemap', 'default')
     }
 
     // If the post was previously published, we need to revalidate the old path
-    if (previousDoc._status === 'published' && doc._status !== 'published') {
+    if (previousDoc?._status === 'published' && doc._status !== 'published') {
       const oldPath = `/blog/${previousDoc.slug}`
 
       payload.logger.info(`Revalidating old post at path: ${oldPath}`)
 
       revalidatePath(oldPath)
+      revalidateTag('posts', 'default')
       revalidateTag('posts-sitemap', 'default')
     }
   }
@@ -37,6 +39,7 @@ export const revalidateDelete: CollectionAfterDeleteHook<Post> = ({ doc, req: { 
     const path = `/blog/${doc?.slug}`
 
     revalidatePath(path)
+    revalidateTag('posts', 'default')
     revalidateTag('posts-sitemap', 'default')
   }
 

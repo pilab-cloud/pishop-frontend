@@ -8,6 +8,7 @@ const bundleAnalyzer = withBundleAnalyzer({
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
+  transpilePackages: ['@pishop/headless'],
   // Next.js 16 experimental features for better performance
   experimental: {
     // Optimize package imports

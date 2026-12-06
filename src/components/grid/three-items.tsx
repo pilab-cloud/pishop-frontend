@@ -51,8 +51,8 @@ export async function ThreeItemGrid() {
       name: 'Product 1',
       slug: 'product-1',
       basePrice: {
-          amount: 1002,
-          currencyCode: 'HUF',
+        amount: 1002,
+        currencyCode: 'HUF',
       },
       isActive: true,
       images: [{ id: '1', url: '/images/product1.jpg', altText: 'Product 1' }],
@@ -66,8 +66,8 @@ export async function ThreeItemGrid() {
       name: 'Product 2',
       slug: 'product-2',
       basePrice: {
-          amount: 1000,
-          currencyCode: 'HUF',
+        amount: 1000,
+        currencyCode: 'HUF',
       },
       isActive: true,
       images: [{ id: '2', url: '/images/product2.jpg', altText: 'Product 2' }],
@@ -81,8 +81,8 @@ export async function ThreeItemGrid() {
       name: 'Product 3',
       slug: 'product-3',
       basePrice: {
-          amount: 5000,
-          currencyCode: 'HUF',
+        amount: 5000,
+        currencyCode: 'HUF',
       },
       isActive: true,
       images: [{ id: '3', url: '/images/product3.jpg', altText: 'Product 3' }],

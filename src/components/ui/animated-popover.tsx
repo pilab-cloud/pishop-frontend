@@ -21,7 +21,7 @@ export const AnimatedPopover = ({
   align = 'end',
   side = 'bottom',
   sideOffset = 10,
-  className = 'w-80 p-0 rounded-none border border-gray-200 shadow-none',
+  className = 'w-80 p-0 rounded-none border border-border shadow-none',
   open: controlledOpen,
   onOpenChange,
 }: AnimatedPopoverProps) => {

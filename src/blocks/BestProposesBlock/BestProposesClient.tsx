@@ -16,9 +16,9 @@ const BADGE_ICONS: Record<string, LucideIcon> = {
 }
 
 const BADGE_COLORS: Record<string, string> = {
-  red: 'bg-red-600',
-  blue: 'bg-blue-600',
-  green: 'bg-green-600',
+  red: 'bg-destructive',
+  blue: 'bg-cta',
+  green: 'bg-success',
 }
 
 export interface BestProposesTile {
@@ -52,7 +52,7 @@ function ProductSpecs({ product }: { product: Product }) {
   const specs = product.tags.slice(0, 3)
   if (specs.length === 0) return null
   return (
-    <ul className="mt-2 space-y-1 text-xs text-gray-500">
+    <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
       {specs.map((spec) => (
         <li key={spec}>{spec}</li>
       ))}
@@ -72,7 +72,7 @@ function LargeTile({ product, icon, color }: BestProposesTile) {
     >
       <Link
         href={`/product/${product.slug}`}
-        className="relative flex h-full flex-col justify-center bg-white p-6 shadow-md transition-shadow hover:shadow-xl"
+        className="relative flex h-full flex-col justify-center bg-white p-6 shadow-popover transition-shadow hover:shadow-popover"
       >
         <CategoryBadge icon={icon} color={color} />
         <div className="relative mx-auto mb-4 h-56 w-56">
@@ -85,7 +85,7 @@ function LargeTile({ product, icon, color }: BestProposesTile) {
             />
           )}
         </div>
-        <h3 className="font-heading font-semibold text-gray-900">{product.name}</h3>
+        <h3 className="font-heading font-semibold text-foreground">{product.name}</h3>
         <p className="mt-1 font-bold text-primary">
           {formatCurrency(product.basePrice.amount, product.basePrice.currencyCode)}
         </p>
@@ -106,7 +106,7 @@ function SmallTile({ product, icon, color, index = 0 }: BestProposesTile & { ind
     >
       <Link
         href={`/product/${product.slug}`}
-        className="relative flex items-center gap-4 bg-white p-4 shadow-md transition-shadow hover:shadow-xl"
+        className="relative flex items-center gap-4 bg-white p-4 shadow-popover transition-shadow hover:shadow-popover"
       >
         <CategoryBadge icon={icon} color={color} />
         <div className="relative h-20 w-20 flex-shrink-0">
@@ -120,7 +120,7 @@ function SmallTile({ product, icon, color, index = 0 }: BestProposesTile & { ind
           )}
         </div>
         <div className="min-w-0">
-          <h3 className="truncate font-heading font-semibold text-gray-900">{product.name}</h3>
+          <h3 className="truncate font-heading font-semibold text-foreground">{product.name}</h3>
           <p className="mt-1 font-bold text-primary">
             {formatCurrency(product.basePrice.amount, product.basePrice.currencyCode)}
           </p>
@@ -142,7 +142,7 @@ function CarouselTile({ product, icon, color, index = 0 }: BestProposesTile & { 
     >
       <Link
         href={`/product/${product.slug}`}
-        className="group relative flex h-full flex-col bg-white p-4 shadow-md transition-shadow hover:shadow-xl"
+        className="group relative flex h-full flex-col bg-white p-4 shadow-popover transition-shadow hover:shadow-popover"
       >
         <CategoryBadge icon={icon} color={color} />
         <div className="relative mx-auto mb-3 h-40 w-40">
@@ -155,7 +155,7 @@ function CarouselTile({ product, icon, color, index = 0 }: BestProposesTile & { 
             />
           )}
         </div>
-        <h3 className="line-clamp-2 font-heading text-sm font-semibold text-gray-900">{product.name}</h3>
+        <h3 className="line-clamp-2 font-heading text-sm font-semibold text-foreground">{product.name}</h3>
         <p className="mt-1 text-sm font-bold text-primary">
           {formatCurrency(product.basePrice.amount, product.basePrice.currencyCode)}
         </p>
@@ -181,9 +181,9 @@ export function BestProposesClient({
     return (
       <div>
         {tabs && tabs.length > 0 && (
-          <div className="mb-6 flex gap-6 text-sm font-semibold uppercase text-gray-500">
+          <div className="mb-6 flex gap-6 text-sm font-semibold uppercase text-muted-foreground">
             {tabs.map((label, i) => (
-              <span key={label} className={i === 0 ? 'border-b-2 border-primary pb-1 text-gray-900' : ''}>
+              <span key={label} className={i === 0 ? 'border-b-2 border-primary pb-1 text-foreground' : ''}>
                 {label}
               </span>
             ))}
@@ -212,16 +212,16 @@ export function BestProposesClient({
         aria-hidden
         animate={{ opacity: [0.4, 0.8, 0.4] }}
         transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-        className="pointer-events-none absolute -left-10 top-1/2 hidden h-[420px] w-[420px] -translate-y-1/2 rounded-full border border-gray-100 md:block"
+        className="pointer-events-none absolute -left-10 top-1/2 hidden h-[420px] w-[420px] -translate-y-1/2 rounded-full border border-border md:block"
       >
-        <div className="absolute inset-8 rounded-full border border-gray-100" />
-        <div className="absolute inset-16 rounded-full border border-gray-100" />
+        <div className="absolute inset-8 rounded-full border border-border" />
+        <div className="absolute inset-16 rounded-full border border-border" />
       </motion.div>
 
       {tabs && tabs.length > 0 && (
-        <div className="absolute -top-14 right-0 flex gap-6 text-sm font-semibold uppercase text-gray-500">
+        <div className="absolute -top-14 right-0 flex gap-6 text-sm font-semibold uppercase text-muted-foreground">
           {tabs.map((label, i) => (
-            <span key={label} className={i === 0 ? 'border-b-2 border-primary pb-1 text-gray-900' : ''}>
+            <span key={label} className={i === 0 ? 'border-b-2 border-primary pb-1 text-foreground' : ''}>
               {label}
             </span>
           ))}

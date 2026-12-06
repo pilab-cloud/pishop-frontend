@@ -22,7 +22,7 @@ export const HeroButton: FC<HeroButtonProps> = ({
   onClick,
   href,
 }) => {
-  const resolvedKnobClasses = knobClasses || buttonClasses || 'bg-primary text-[#212121]'
+  const resolvedKnobClasses = knobClasses || buttonClasses || 'bg-primary text-foreground'
 
   return (
     <Link
@@ -36,7 +36,7 @@ export const HeroButton: FC<HeroButtonProps> = ({
     >
       <div className="absolute top-1/2 right-0 transform -translate-y-1/2">
         <div
-          className={`relative p-4 ${noshadow ? '' : 'shadow-black shadow-xl'} rounded-full ${resolvedKnobClasses}`}
+          className={`relative p-4 ${noshadow ? '' : 'shadow-black shadow-popover'} rounded-full ${resolvedKnobClasses}`}
         >
           {ping && (
             <div
@@ -57,7 +57,7 @@ export const HeroButton: FC<HeroButtonProps> = ({
         className={`text-sm font-semibold
         md:text-base md:font-bold
         transition border-2 rounded-full
-       py-2.5 pl-4 pr-8 whitespace-nowrap ${buttonClasses || 'bg-primary border-primary text-[#212121]'}`}
+       py-2.5 pl-4 pr-8 whitespace-nowrap ${buttonClasses || 'bg-primary border-primary text-foreground'}`}
       >
         {text}
       </div>

@@ -3,12 +3,13 @@
 import { Button } from '@/components/ui/button'
 import { ArrowRight } from 'lucide-react'
 import dynamic from 'next/dynamic'
+import { useTranslation } from 'react-i18next'
 
 // Dynamically import heavy components to reduce initial bundle size
 const FloatingLabelInput = dynamic(
   () => import('@/components/ui/floating-label-input').then((mod) => mod.FloatingLabelInput),
   {
-    loading: () => <div className="h-12 bg-gray-200 animate-pulse" />,
+    loading: () => <div className="h-12 bg-muted animate-pulse" />,
   },
 )
 
@@ -32,13 +33,14 @@ export const CheckoutInformationForm = ({
   onInputChange,
   onNext,
 }: CheckoutInformationFormProps) => {
+  const { t } = useTranslation('checkout')
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <FloatingLabelInput
             id="firstName"
-            label="First Name"
+            label={t('info.firstName')}
             type="text"
             value={formData.firstName}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
@@ -55,7 +57,7 @@ export const CheckoutInformationForm = ({
         <div>
           <FloatingLabelInput
             id="lastName"
-            label="Last Name"
+            label={t('info.lastName')}
             type="text"
             value={formData.lastName}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
@@ -73,7 +75,7 @@ export const CheckoutInformationForm = ({
       <div>
         <FloatingLabelInput
           id="email"
-          label="Email Address"
+          label={t('info.email')}
           type="email"
           value={formData.email}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
@@ -83,13 +85,11 @@ export const CheckoutInformationForm = ({
           required
           className={formErrors.email ? 'border-destructive' : ''}
         />
-        {formErrors.email && (
-          <p className="text-sm text-destructive mt-1">{formErrors.email}</p>
-        )}
+        {formErrors.email && <p className="text-sm text-destructive mt-1">{formErrors.email}</p>}
       </div>
       <FloatingLabelInput
         id="phone"
-        label="Phone Number"
+        label={t('info.phone')}
         type="tel"
         value={formData.phone}
         onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
@@ -100,14 +100,10 @@ export const CheckoutInformationForm = ({
 
       <div className="flex justify-end pt-4">
         <Button onClick={onNext} size="lg" className="min-w-[140px]">
-          Continue to Shipping
+          {t('info.continue')}
           <ArrowRight className="w-4 h-4 ml-2" />
         </Button>
       </div>
     </div>
   )
 }
-
-
-
-

@@ -7,6 +7,7 @@ import { ProductFilters } from '@/components/products/product-filters'
 import { BreadcrumbBar } from '@/components/products/breadcrumb-bar'
 import { getFilterCategories } from '@/lib/catalog-filters'
 import { SearchSortSelect } from './SearchSortSelect'
+import { getT } from '@/i18n/server'
 
 export const dynamic = 'force-dynamic'
 
@@ -72,17 +73,22 @@ async function getSearchResults(
 export async function generateMetadata(props: SearchPageProps): Promise<Metadata> {
   const searchParams = await props.searchParams
   const query = searchParams.q || ''
+  const { t } = await getT('catalog')
 
   return {
-    title: query ? `Search: ${query}` : 'Search Products',
-    description: `Search products${query ? ` for "${query}"` : ''}. Find the best deals on laptops, smartphones, headphones and more.`,
+    title: query ? t('search.headingFor', { query }) : t('search.heading'),
+    description: t('search.description'),
   }
 }
 
-const SearchFilters: React.FC<{
+const SearchFilters = async ({
+  searchParams,
+  total,
+}: {
   searchParams: SearchParams
   total: number
-}> = ({ searchParams, total }) => {
+}) => {
+  const { t } = await getT('catalog')
   const currentParams = new URLSearchParams()
 
   if (searchParams.q) currentParams.set('q', searchParams.q)
@@ -94,10 +100,11 @@ const SearchFilters: React.FC<{
   const sort = searchParams.sort || 'RELEVANCE'
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 py-4">
-      <div className="text-sm text-gray-600">
-        {total} product{total !== 1 ? 's' : ''} found
-        {searchParams.q && <span> for &quot;{searchParams.q}&quot;</span>}
+    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border py-4">
+      <div className="text-sm text-muted-foreground">
+        {searchParams.q
+          ? t('search.foundFor', { count: total, query: searchParams.q })
+          : t('search.found', { count: total })}
       </div>
 
       <div className="flex items-center gap-4">
@@ -107,10 +114,14 @@ const SearchFilters: React.FC<{
   )
 }
 
-const PaginationControls: React.FC<{
+const PaginationControls = async ({
+  searchParams,
+  totalPages,
+}: {
   searchParams: SearchParams
   totalPages: number
-}> = ({ searchParams, totalPages }) => {
+}) => {
+  const { t } = await getT('catalog')
   const page = parseInt(searchParams.page || '1', 10)
 
   if (totalPages <= 1) return null
@@ -133,22 +144,20 @@ const PaginationControls: React.FC<{
       {page > 1 && (
         <a
           href={buildUrl(page - 1)}
-          className="rounded border border-gray-300 px-4 py-2 text-sm hover:bg-gray-100"
+          className="rounded-sm border border-border px-4 py-2 text-sm hover:bg-muted"
         >
-          Previous
+          {t('search.previous')}
         </a>
       )}
 
-      <span className="px-4 text-sm">
-        Page {page} of {totalPages}
-      </span>
+      <span className="px-4 text-sm">{t('search.page', { page, total: totalPages })}</span>
 
       {page < totalPages && (
         <a
           href={buildUrl(page + 1)}
-          className="rounded border border-gray-300 px-4 py-2 text-sm hover:bg-gray-100"
+          className="rounded-sm border border-border px-4 py-2 text-sm hover:bg-muted"
         >
-          Next
+          {t('search.next')}
         </a>
       )}
     </div>
@@ -157,6 +166,7 @@ const PaginationControls: React.FC<{
 
 const SearchPageContent: React.FC<SearchPageProps> = async ({ searchParams }) => {
   const params = await searchParams
+  const { t } = await getT('catalog')
 
   const [{ products, total, page, totalPages }, categories] = await Promise.all([
     getSearchResults(params),
@@ -167,7 +177,7 @@ const SearchPageContent: React.FC<SearchPageProps> = async ({ searchParams }) =>
     <>
       <BreadcrumbBar
         segments={[
-          { name: 'Search', href: '/search' },
+          { name: t('search.title'), href: '/search' },
           ...(params.q ? [{ name: params.q, href: `/search?q=${params.q}` }] : []),
         ]}
       />
@@ -175,7 +185,7 @@ const SearchPageContent: React.FC<SearchPageProps> = async ({ searchParams }) =>
       <div className="mx-auto max-w-[1280px] px-5 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold">
-            {params.q ? `Search: "${params.q}"` : 'Search Products'}
+            {params.q ? t('search.headingFor', { query: params.q }) : t('search.heading')}
           </h1>
         </div>
 
@@ -194,12 +204,12 @@ const SearchPageContent: React.FC<SearchPageProps> = async ({ searchParams }) =>
               </>
             ) : (
               <div className="py-16 text-center">
-                <p className="text-lg text-gray-600">
-                  No products found.
-                  {params.q && <span> Try a different search term.</span>}
+                <p className="text-lg text-muted-foreground">
+                  {t('search.empty')}
+                  {params.q && <span> {t('search.tryDifferent')}</span>}
                 </p>
                 <Link href="/search" className="mt-4 inline-block text-primary hover:underline">
-                  Clear filters
+                  {t('filters.clear')}
                 </Link>
               </div>
             )}

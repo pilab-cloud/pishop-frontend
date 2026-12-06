@@ -1,82 +1,65 @@
 'use client'
 
+import { AddToCart as HeadlessAddToCart, useAddToCart } from '@pishop/headless/add-to-cart'
+import { productItem, track } from '@/lib/analytics'
 import { Product } from '@/lib/client'
 import { useCartStore } from '@/store/cart-store'
 import clsx from 'clsx'
 import { PlusIcon } from 'lucide-react'
-import { useState, useTransition } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-function SubmitButton({
-  availableForSale,
-  isPending,
-}: {
-  availableForSale: boolean
-  isPending: boolean
-}) {
-  const buttonClasses =
-    'relative flex w-full items-center justify-center rounded-full bg-blue-600 p-4 tracking-wide text-white transition-opacity duration-200'
-  const disabledClasses = 'cursor-not-allowed opacity-60 hover:opacity-60'
-
-  if (!availableForSale) {
-    return (
-      <button disabled className={clsx(buttonClasses, disabledClasses)}>
-        Out Of Stock
-      </button>
-    )
-  }
-
+/** Default-theme skin over the headless AddToCart primitive. */
+export function AddToCart({ product }: { product: Product }) {
+  const { t } = useTranslation('cart')
+  const addToCart = useCartStore((s) => s.addToCart)
+  const isLoading = useCartStore((s) => s.isLoading)
+  const error = useCartStore((s) => s.error)
   return (
-    <button
-      type="submit"
-      aria-label="Add to cart"
-      disabled={isPending}
-      className={clsx(buttonClasses, {
-        'hover:opacity-90': !isPending,
-        'opacity-70 cursor-wait': isPending,
-      })}
+    <HeadlessAddToCart.Root
+      product={product}
+      addToCart={addToCart}
+      isLoading={isLoading}
+      error={error}
+      onSuccess={(p) => {
+        track({
+          name: 'add_to_cart',
+          params: {
+            currency: p.basePrice?.currencyCode ?? 'HUF',
+            value: p.basePrice?.amount ?? 0,
+            items: [productItem(p)],
+          },
+        })
+        toast.success(t('toast.added', { name: p.name }), { duration: 3000 })
+      }}
+      onError={() => toast.error(t('toast.addFailed'), { duration: 4000 })}
     >
-      <div className="absolute left-0 ml-4">
-        <PlusIcon className="h-5" />
-      </div>
-      {isPending ? 'Adding...' : 'Add To Cart'}
-    </button>
+      <HeadlessAddToCart.Trigger
+        aria-label={t('add')}
+        className={clsx(
+          'relative flex w-full items-center justify-center rounded-full bg-cta p-4 tracking-wide text-white transition-opacity duration-200',
+          'data-[state=idle]:hover:opacity-90',
+          'data-[state=pending]:cursor-wait data-[state=pending]:opacity-70',
+          'data-[state=unavailable]:cursor-not-allowed data-[state=unavailable]:opacity-60',
+        )}
+      >
+        <AddToCartLabel />
+      </HeadlessAddToCart.Trigger>
+      <HeadlessAddToCart.Status className="sr-only" />
+    </HeadlessAddToCart.Root>
   )
 }
 
-export function AddToCart({ product }: { product: Product }) {
-  const { addToCart, isLoading, error } = useCartStore()
-  const [isPending, startTransition] = useTransition()
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-
-    if (!product.isActive) {
-      return
-    }
-
-    startTransition(async () => {
-      try {
-        await addToCart(product, 1)
-        toast.success(`${product.name} has been added to your cart`, {
-          duration: 3000,
-        })
-      } catch (err) {
-        toast.error('Failed to add to cart. Please try again.', {
-          duration: 4000,
-        })
-      }
-    })
-  }
-
+function AddToCartLabel() {
+  const { t } = useTranslation('cart')
+  const { status } = useAddToCart()
+  if (status === 'unavailable') return <>{t('outOfStock')}</>
   return (
-    <form onSubmit={handleSubmit}>
-      <SubmitButton availableForSale={product.isActive} isPending={isPending || isLoading} />
-      {error && (
-        <p aria-live="polite" className="sr-only" role="status">
-          {error}
-        </p>
-      )}
-    </form>
+    <>
+      <span className="absolute left-0 ml-4">
+        <PlusIcon className="h-5" />
+      </span>
+      {status === 'pending' ? t('adding') : t('add')}
+    </>
   )
 }

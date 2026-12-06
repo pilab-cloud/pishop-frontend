@@ -71,14 +71,14 @@ export function BlogContent() {
 
         {posts.length === 0 ? (
           <div className="text-center py-12">
-            <p className="text-gray-600">No blog posts available yet. Check back soon!</p>
+            <p className="text-muted-foreground">No blog posts available yet. Check back soon!</p>
           </div>
         ) : (
           <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
             {posts.map((post) => (
               <article
                 key={post.id}
-                className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow"
+                className="bg-white rounded-none shadow-popover overflow-hidden hover:shadow-popover transition-shadow"
               >
                 {post.heroImage && typeof post.heroImage === 'object' && (
                   <div className="aspect-video overflow-hidden">
@@ -92,14 +92,14 @@ export function BlogContent() {
                   </div>
                 )}
                 <div className="p-6">
-                  <h2 className="text-xl font-bold mb-2 hover:text-blue-600">
+                  <h2 className="text-xl font-bold mb-2 hover:text-foreground">
                     <Link href={`/blog/${post.slug}`}>{post.title}</Link>
                   </h2>
                   {post.meta?.description && (
-                    <p className="text-gray-600 mb-4 line-clamp-3">{post.meta.description}</p>
+                    <p className="text-muted-foreground mb-4 line-clamp-3">{post.meta.description}</p>
                   )}
                   {post.publishedAt && (
-                    <time className="text-sm text-gray-500">
+                    <time className="text-sm text-muted-foreground">
                       {new Date(post.publishedAt).toLocaleDateString('en-US', {
                         year: 'numeric',
                         month: 'long',

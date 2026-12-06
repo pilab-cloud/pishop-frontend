@@ -14,7 +14,7 @@ export const HotDealsSection = ({ products = [], productSlug }: HotDealsSectionP
     useHotDeals()
 
   return (
-    <div className="page-gray-800 relative">
+    <div className="bg-dana-dark text-dana-on-dark relative">
       <section className="max-w-[1280px] relative mx-auto">
         <div className="absolute top-0 left-40 h-full mx-auto px-5 py-5">
           <NavigationButtons onPrev={prevDeal} onNext={nextDeal} />

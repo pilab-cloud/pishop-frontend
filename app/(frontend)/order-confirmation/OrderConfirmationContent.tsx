@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { OrderSummaryCard } from '@/components/order/OrderSummaryCard'
 import { OrderStatusTimeline } from '@/components/order/OrderStatusTimeline'
+import { productItem, track } from '@/lib/analytics'
 import { client } from '@/lib/client'
 import type { Order } from '@/lib/client/types'
 import { CheckCircle2 } from 'lucide-react'
@@ -47,6 +48,24 @@ export function OrderConfirmationContent() {
       cancelled = true
     }
   }, [orderId])
+
+  useEffect(() => {
+    if (!order) return
+    const key = `pishop-purchase-tracked-${order.id}`
+    if (window.sessionStorage.getItem(key)) return
+    window.sessionStorage.setItem(key, '1')
+    track({
+      name: 'purchase',
+      params: {
+        transaction_id: order.orderNumber,
+        currency: order.totals.currency,
+        value: order.totals.total.amount,
+        tax: order.totals.tax.amount,
+        shipping: order.totals.shipping.amount,
+        items: order.items.map((i) => productItem(i.product, i.quantity, i.variant?.name)),
+      },
+    })
+  }, [order])
 
   const breadcrumb = (
     <BreadcrumbBar
@@ -93,7 +112,7 @@ export function OrderConfirmationContent() {
       {breadcrumb}
       <div className="max-w-3xl mx-auto p-4 py-8">
         <div className="text-center mb-8">
-          <CheckCircle2 className="w-14 h-14 text-green-600 mx-auto mb-4" />
+          <CheckCircle2 className="w-14 h-14 text-success mx-auto mb-4" />
           <h1 className="text-3xl font-bold mb-2">Order Confirmed!</h1>
           <p className="text-muted-foreground">
             Thank you for your purchase. A confirmation has been sent to {order.customerEmail}.

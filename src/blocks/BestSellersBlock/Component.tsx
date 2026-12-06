@@ -1,7 +1,7 @@
 import React from 'react'
 
 import type { BestSellersProps } from '@/payload-types'
-import { client } from '@/lib/client'
+import { getCachedProductsByIds } from '@/lib/server-catalog'
 import { BestSellersSection } from '@/components/products/best-sellers-section'
 
 export const BestSellersBlock: React.FC<BestSellersProps> = async (props) => {
@@ -17,9 +17,9 @@ export const BestSellersBlock: React.FC<BestSellersProps> = async (props) => {
   const sorted = [...manualProducts].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
   const ids = sorted.map((p) => p.productId)
 
-  let products: Awaited<ReturnType<typeof client.getProductsByIds>> = []
+  let products: Awaited<ReturnType<typeof getCachedProductsByIds>> = []
   try {
-    products = await client.getProductsByIds(ids)
+    products = await getCachedProductsByIds(ids)
   } catch (error) {
     console.error('Failed to fetch products for BestSellersBlock:', error)
     return null

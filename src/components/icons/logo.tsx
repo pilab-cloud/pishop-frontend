@@ -27,5 +27,5 @@ export default function LogoIcon(props: React.ComponentProps<'svg'>) {
         fill="#D0021B"
       />
     </svg>
-  );
+  )
 }

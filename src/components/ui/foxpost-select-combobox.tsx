@@ -140,7 +140,9 @@ export function FoxPostSelectCombobox({
             <SelectItem key={point.place_id} value={point.place_id.toString()}>
               <div className="flex flex-col py-1">
                 <span className="font-medium text-sm leading-tight">{point.name}</span>
-                <span className="text-xs text-muted-foreground leading-tight">{point.city}, {point.address}</span>
+                <span className="text-xs text-muted-foreground leading-tight">
+                  {point.city}, {point.address}
+                </span>
                 <span className="text-xs text-muted-foreground leading-tight">
                   {point.operator_id} • {point.variant}
                 </span>

@@ -1,27 +1,42 @@
 import React from 'react'
-import { HeroSliderProps } from '@/payload-types'
-import { HeroSection } from '@/components/hero-section'
+import type { HeroSliderProps } from '@/payload-types'
+import { getCachedProductBySlug } from '@/lib/server-catalog'
+import { getHeroCategoryMenuItems } from '@/components/hero-section'
+import { HeroCarousel, type HeroCarouselSlide } from '@/components/hero-carousel'
 
-export const HeroSliderBlock: React.FC<HeroSliderProps> = (props) => {
-  const { slides } = props
+const FALLBACK_PRODUCT_SLUG = 'akkumulatorcsipesz-200a-150-mm-piros'
 
-  if (!slides || slides.length === 0) {
+export const HeroSliderBlock: React.FC<HeroSliderProps> = async (props) => {
+  const slides = props.slides ?? []
+  if (slides.length === 0) {
     return null
   }
 
-  // Currently our HeroSection only supports 1 slide visually, so we pass the first one.
-  const firstSlide = slides[0]
-  // `product` is a text field holding the storefront product ID (see
-  // src/fields/product-select/index.ts), so it is always a plain string here.
-  const productId = firstSlide.product || undefined
-
-  return (
-    <HeroSection 
-      productId={productId}
-      badgeText={firstSlide.badgeText || undefined}
-      overrideTitle={firstSlide.overrideTitle || undefined}
-      overrideDescription={firstSlide.overrideDescription || undefined}
-      backgroundImageUrl={typeof firstSlide.backgroundImage === 'object' && firstSlide.backgroundImage !== null ? firstSlide.backgroundImage.url ?? undefined : undefined}
-    />
+  const menuItems = await getHeroCategoryMenuItems()
+  const resolved = await Promise.all(
+    slides.map(async (slide) => {
+      const product = await getCachedProductBySlug(slide.product || FALLBACK_PRODUCT_SLUG)
+      if (!product) return null
+      return {
+        product,
+        badgeText: slide.badgeText || undefined,
+        overrideTitle: slide.overrideTitle || undefined,
+        overrideDescription: slide.overrideDescription || undefined,
+        backgroundImageUrl:
+          typeof slide.backgroundImage === 'object' && slide.backgroundImage !== null
+            ? slide.backgroundImage.url ?? undefined
+            : undefined,
+      } satisfies HeroCarouselSlide
+    }),
   )
+
+  const carouselSlides: HeroCarouselSlide[] = []
+  for (const slide of resolved) {
+    if (slide) carouselSlides.push(slide)
+  }
+  if (carouselSlides.length === 0) {
+    return null
+  }
+
+  return <HeroCarousel slides={carouselSlides} menuItems={menuItems} />
 }

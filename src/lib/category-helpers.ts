@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { client } from "@/lib/client";
 import type { Category, CategoryTreeNode } from "@/lib/client/types";
 
@@ -41,7 +42,7 @@ export const getCategoryAncestors = async (
   return ancestors;
 };
 
-export const getCategoryTree = async (): Promise<(Category & { children: Category[] })[]> => {
+const fetchCategoryTree = async (): Promise<(Category & { children: Category[] })[]> => {
   const categoryTreeNodes = await client.getCategoryTree({
     includeInactive: false,
     maxDepth: 2, // Only get top level and immediate children for mega menu
@@ -63,6 +64,16 @@ export const getCategoryTree = async (): Promise<(Category & { children: Categor
 
   return categoryTreeNodes.map(convertToCategoryWithChildren);
 };
+
+/**
+ * The mega-menu renders on every page, so the tree must not be fetched from
+ * the GraphQL gateway for every request. Five minutes keeps navigation fresh
+ * without adding a network round-trip to each page render.
+ */
+export const getCategoryTree = unstable_cache(fetchCategoryTree, ["category-tree"], {
+  revalidate: 300,
+  tags: ["categories"],
+});
 
 const findCategoryById = (tree: CategoryTreeNode[], id: string): CategoryTreeNode | null => {
   for (const node of tree) {

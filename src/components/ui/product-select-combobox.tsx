@@ -13,11 +13,7 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command'
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { client } from '@/lib/client'
 import type { Product } from '@/lib/client/types'
 
@@ -31,7 +27,7 @@ interface ProductSelectComboboxProps {
 export function ProductSelectCombobox({
   value,
   onChange,
-  placeholder = "Search products...",
+  placeholder = 'Search products...',
   className,
 }: ProductSelectComboboxProps) {
   const [open, setOpen] = React.useState(false)
@@ -66,9 +62,10 @@ export function ProductSelectCombobox({
   // Filter products based on search term
   const filteredProducts = React.useMemo(() => {
     if (!searchTerm) return products
-    return products.filter(product =>
-      product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (product.sku && product.sku.toLowerCase().includes(searchTerm.toLowerCase()))
+    return products.filter(
+      (product) =>
+        product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (product.sku && product.sku.toLowerCase().includes(searchTerm.toLowerCase())),
     )
   }, [products, searchTerm])
 
@@ -79,11 +76,9 @@ export function ProductSelectCombobox({
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className={cn("w-full justify-between", className)}
+          className={cn('w-full justify-between', className)}
         >
-          {selectedProduct
-            ? selectedProduct.name
-            : placeholder}
+          {selectedProduct ? selectedProduct.name : placeholder}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
@@ -95,23 +90,21 @@ export function ProductSelectCombobox({
             onValueChange={setSearchTerm}
           />
           <CommandList>
-            <CommandEmpty>
-              {loading ? "Loading..." : "No products found."}
-            </CommandEmpty>
+            <CommandEmpty>{loading ? 'Loading...' : 'No products found.'}</CommandEmpty>
             <CommandGroup>
               {filteredProducts.map((product) => (
                 <CommandItem
                   key={product.id}
                   value={product.id}
                   onSelect={(currentValue) => {
-                    onChange?.(currentValue === value ? "" : currentValue)
+                    onChange?.(currentValue === value ? '' : currentValue)
                     setOpen(false)
                   }}
                 >
                   <Check
                     className={cn(
-                      "mr-2 h-4 w-4",
-                      value === product.id ? "opacity-100" : "opacity-0"
+                      'mr-2 h-4 w-4',
+                      value === product.id ? 'opacity-100' : 'opacity-0',
                     )}
                   />
                   <div className="flex flex-col">
@@ -129,5 +122,3 @@ export function ProductSelectCombobox({
     </Popover>
   )
 }
-
-

@@ -67,7 +67,7 @@ export const PromotionalBannerBlock: React.FC<PromotionalBannerProps> = (props) 
             <div className={`mt-6 ${callToAction.position === 'below' ? 'text-center' : 'inline-block ml-4'}`}>
               <CMSLink
                 url={callToAction.link}
-                className={`inline-flex items-center px-6 py-3 rounded-md font-medium transition-colors ${buttonStyleClasses[callToAction.style || 'primary']}`}
+                className={`inline-flex items-center px-6 py-3 rounded-none font-medium transition-colors ${buttonStyleClasses[callToAction.style || 'primary']}`}
               >
                 {callToAction.text}
               </CMSLink>

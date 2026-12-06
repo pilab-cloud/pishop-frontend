@@ -7,26 +7,24 @@ import { FallbackProps, ErrorBoundary as ReactErrorBoundary } from 'react-error-
 
 function ErrorFallback({ error, resetErrorBoundary }: FallbackProps) {
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white rounded-lg shadow-lg p-6 text-center">
+    <div className="min-h-screen bg-muted flex items-center justify-center p-4">
+      <div className="max-w-md w-full bg-white rounded-none shadow-popover p-6 text-center">
         <div className="flex justify-center mb-4">
-          <AlertTriangle className="h-16 w-16 text-red-500" />
+          <AlertTriangle className="h-16 w-16 text-destructive" />
         </div>
 
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">
-          Something went wrong
-        </h1>
+        <h1 className="text-2xl font-bold text-foreground mb-2">Something went wrong</h1>
 
-        <p className="text-gray-600 mb-6">
+        <p className="text-muted-foreground mb-6">
           We apologize for the inconvenience. An unexpected error occurred.
         </p>
 
         {process.env.NODE_ENV === 'development' && (
           <details className="mb-6 text-left">
-            <summary className="cursor-pointer text-sm font-medium text-gray-700 mb-2">
+            <summary className="cursor-pointer text-sm font-medium text-foreground mb-2">
               Error Details (Development Only)
             </summary>
-            <pre className="text-xs bg-gray-100 p-3 rounded border overflow-auto max-h-32">
+            <pre className="text-xs bg-muted p-3 rounded-sm border overflow-auto max-h-32">
               {(error as Error).message}
               {(error as Error).stack && (
                 <>
@@ -49,7 +47,7 @@ function ErrorFallback({ error, resetErrorBoundary }: FallbackProps) {
 
           <Button
             variant="outline"
-            onClick={() => window.location.href = '/'}
+            onClick={() => (window.location.href = '/')}
             className="flex-1 flex items-center justify-center gap-2"
           >
             <Home className="h-4 w-4" />
@@ -96,20 +94,18 @@ export function AppErrorBoundary({ children }: AppErrorBoundaryProps) {
 // Also export a simpler component for specific sections
 export function SectionErrorBoundary({
   children,
-  fallback
+  fallback,
 }: {
   children: React.ReactNode
   fallback?: React.ComponentType<FallbackProps>
 }) {
   const SimpleFallback = () => (
-    <div className="p-4 bg-red-50 border border-red-200 rounded-md">
-      <div className="flex items-center gap-2 text-red-700">
+    <div className="p-4 bg-destructive/10 border border-destructive/10 rounded-none">
+      <div className="flex items-center gap-2 text-destructive">
         <AlertTriangle className="h-5 w-5" />
         <span className="font-medium">Something went wrong in this section</span>
       </div>
-      <p className="text-red-600 text-sm mt-1">
-        Please refresh the page or try again later.
-      </p>
+      <p className="text-destructive text-sm mt-1">Please refresh the page or try again later.</p>
     </div>
   )
 

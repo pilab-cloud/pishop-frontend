@@ -8,6 +8,7 @@ import { useCartStore } from '@/store/cart-store'
 import { CreditCard, MapPin, Truck } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { CheckoutEmptyCart } from './CheckoutEmptyCart'
 import { CheckoutInformationForm } from './CheckoutInformationForm'
 import { CheckoutShippingForm } from './CheckoutShippingForm'
@@ -46,6 +47,7 @@ interface CheckoutFormData {
 }
 
 export function CheckoutContent() {
+  const { t } = useTranslation('checkout')
   const { cart, isLoading, error, init, refresh, setShippingMethod } = useCartStore()
   const router = useRouter()
 
@@ -139,10 +141,10 @@ export function CheckoutContent() {
   const validateAllInfo = () => {
     const errors: Record<string, string> = {}
 
-    if (!formData.firstName.trim()) errors.firstName = 'First name is required'
-    if (!formData.lastName.trim()) errors.lastName = 'Last name is required'
-    if (!formData.email.trim()) errors.email = 'Email is required'
-    else if (!/\S+@\S+\.\S+/.test(formData.email)) errors.email = 'Please enter a valid email'
+    if (!formData.firstName.trim()) errors.firstName = t('errors.firstName')
+    if (!formData.lastName.trim()) errors.lastName = t('errors.lastName')
+    if (!formData.email.trim()) errors.email = t('errors.emailRequired')
+    else if (!/\S+@\S+\.\S+/.test(formData.email)) errors.email = t('errors.emailInvalid')
 
     setFormErrors(errors)
     return Object.keys(errors).length === 0
@@ -155,15 +157,14 @@ export function CheckoutContent() {
       (formData.shippingMethod === 'foxpost' || formData.shippingMethod === 'gls') &&
       !formData.shippingDestination?.trim()
     ) {
-      errors.shippingDestination = 'Pickup location is required for parcel box services'
+      errors.shippingDestination = t('errors.pickup')
     }
 
     if (formData.shippingMethod === 'mpl' || formData.shippingMethod === 'sameday') {
-      if (!formData.shippingAddress.address1.trim()) errors.shippingAddress1 = 'Address is required'
-      if (!formData.shippingAddress.city.trim()) errors.shippingCity = 'City is required'
-      if (!formData.shippingAddress.province.trim())
-        errors.shippingProvince = 'State/Province is required'
-      if (!formData.shippingAddress.zip.trim()) errors.shippingZip = 'ZIP code is required'
+      if (!formData.shippingAddress.address1.trim()) errors.shippingAddress1 = t('errors.address')
+      if (!formData.shippingAddress.city.trim()) errors.shippingCity = t('errors.city')
+      if (!formData.shippingAddress.province.trim()) errors.shippingProvince = t('errors.province')
+      if (!formData.shippingAddress.zip.trim()) errors.shippingZip = t('errors.zip')
     }
 
     // Invoicing data: when the billing address differs from the shipping one
@@ -171,9 +172,9 @@ export function CheckoutContent() {
     // it has to be complete before a payment session is created.
     if (!formData.invoiceSameAsShipping || isParcelBoxMethod()) {
       if (!formData.billingAddress.address1.trim())
-        errors.billingAddress1 = 'Billing address is required'
-      if (!formData.billingAddress.city.trim()) errors.billingCity = 'Billing city is required'
-      if (!formData.billingAddress.zip.trim()) errors.billingZip = 'Billing ZIP code is required'
+        errors.billingAddress1 = t('errors.billingAddress')
+      if (!formData.billingAddress.city.trim()) errors.billingCity = t('errors.billingCity')
+      if (!formData.billingAddress.zip.trim()) errors.billingZip = t('errors.billingZip')
     }
 
     setFormErrors(errors)

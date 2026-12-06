@@ -2,6 +2,7 @@
 
 import { useSearchParams } from 'next/navigation'
 import { useRouter } from 'next/navigation'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -31,6 +32,7 @@ export function ProductFilters({
   basePath,
   showCategories = true,
 }: ProductFiltersProps) {
+  const { t } = useTranslation('catalog')
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -72,9 +74,7 @@ export function ProductFilters({
 
   const resetFilters = () => {
     const params = new URLSearchParams(searchParams.toString())
-    ;['category', 'minPrice', 'maxPrice', 'inStock', 'page'].forEach((key) =>
-      params.delete(key),
-    )
+    ;['category', 'minPrice', 'maxPrice', 'inStock', 'page'].forEach((key) => params.delete(key))
     const query = params.toString()
     router.push(query ? `${basePath}?${query}` : basePath)
   }
@@ -87,8 +87,8 @@ export function ProductFilters({
     >
       {showCategories && (
         <div>
-          <h3 className="mb-4 border-b border-gray-200 pb-2 text-lg font-bold uppercase">
-            Categories
+          <h3 className="mb-4 border-b border-border pb-2 text-lg font-bold uppercase">
+            {t('filters.categories')}
           </h3>
           {categories.length === 0 ? (
             <p className="text-sm text-muted-foreground">No categories available.</p>
@@ -103,7 +103,7 @@ export function ProductFilters({
                   defaultChecked={!currentCategory}
                   className="accent-primary"
                 />
-                <Label htmlFor="filter-category-all">All categories</Label>
+                <Label htmlFor="filter-category-all">{t('filters.allCategories')}</Label>
               </div>
               {categories.map((item) => (
                 <div key={item.slug} className="flex items-center space-x-3">
@@ -124,8 +124,8 @@ export function ProductFilters({
       )}
 
       <div>
-        <h3 className="mb-4 border-b border-gray-200 pb-2 text-lg font-bold uppercase">
-          Price range
+        <h3 className="mb-4 border-b border-border pb-2 text-lg font-bold uppercase">
+          {t('filters.priceRange')}
         </h3>
         <div className="flex items-center gap-2">
           <Input
@@ -133,8 +133,8 @@ export function ProductFilters({
             inputMode="numeric"
             min={0}
             name="minPrice"
-            placeholder="Min"
-            aria-label="Minimum price"
+            placeholder={t('filters.min')}
+            aria-label={t('filters.minPrice')}
             defaultValue={searchParams.get('minPrice') || ''}
           />
           <span className="text-muted-foreground">–</span>
@@ -143,16 +143,16 @@ export function ProductFilters({
             inputMode="numeric"
             min={0}
             name="maxPrice"
-            placeholder="Max"
-            aria-label="Maximum price"
+            placeholder={t('filters.max')}
+            aria-label={t('filters.maxPrice')}
             defaultValue={searchParams.get('maxPrice') || ''}
           />
         </div>
       </div>
 
       <div>
-        <h3 className="mb-4 border-b border-gray-200 pb-2 text-lg font-bold uppercase">
-          Availability
+        <h3 className="mb-4 border-b border-border pb-2 text-lg font-bold uppercase">
+          {t('filters.availability')}
         </h3>
         <div className="flex items-center space-x-3">
           <input
@@ -163,15 +163,15 @@ export function ProductFilters({
             defaultChecked={searchParams.get('inStock') === 'true'}
             className="h-4 w-4 accent-primary"
           />
-          <Label htmlFor="filter-in-stock">In stock only</Label>
+          <Label htmlFor="filter-in-stock">{t('filters.inStockOnly')}</Label>
         </div>
       </div>
 
       <div className="flex flex-col gap-2">
-        <Button type="submit">Apply filters</Button>
+        <Button type="submit">{t('filters.apply')}</Button>
         {hasActiveFilters && (
           <Button type="button" variant="outline" onClick={resetFilters}>
-            Clear filters
+            {t('filters.clear')}
           </Button>
         )}
       </div>

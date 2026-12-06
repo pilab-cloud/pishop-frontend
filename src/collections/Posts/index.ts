@@ -225,7 +225,9 @@ export const Posts: CollectionConfig<'posts'> = {
   versions: {
     drafts: {
       autosave: {
-        interval: 100, // We set this interval for optimal live preview
+        // Payload's default. 100ms caused a write (and live-preview refresh)
+        // every 100ms while typing, which hammered MongoDB and the dev server.
+        interval: 800,
       },
       schedulePublish: true,
     },

@@ -2,6 +2,7 @@
 
 import { Lock, Mail } from 'lucide-react'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { Button } from './ui/button'
 import { Checkbox } from './ui/checkbox'
 import { FloatingLabelInput } from './ui/floating-label-input'
@@ -13,6 +14,7 @@ interface ILoginForm {
 }
 
 export const LoginPopover = () => {
+  const { t } = useTranslation('layout')
   const { register } = useForm<ILoginForm>()
 
   return (
@@ -23,26 +25,26 @@ export const LoginPopover = () => {
         <FloatingLabelInput
           id="email"
           type="email"
-          label="Email"
-          placeholder="Enter your email"
+          label={t('login.email')}
+          placeholder={t('login.emailPlaceholder')}
           icon={<Mail size={18} />}
           {...register('email')}
         />
         <FloatingLabelInput
           id="password"
           type="password"
-          label="Password"
-          placeholder="Enter your password"
+          label={t('login.password')}
+          placeholder={t('login.passwordPlaceholder')}
           icon={<Lock size={18} />}
           {...register('password')}
         />
 
         <div className="flex items-center gap-3">
           <Checkbox id="remember-me" />
-          <Label htmlFor="remember-me">Remember me</Label>
+          <Label htmlFor="remember-me">{t('login.remember')}</Label>
         </div>
 
-        <Button type="submit">Login</Button>
+        <Button type="submit">{t('login.submit')}</Button>
       </div>
     </form>
   )

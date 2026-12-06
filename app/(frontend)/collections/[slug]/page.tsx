@@ -179,7 +179,7 @@ const CollectionPageContent: React.FC<CollectionPageProps> = async ({ params, se
               <ProductGrid products={products} variant="primary" />
             ) : (
               <div className="py-16 text-center">
-                <p className="text-lg text-gray-600">No products match these filters.</p>
+                <p className="text-lg text-muted-foreground">No products match these filters.</p>
                 <a href={`/collections/${slug}`} className="mt-4 inline-block text-primary hover:underline">
                   Clear filters
                 </a>

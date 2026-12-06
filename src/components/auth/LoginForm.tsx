@@ -44,15 +44,15 @@ export const LoginForm = ({ onSuccess }: LoginFormProps) => {
   return (
     <div className="p-6 space-y-4">
       <div className="text-center mb-6">
-        <h3 className="text-xl font-semibold text-gray-900">Welcome Back</h3>
-        <p className="text-sm text-gray-600 mt-1">Sign in to your account</p>
+        <h3 className="font-heading text-2xl font-bold text-foreground">Welcome Back</h3>
+        <p className="text-sm text-muted-foreground mt-1">Sign in to your account</p>
       </div>
 
       {/* Social Login Buttons */}
       <div className="flex items-center justify-center gap-3">
         <SocialButton
           icon={
-            <div className="w-5 h-5 bg-red-500 rounded-full flex items-center justify-center text-white text-xs font-bold">
+            <div className="w-5 h-5 bg-destructive rounded-full flex items-center justify-center text-white text-xs font-bold">
               G
             </div>
           }
@@ -61,7 +61,7 @@ export const LoginForm = ({ onSuccess }: LoginFormProps) => {
         />
         <SocialButton
           icon={
-            <div className="w-5 h-5 bg-black rounded-full flex items-center justify-center text-white text-xs">
+            <div className="w-5 h-5 bg-cta rounded-full flex items-center justify-center text-white text-xs">
               
             </div>
           }
@@ -69,7 +69,7 @@ export const LoginForm = ({ onSuccess }: LoginFormProps) => {
           onClick={() => handleSocialLogin('apple')}
         />
         <SocialButton
-          icon={<Facebook className="w-5 h-5 text-blue-600" />}
+          icon={<Facebook className="w-5 h-5 text-foreground" />}
           label="Continue with Facebook"
           onClick={() => handleSocialLogin('facebook')}
         />
@@ -77,10 +77,10 @@ export const LoginForm = ({ onSuccess }: LoginFormProps) => {
 
       <div className="relative">
         <div className="absolute inset-0 flex items-center">
-          <span className="w-full border-t border-gray-300" />
+          <span className="w-full border-t border-border" />
         </div>
         <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-white px-2 text-gray-500">Or continue with email</span>
+          <span className="bg-background px-2 text-muted-foreground">Or continue with email</span>
         </div>
       </div>
 
@@ -96,7 +96,7 @@ export const LoginForm = ({ onSuccess }: LoginFormProps) => {
             {...form.register('email')}
           />
           {form.formState.errors.email && (
-            <p className="text-sm text-red-500">
+            <p className="text-sm text-destructive" role="alert">
               {form.formState.errors.email.message}
             </p>
           )}
@@ -115,7 +115,7 @@ export const LoginForm = ({ onSuccess }: LoginFormProps) => {
             />
           </div>
           {form.formState.errors.password && (
-            <p className="text-sm text-red-500">
+            <p className="text-sm text-destructive" role="alert">
               {form.formState.errors.password.message}
             </p>
           )}
@@ -124,24 +124,25 @@ export const LoginForm = ({ onSuccess }: LoginFormProps) => {
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <Checkbox id="remember" {...form.register('rememberMe')} />
-            <Label htmlFor="remember" className="text-sm text-gray-600">
+            <Label htmlFor="remember" className="text-sm font-normal text-foreground">
               Remember me
             </Label>
           </div>
-          <Link href="/forgot-password" className="text-sm text-primary hover:underline">
+          <Link
+            href="/forgot-password"
+            className="text-sm text-foreground underline underline-offset-4 hover:text-muted-foreground"
+          >
             Forgot password?
           </Link>
         </div>
 
         {form.formState.errors.root && (
-          <p className="text-sm text-red-500 text-center">{form.formState.errors.root.message}</p>
+          <p className="text-sm text-destructive text-center" role="alert">
+            {form.formState.errors.root.message}
+          </p>
         )}
 
-        <Button
-          type="submit"
-          className="w-full rounded-full bg-black text-white hover:bg-[#f5c615] hover:text-black transition-colors"
-          disabled={form.formState.isSubmitting}
-        >
+        <Button type="submit" size="pill" className="w-full" disabled={form.formState.isSubmitting}>
           {form.formState.isSubmitting ? 'Signing in...' : 'Sign In'}
         </Button>
       </form>

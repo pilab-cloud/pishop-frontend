@@ -14,7 +14,7 @@ export const SocialButton = ({ icon, label, onClick }: SocialButtonProps) => {
       onClick={onClick}
       title={label}
       aria-label={label}
-      className="w-9 h-9 flex items-center justify-center rounded-full border border-gray-300 text-gray-700 transition-colors hover:bg-black hover:text-white hover:border-black"
+      className="w-9 h-9 flex items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-cta hover:text-cta-foreground hover:border-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
       {icon}
     </button>

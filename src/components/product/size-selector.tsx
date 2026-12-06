@@ -47,9 +47,7 @@ export const SizeSelector: FC<SizeSelectorProps> = ({
             onClick={() => onSelect(size)}
             className={cn(
               'flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium transition-all',
-              isSelected
-                ? 'bg-gray-800 text-white'
-                : 'bg-white/10 text-white hover:bg-white/20',
+              isSelected ? 'bg-dana-dark text-white' : 'bg-white/10 text-white hover:bg-white/20',
             )}
             aria-label={`Select size ${size}`}
           >
@@ -60,4 +58,3 @@ export const SizeSelector: FC<SizeSelectorProps> = ({
     </div>
   )
 }
-

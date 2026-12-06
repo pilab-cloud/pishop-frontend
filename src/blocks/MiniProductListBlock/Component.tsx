@@ -1,7 +1,7 @@
 import React from 'react'
 import { MiniProductListProps } from '@/payload-types'
 import { MiniProductList } from '@/components/products/mini-product-list'
-import { client } from '@/lib/client'
+import { getCachedProductsByIds } from '@/lib/server-catalog'
 
 export const MiniProductListBlock: React.FC<MiniProductListProps> = async (props) => {
   // `product` is a text field holding the storefront product ID (see
@@ -17,7 +17,7 @@ export const MiniProductListBlock: React.FC<MiniProductListProps> = async (props
     return null
   }
 
-  const allProducts = await client.getProductsByIds(allIds)
+  const allProducts = await getCachedProductsByIds(allIds)
 
   // Map fetched products back to their respective arrays
   const newArrivals = newArrivalsIds.map(id => allProducts.find(p => p.id === id)).filter(Boolean) as any

@@ -4,15 +4,23 @@ import { getCachedGlobal } from '@/utilities/getGlobals'
 import { HeaderSectionClient } from './header-section-client'
 
 import { client } from '@/lib/client'
+import { unstable_cache } from 'next/cache'
+
+const getCategoryTreeForHeader = unstable_cache(
+  () => client.getCategoryTree(),
+  ['header-category-tree'],
+  { revalidate: 300, tags: ['categories'] },
+)
+
 export const HeaderSection = async () => {
   const headerData = (await getCachedGlobal('header', 1)()) as Header
 
   // Create empty category tree for header search dropdown
   const categories: Array<{ slug: string; name: string }> = []
-  
+
   let categoryTree: CategoryTreeNode[] = []
   try {
-    categoryTree = await client.getCategoryTree()
+    categoryTree = await getCategoryTreeForHeader()
   } catch (error) {
     console.error('Failed to fetch category tree in HeaderSection:', error)
   }

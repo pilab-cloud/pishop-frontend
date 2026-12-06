@@ -10,7 +10,7 @@ export function FeaturedProductCard({ product }: { product: Product }) {
   return (
     <Link
       href={`/product/${product.slug}`}
-      className="flex items-center gap-3 bg-white p-3 shadow-md hover:shadow-lg transition-shadow"
+      className="flex items-center gap-3 bg-white p-3 shadow-popover hover:shadow-popover transition-shadow"
     >
       {image && (
         <Image
@@ -22,9 +22,13 @@ export function FeaturedProductCard({ product }: { product: Product }) {
         />
       )}
       <div className="min-w-0">
-        <p className="text-sm font-semibold text-gray-900 line-clamp-2">{product.name}</p>
+        <p className="text-sm font-semibold text-foreground line-clamp-2">{product.name}</p>
         <p className="text-sm mt-1">
-          {onSale && <span className="text-gray-400 line-through mr-1">{formatCurrency(product.compareAtPrice!.amount, product.compareAtPrice!.currencyCode)}</span>}
+          {onSale && (
+            <span className="text-muted-foreground line-through mr-1">
+              {formatCurrency(product.compareAtPrice!.amount, product.compareAtPrice!.currencyCode)}
+            </span>
+          )}
           <span className="text-primary font-bold">
             {formatCurrency(product.basePrice.amount, product.basePrice.currencyCode)}
           </span>

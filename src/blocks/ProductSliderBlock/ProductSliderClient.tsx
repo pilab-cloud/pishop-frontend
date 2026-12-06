@@ -29,9 +29,9 @@ function SliderProductTile({
     >
       <Link
         href={`/product/${product.slug}`}
-        className="group flex flex-col bg-white p-4 shadow-sm transition-shadow hover:shadow-md"
+        className="group flex flex-col bg-white p-4 transition-shadow hover:shadow-popover"
       >
-        <div className="relative mb-3 aspect-square overflow-hidden bg-gray-50">
+        <div className="relative mb-3 aspect-square overflow-hidden bg-muted">
           {product.images?.[0] && (
             <Image
               src={product.images[0].url}
@@ -41,7 +41,7 @@ function SliderProductTile({
             />
           )}
         </div>
-        <h3 className="line-clamp-2 font-heading text-sm font-semibold text-gray-900">{product.name}</h3>
+        <h3 className="line-clamp-2 font-heading text-sm font-semibold text-foreground">{product.name}</h3>
         {showPrice && (
           <p className="mt-1 font-bold text-primary">
             {formatCurrency(product.basePrice.amount, product.basePrice.currencyCode)}

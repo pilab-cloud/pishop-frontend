@@ -11,7 +11,7 @@ export const BrandLogosSection = ({ logos }: BrandLogosSectionProps) => {
   if (!logos || logos.length === 0) return null
 
   return (
-    <div className="w-full bg-white border-t border-b border-gray-200 py-12">
+    <div className="w-full bg-white border-t border-b border-border py-12">
       <div className="max-w-[1280px] mx-auto px-5">
         <div className="flex flex-row flex-wrap justify-center md:justify-between items-center gap-8">
           {logos.map((logo, index) => {

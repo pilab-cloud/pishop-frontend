@@ -1,7 +1,7 @@
 import React from 'react'
 import { FeaturedProductProps } from '@/payload-types'
 import { FeaturedProductSection } from '@/components/featured-product-section'
-import { client } from '@/lib/client'
+import { getCachedProductsByIds } from '@/lib/server-catalog'
 
 export const FeaturedProductBlock: React.FC<FeaturedProductProps> = async (props) => {
   const { title, product: productRel } = props
@@ -14,7 +14,7 @@ export const FeaturedProductBlock: React.FC<FeaturedProductProps> = async (props
   let fetchedProduct = null
   
   try {
-    const products = await client.getProductsByIds([productId])
+    const products = await getCachedProductsByIds([productId])
     fetchedProduct = products[0]
   } catch (error) {
     console.error('Failed to fetch product for FeaturedProductBlock:', error)

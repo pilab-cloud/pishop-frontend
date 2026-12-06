@@ -2,15 +2,16 @@ import type { Metadata } from 'next'
 
 import { ProductProvider } from '@/components/product/product-context'
 import { unstable_cache } from 'next/cache'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { use } from 'react'
 import { Product as SchemaProduct, WithContext } from 'schema-dts'
 import { BaseProduct } from './base-product'
+import { ProductTabs, SectionTitle } from '@/components/product/product-tabs'
+import { ProductGrid } from '@/components/products/product-grid'
+import { MiniProductList } from '@/components/products/mini-product-list'
 
 const baseUrl = process.env.SITE_BASE_URL || 'https://shop.pilab.hu'
 
-import { GridTileImage } from '@/components/grid/tile'
 import { BreadcrumbBar } from '@/components/products/breadcrumb-bar'
 import { client } from '@/lib/client'
 import type { Product as GraphQLProduct } from '@/lib/client/types'
@@ -23,7 +24,7 @@ const getProductRecommendations = (id: string) =>
   unstable_cache(
     async (): Promise<GraphQLProduct[]> => {
       try {
-        const products = await client.getProducts({ limit: 4 })
+        const products = await client.getProducts({ limit: 8 })
         return products.filter((p) => p.id !== id).slice(0, 4)
       } catch (error) {
         console.error('Error fetching product recommendations:', error)
@@ -188,67 +189,50 @@ export default function ProductPage(props: { params: Promise<{ slug: string }> }
         <div className="mx-auto max-w-[1280px] px-4">
           <BaseProduct product={product} />
 
-          {product.description && (
-            <div className="py-8">
-              <h2 className="mb-4 text-2xl font-bold">Specifikáció</h2>
-              <div className="prose dark:prose-invert">
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <div>
-                    <p className="mb-2 font-semibold">Leírás</p>
-                    <p>{product.description}</p>
-                  </div>
-                  {product.inventory && (
-                    <div>
-                      <p className="mb-2 font-semibold">Raktáron</p>
-                      <p>{product.inventory.quantity || 0} db</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* <RelatedProducts productId={product.id} /> */}
+          <ProductTabs product={product} />
+          <RelatedSection productId={product.id} />
         </div>
+        <MiniLists productId={product.id} />
       </>
     </ProductProvider>
   )
 }
 
-function RelatedProducts({ productId }: { productId: string }) {
-  const relatedProducts = use(getProductRecommendations(productId))
-
-  if (!relatedProducts.length) return null
+function RelatedSection({ productId }: { productId: string }) {
+  const related = use(getProductRecommendations(productId))
+  if (!related.length) return null
 
   return (
-    <div className="py-8">
-      <h2 className="mb-4 text-2xl font-bold">Related Products</h2>
-      <ul className="flex w-full gap-4 overflow-x-auto pt-1">
-        {relatedProducts.map((product) => (
-          <li
-            key={product.slug}
-            className="aspect-square w-full flex-none min-[475px]:w-12 sm:w-1/3 md:w-1/4 lg:w-1/5"
-          >
-            <Link
-              className="relative h-full w-full"
-              href={`/product/${product.slug}`}
-              prefetch={true}
-            >
-              <GridTileImage
-                alt={product.name}
-                label={{
-                  title: product.name,
-                  amount: product.basePrice.amount.toString(),
-                  currencyCode: product.basePrice.currencyCode,
-                }}
-                src={product.images?.[0]?.url || ''}
-                fill
-                sizes="(min-width: 1024px) 20vw, (min-width: 768px) 25vw, (min-width: 640px) 33vw, (min-width: 475px) 50vw, 100vw"
-              />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <section className="pb-12">
+      <SectionTitle label="Related Products" />
+      <ProductGrid products={related} />
+    </section>
+  )
+}
+
+const getShelf = (id: string) =>
+  unstable_cache(
+    async (): Promise<GraphQLProduct[]> => {
+      try {
+        const products = await client.getProducts({ limit: 12 })
+        return products.filter((p) => p.id !== id).slice(0, 9)
+      } catch {
+        return []
+      }
+    },
+    ['product-shelf', id],
+    { revalidate: 3600, tags: ['products'] },
+  )()
+
+function MiniLists({ productId }: { productId: string }) {
+  const shelf = use(getShelf(productId))
+  if (shelf.length < 3) return null
+
+  return (
+    <MiniProductList
+      featureProducts={shelf.slice(0, 3)}
+      topReviewProducts={shelf.slice(3, 6)}
+      popularProducts={shelf.slice(6, 9)}
+    />
   )
 }

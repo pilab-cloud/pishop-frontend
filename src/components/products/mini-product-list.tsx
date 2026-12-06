@@ -2,7 +2,6 @@ import { Product } from '@/lib/client'
 import { formatCurrency } from '@/lib/formatCurrrency'
 import Image from 'next/image'
 import Link from 'next/link'
-import { FaStar, FaRegStar } from 'react-icons/fa'
 import { FancyTitle } from '../fancy-title'
 
 type MiniProductListProps = {
@@ -11,20 +10,10 @@ type MiniProductListProps = {
   popularProducts: Product[]
 }
 
-const StarRating = ({ rating = 4 }: { rating?: number }) => {
-  return (
-    <div className="flex text-yellow-400 text-xs my-1">
-      {[...Array(5)].map((_, i) => (
-        <span key={i}>{i < rating ? <FaStar /> : <FaRegStar />}</span>
-      ))}
-    </div>
-  )
-}
-
 const MiniProductCard = ({ product }: { product: Product }) => {
   return (
     <Link href={`/product/${product.slug}`} className="flex flex-row gap-4 group">
-      <div className="w-24 h-24 bg-white border border-gray-100 p-2 flex items-center justify-center group-hover:border-primary transition-colors">
+      <div className="w-24 h-24 bg-white border border-border p-2 flex items-center justify-center group-hover:border-primary transition-colors">
         {product.images && product.images[0] ? (
           <Image
             src={product.images[0].url}
@@ -34,19 +23,18 @@ const MiniProductCard = ({ product }: { product: Product }) => {
             className="max-w-full max-h-full object-contain"
           />
         ) : (
-          <div className="w-full h-full bg-gray-50 flex items-center justify-center text-xs text-gray-400">
+          <div className="w-full h-full bg-muted flex items-center justify-center text-xs text-muted-foreground">
             No image
           </div>
         )}
       </div>
       <div className="flex flex-col justify-center flex-1">
-        <h4 className="text-sm font-medium text-gray-800 group-hover:text-primary transition-colors line-clamp-2">
+        <h4 className="text-sm font-medium text-foreground group-hover:text-primary transition-colors line-clamp-2">
           {product.name}
         </h4>
-        <StarRating rating={4} />
         <div className="text-sm">
-          <span className="text-gray-500 uppercase text-xs">Price: </span>
-          <span className="text-yellow-500 font-semibold">
+          <span className="text-muted-foreground uppercase text-xs">Price: </span>
+          <span className="text-primary font-semibold">
             {formatCurrency(product.basePrice?.amount ?? 0).trimEnd()}
           </span>
         </div>
@@ -59,7 +47,7 @@ const ProductColumn = ({ title, products }: { title: string; products: Product[]
   return (
     <div className="flex flex-col gap-6">
       <h3 className="flex items-center uppercase text-xl font-bold mb-2">
-        <div className="w-8 h-0.5 bg-yellow-400 mr-3"></div>
+        <div className="w-8 h-0.5 bg-primary mr-3"></div>
         {title}
       </h3>
       <div className="flex flex-col gap-6">

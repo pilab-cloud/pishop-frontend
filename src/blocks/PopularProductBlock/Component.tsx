@@ -1,6 +1,6 @@
 import React from 'react'
 import type { PopularProductProps } from '@/payload-types'
-import { client } from '@/lib/client'
+import { getCachedProductsByIds } from '@/lib/server-catalog'
 import { FancyTitle } from '@/components/fancy-title'
 import { SectionDecor } from '@/components/ui/section-decor'
 import { PopularProductClient, type PopularProductCategory } from './PopularProductClient'
@@ -12,7 +12,7 @@ export const PopularProductBlock: React.FC<PopularProductProps> = async (props) 
   const allIds = categories.flatMap((c) => (c.products || []).map((p) => p.productId).filter(Boolean)) as string[]
   if (allIds.length === 0) return null
 
-  const products = await client.getProductsByIds(allIds)
+  const products = await getCachedProductsByIds(allIds)
   const byId = new Map(products.map((p) => [p.id, p]))
 
   const resolvedCategories: PopularProductCategory[] = categories
@@ -28,7 +28,7 @@ export const PopularProductBlock: React.FC<PopularProductProps> = async (props) 
   if (resolvedCategories.length === 0) return null
 
   return (
-    <section className="bg-gray-50 py-14">
+    <section className="bg-muted py-14">
       <div className="mx-auto max-w-[1280px] px-5">
         <h2 className="mb-8 flex items-center text-3xl font-bold uppercase">
           <SectionDecor />

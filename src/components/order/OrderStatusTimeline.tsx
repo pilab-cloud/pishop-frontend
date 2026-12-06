@@ -34,7 +34,9 @@ export function OrderStatusTimeline({ order }: { order: Order }) {
                   <div className="flex flex-col items-center">
                     <span
                       className={`flex items-center justify-center w-6 h-6 rounded-full flex-shrink-0 ${
-                        isLatest ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
+                        isLatest
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-muted text-muted-foreground'
                       }`}
                     >
                       <Check className="w-3.5 h-3.5" />
@@ -48,7 +50,9 @@ export function OrderStatusTimeline({ order }: { order: Order }) {
                     <p className="text-xs text-muted-foreground">
                       {new Date(entry.timestamp).toLocaleString()}
                     </p>
-                    {entry.note && <p className="text-sm text-muted-foreground mt-1">{entry.note}</p>}
+                    {entry.note && (
+                      <p className="text-sm text-muted-foreground mt-1">{entry.note}</p>
+                    )}
                   </div>
                 </li>
               )

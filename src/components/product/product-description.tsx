@@ -5,12 +5,12 @@ import { ColorSwatchSelector } from '@/components/product/color-swatch-selector'
 import { useProduct, useUpdateURL } from '@/components/product/product-context'
 import { QuantitySelector } from '@/components/product/quantity-selector'
 import { SizeSelector } from '@/components/product/size-selector'
-import { StarRating } from '@/components/product/star-rating'
 import { VariantSelector } from '@/components/product/variant-selector'
 import { Product } from '@/lib/client'
 import { useCartStore } from '@/store/cart-store'
 import { useWishlistStore } from '@/store/wishlist-store'
 import { Heart, ShoppingCart } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { FC, useState } from 'react'
 
 type ProductDescriptionProps = {
@@ -24,6 +24,7 @@ export const ProductDescription: FC<ProductDescriptionProps> = ({ product }) => 
   const [quantity, setQuantity] = useState(1)
   const { state, updateOption } = useProduct()
   const updateURL = useUpdateURL()
+  const router = useRouter()
 
   if (!product) return null
 
@@ -37,15 +38,20 @@ export const ProductDescription: FC<ProductDescriptionProps> = ({ product }) => 
     updateURL(newState)
   }
 
+  const handleAddToCart = () => {
+    addToCart(product, quantity)
+  }
+
   const handleBuyNow = () => {
     addToCart(product, quantity)
+    router.push('/checkout')
   }
 
   const subtitle = product.category?.name || product.collections?.[0]?.name || ''
 
   return (
     <div
-      className="page-gray-600 my-15 p-8 text-white"
+      className="bg-dana-gray text-dana-on-dark my-15 p-8 text-white"
       itemScope
       itemType="https://schema.org/Product"
     >
@@ -59,11 +65,7 @@ export const ProductDescription: FC<ProductDescriptionProps> = ({ product }) => 
 
       {subtitle && <p className="mb-4 text-sm text-white/80">{subtitle}</p>}
 
-      <div className="mb-4">
-        <StarRating rating={3.5} className="text-white/50" />
-      </div>
-
-      <div className="mb-6 font-medium products-font">
+      <div className="mb-6 font-medium font-sans">
         <Price
           amount={product.basePrice.amount}
           currencyCode={product.basePrice.currencyCode}
@@ -121,11 +123,11 @@ export const ProductDescription: FC<ProductDescriptionProps> = ({ product }) => 
         <QuantitySelector value={quantity} onChange={setQuantity} />
         <div className="flex gap-2">
           <button
-            onClick={handleBuyNow}
-            className="flex items-center gap-2 bg-yellow-400 px-6 py-3 font-medium text-gray-900 transition-colors hover:bg-yellow-500"
+            onClick={handleAddToCart}
+            className="flex items-center gap-2 bg-primary px-6 py-3 font-medium text-foreground transition-colors hover:bg-primary"
           >
             <ShoppingCart className="h-5 w-5" />
-            Buy now
+            Add to cart
           </button>
           <button
             onClick={handleBuyNow}

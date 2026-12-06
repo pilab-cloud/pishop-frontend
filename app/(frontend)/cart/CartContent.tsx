@@ -58,13 +58,13 @@ function CouponForm() {
       {appliedCoupons.map((coupon) => (
         <div
           key={coupon.id}
-          className="flex items-center justify-between border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700"
+          className="flex items-center justify-between border border-success/10 bg-success/10 px-3 py-2 text-sm text-success"
         >
           <span>Coupon &quot;{coupon.couponCode}&quot; applied</span>
           <Button
             variant="ghost"
             size="icon"
-            className="h-6 w-6 text-green-700 hover:text-green-900"
+            className="h-6 w-6 text-success hover:text-success"
             disabled={busy}
             onClick={() => handleRemove(coupon.id)}
           >
@@ -123,7 +123,7 @@ export function CartContent() {
       <div className="container mx-auto px-4 py-8">
         <Card className="max-w-md mx-auto">
           <CardContent className="p-6 text-center">
-            <div className="text-red-500 mb-4">
+            <div className="text-destructive mb-4">
               <ShoppingCart className="w-12 h-12 mx-auto mb-2 opacity-50" />
               <p className="font-semibold">Error loading cart</p>
             </div>
@@ -205,7 +205,7 @@ export function CartContent() {
                               alt={item.product.images[0].altText || item.product.name}
                               width={80}
                               height={80}
-                              className="w-20 h-20 object-cover border border-gray-200"
+                              className="w-20 h-20 object-cover border border-border"
                             />
                           </div>
                         )}
@@ -320,7 +320,7 @@ export function CartContent() {
                     </span>
                   </div>
                   {!!cart?.totals?.discount?.amount && cart.totals.discount.amount > 0 && (
-                    <div className="flex justify-between text-sm text-green-600">
+                    <div className="flex justify-between text-sm text-success">
                       <span>Discount</span>
                       <span>
                         -

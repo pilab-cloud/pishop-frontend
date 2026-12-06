@@ -1,6 +1,6 @@
 import React from 'react'
 import type { ProductSliderProps } from '@/payload-types'
-import { client } from '@/lib/client'
+import { getCachedProductsByIds } from '@/lib/server-catalog'
 import { FancyTitle } from '@/components/fancy-title'
 import { SectionDecor } from '@/components/ui/section-decor'
 import { ProductSliderClient } from './ProductSliderClient'
@@ -14,7 +14,7 @@ export const ProductSliderBlock: React.FC<ProductSliderProps> = async (props) =>
 
   if (productIds.length === 0) return null
 
-  const fetchedProducts = await client.getProductsByIds(productIds)
+  const fetchedProducts = await getCachedProductsByIds(productIds)
 
   // Hide the whole section (heading included) when the catalog is unavailable
   // or none of the selected products resolve, instead of rendering an empty band.
@@ -28,7 +28,7 @@ export const ProductSliderBlock: React.FC<ProductSliderProps> = async (props) =>
           <FancyTitle label={title || 'Featured Products'} />
         </h2>
         {subtitle && (
-          <p className="mb-8 text-sm text-gray-500">{subtitle}</p>
+          <p className="mb-8 text-sm text-muted-foreground">{subtitle}</p>
         )}
 
         <ProductSliderClient

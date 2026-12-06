@@ -65,7 +65,7 @@ export default async function CollectionsPage() {
                 <li key={category.id}>
                   <Link
                     href={`/collections/${category.slug}`}
-                    className="flex h-full flex-col border border-gray-200 bg-white px-4 py-3 transition-colors hover:border-primary"
+                    className="flex h-full flex-col border border-border bg-white px-4 py-3 transition-colors hover:border-primary"
                   >
                     <span className="font-medium">{category.name}</span>
                     {category.description && (
@@ -94,7 +94,7 @@ export default async function CollectionsPage() {
                 <li key={collection.id}>
                   <Link
                     href={`/collections/${collection.slug}`}
-                    className="flex h-full flex-col border border-gray-200 bg-white px-4 py-3 transition-colors hover:border-primary"
+                    className="flex h-full flex-col border border-border bg-white px-4 py-3 transition-colors hover:border-primary"
                   >
                     <span className="font-medium">{collection.name}</span>
                     {collection.description && (

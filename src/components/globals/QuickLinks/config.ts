@@ -1,17 +1,17 @@
-import type { GlobalConfig } from "payload";
+import type { GlobalConfig } from 'payload'
 
-import { link } from "@/fields/link";
-import { revalidateFooter } from "@/Footer/hooks/revalidateFooter";
+import { link } from '@/fields/link'
+import { revalidateFooter } from '@/Footer/hooks/revalidateFooter'
 
 export const QuickLinks: GlobalConfig = {
-  slug: "quickLinks",
+  slug: 'quickLinks',
   access: {
     read: () => true,
   },
   fields: [
     {
-      name: "navItems",
-      type: "array",
+      name: 'navItems',
+      type: 'array',
       fields: [
         link({
           appearances: false,
@@ -21,7 +21,7 @@ export const QuickLinks: GlobalConfig = {
       admin: {
         initCollapsed: true,
         components: {
-          RowLabel: "@/Footer/RowLabel#RowLabel",
+          RowLabel: '@/Footer/RowLabel#RowLabel',
         },
       },
     },
@@ -29,4 +29,4 @@ export const QuickLinks: GlobalConfig = {
   hooks: {
     afterChange: [revalidateFooter],
   },
-};
+}

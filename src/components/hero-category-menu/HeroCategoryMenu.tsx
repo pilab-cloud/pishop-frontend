@@ -45,13 +45,13 @@ export function HeroCategoryMenu({ items }: HeroCategoryMenuProps) {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-label="Shop by category"
-        className="w-14 h-14 flex items-center justify-center bg-primary text-black mb-1 hover:bg-primary/90 transition-colors"
+        className="w-14 h-14 flex items-center justify-center bg-primary text-primary-foreground mb-1 hover:bg-brand-600 transition-colors"
       >
         <Menu className="w-6 h-6" />
       </button>
 
       <div className="flex">
-        <div className="flex flex-col bg-[#1e1e1e]/95 backdrop-blur-sm">
+        <div className="flex flex-col bg-dana-dark/95 backdrop-blur-sm">
           {items.map(({ node }) => {
             const Icon = getCategoryIcon(node.category.name)
             const isActive = node.category.id === activeItem.node.category.id
@@ -62,7 +62,7 @@ export function HeroCategoryMenu({ items }: HeroCategoryMenuProps) {
                 onMouseEnter={() => setActiveId(node.category.id)}
                 aria-current={isActive}
                 className={`w-14 h-14 flex items-center justify-center border-b border-white/10 transition-colors ${
-                  isActive ? 'bg-primary text-black' : 'text-white hover:bg-white/10'
+                  isActive ? 'bg-primary text-primary-foreground' : 'text-white hover:bg-white/10'
                 }`}
               >
                 <Icon className="w-5 h-5" />
@@ -72,12 +72,12 @@ export function HeroCategoryMenu({ items }: HeroCategoryMenuProps) {
         </div>
 
         {open && (
-          <div className="flex bg-white shadow-xl min-w-[420px]">
+          <div className="flex bg-background shadow-popover min-w-[420px]">
             <div className="grid grid-cols-2 gap-6 p-6 flex-1">
               {columns.length === 0 ? (
                 <Link
                   href={`/collections/${activeItem.node.category.slug}`}
-                  className="text-sm font-semibold uppercase text-gray-900 hover:text-primary"
+                  className="text-sm font-semibold uppercase text-foreground hover:text-primary"
                 >
                   Shop {activeItem.node.category.name}
                 </Link>
@@ -88,7 +88,7 @@ export function HeroCategoryMenu({ items }: HeroCategoryMenuProps) {
                       <Link
                         key={childNode.category.id}
                         href={`/collections/${childNode.category.slug}`}
-                        className="block text-sm text-gray-700 hover:text-primary transition-colors"
+                        className="block text-sm text-muted-foreground hover:text-foreground transition-colors"
                       >
                         {childNode.category.name}
                       </Link>
@@ -99,7 +99,7 @@ export function HeroCategoryMenu({ items }: HeroCategoryMenuProps) {
             </div>
 
             {activeItem.featuredProduct && (
-              <div className="w-56 p-3 flex items-center border-l border-gray-100">
+              <div className="w-56 p-3 flex items-center border-l border-border">
                 <FeaturedProductCard product={activeItem.featuredProduct} />
               </div>
             )}

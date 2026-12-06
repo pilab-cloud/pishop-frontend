@@ -39,9 +39,9 @@ function ProductTile({ product }: { product: Product }) {
   return (
     <Link
       href={`/product/${product.slug}`}
-      className="group relative flex flex-col border border-dana-border bg-white p-4 transition-shadow hover:z-10 hover:shadow-lg"
+      className="group relative flex flex-col border border-dana-border bg-white p-4 transition-shadow hover:z-10 hover:shadow-popover"
     >
-      <div className="relative mb-3 aspect-square overflow-hidden bg-gray-50">
+      <div className="relative mb-3 aspect-square overflow-hidden bg-muted">
         {product.images?.[0] && (
           <Image
             src={product.images[0].url}
@@ -51,7 +51,7 @@ function ProductTile({ product }: { product: Product }) {
           />
         )}
       </div>
-      <h3 className="line-clamp-2 font-heading text-sm font-semibold text-gray-900">{product.name}</h3>
+      <h3 className="line-clamp-2 font-heading text-sm font-semibold text-foreground">{product.name}</h3>
       <p className="mt-1 font-bold text-primary">
         {formatCurrency(product.basePrice.amount, product.basePrice.currencyCode)}
       </p>
@@ -86,7 +86,7 @@ export function PopularProductClient({ categories }: { categories: PopularProduc
               aria-label={category.label}
               aria-current={isActive}
               className={`relative flex h-10 w-10 items-center justify-center transition-colors ${
-                isActive ? 'bg-primary text-[#212121]' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                isActive ? 'bg-primary text-foreground' : 'bg-muted text-muted-foreground hover:bg-muted'
               }`}
             >
               {isActive && (

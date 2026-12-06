@@ -1,7 +1,7 @@
-"use client";
+'use client'
 
-import { motion } from "framer-motion";
-import { FC, PropsWithChildren } from "react";
+import { motion } from 'framer-motion'
+import { FC, PropsWithChildren } from 'react'
 
 export const HeroImage: FC<PropsWithChildren> = ({ children }) => {
   return (
@@ -13,5 +13,5 @@ export const HeroImage: FC<PropsWithChildren> = ({ children }) => {
     >
       {children}
     </motion.div>
-  );
-};
+  )
+}

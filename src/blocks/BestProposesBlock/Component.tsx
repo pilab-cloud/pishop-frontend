@@ -1,7 +1,8 @@
 import React from 'react'
 
 import type { BestProposesProps } from '@/payload-types'
-import { client, type Product } from '@/lib/client'
+import { type Product } from '@/lib/client'
+import { getCachedProductsByIds } from '@/lib/server-catalog'
 import { FancyTitle } from '@/components/fancy-title'
 import { SectionDecor } from '@/components/ui/section-decor'
 import { BestProposesClient } from './BestProposesClient'
@@ -14,7 +15,7 @@ export const BestProposesBlock: React.FC<BestProposesProps> = async (props) => {
   )
   if (productIds.length === 0) return null
 
-  const products = await client.getProductsByIds(productIds)
+  const products = await getCachedProductsByIds(productIds)
   const byId = new Map(products.map((p) => [p.id, p]))
 
   const primaryProduct = primary?.productId ? byId.get(primary.productId) : undefined

@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
+import { unstable_cache } from 'next/cache'
+import { draftMode } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import { cache } from 'react'
@@ -7,11 +9,9 @@ import { cache } from 'react'
 import config from '@/payload.config'
 import type { Post } from '@/payload-types'
 import RichText from '@/components/RichText'
+import { LivePreviewListener } from '@/components/LivePreviewListener'
 import { BreadcrumbBar } from '@/components/products/breadcrumb-bar'
 import { FancyTitle } from '@/components/fancy-title'
-
-export const dynamic = 'force-dynamic'
-export const revalidate = 0
 
 const baseUrl = process.env.SITE_BASE_URL || 'https://shop.pilab.hu'
 
@@ -19,7 +19,29 @@ type PostPageProps = {
   params: Promise<{ slug: string }>
 }
 
-const getPostBySlug = cache(async (slug: string): Promise<Post | null> => {
+const getPublishedPostBySlug = unstable_cache(
+  async (slug: string): Promise<Post | null> => {
+    const payload = await getPayload({ config })
+
+    const result = await payload.find({
+      collection: 'posts',
+      limit: 1,
+      where: {
+        slug: { equals: slug },
+        _status: { equals: 'published' },
+      },
+    })
+
+    return result.docs[0] || null
+  },
+  ['post-by-slug'],
+  { revalidate: 300, tags: ['posts'] },
+)
+
+const getPostBySlug = cache(async (slug: string, draft: boolean): Promise<Post | null> => {
+  // Draft mode must bypass the data cache so the editor sees unsaved changes.
+  if (!draft) return getPublishedPostBySlug(slug)
+
   const payload = await getPayload({ config })
 
   const result = await payload.find({
@@ -27,8 +49,9 @@ const getPostBySlug = cache(async (slug: string): Promise<Post | null> => {
     limit: 1,
     where: {
       slug: { equals: slug },
-      _status: { equals: 'published' },
     },
+    draft: true,
+    overrideAccess: true,
   })
 
   return result.docs[0] || null
@@ -36,7 +59,8 @@ const getPostBySlug = cache(async (slug: string): Promise<Post | null> => {
 
 export async function generateMetadata({ params }: PostPageProps): Promise<Metadata> {
   const { slug } = await params
-  const post = await getPostBySlug(slug)
+  const { isEnabled: draft } = await draftMode()
+  const post = await getPostBySlug(slug, draft)
 
   if (!post) {
     return { title: 'Post not found' }
@@ -64,7 +88,8 @@ export async function generateMetadata({ params }: PostPageProps): Promise<Metad
 
 export default async function BlogPostPage({ params }: PostPageProps) {
   const { slug } = await params
-  const post = await getPostBySlug(slug)
+  const { isEnabled: draft } = await draftMode()
+  const post = await getPostBySlug(slug, draft)
 
   if (!post) {
     notFound()
@@ -75,6 +100,7 @@ export default async function BlogPostPage({ params }: PostPageProps) {
 
   return (
     <>
+      <LivePreviewListener />
       <BreadcrumbBar
         segments={[
           { name: 'Blog', href: '/blog' },

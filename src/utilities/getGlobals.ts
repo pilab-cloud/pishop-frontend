@@ -21,6 +21,6 @@ async function getGlobal<T extends GlobalSlug>(slug: T, depth = 0): Promise<Conf
  * Returns a unstable_cache function mapped with the cache tag for the slug
  */
 export const getCachedGlobal = <T extends GlobalSlug>(slug: T, depth = 0) =>
-  unstable_cache(async () => getGlobal(slug, depth), [slug], {
+  unstable_cache(async () => getGlobal(slug, depth), [slug, String(depth)], {
     tags: [`global_${slug}`],
   })

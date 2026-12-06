@@ -1,16 +1,19 @@
 'use client'
 
 import React from 'react'
+import { useTranslation } from 'react-i18next'
+
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 
-const SORT_LABELS: { value: string; label: string }[] = [
-  { value: 'newest', label: 'Newest arrivals' },
-  { value: 'price_high_to_low', label: 'Price high to low' },
-  { value: 'price_low_to_high', label: 'Price low to high' },
-  { value: 'best_selling', label: 'Most popular' },
+const SORT_KEYS = [
+  { value: 'newest', key: 'newest' },
+  { value: 'price_high_to_low', key: 'priceHigh' },
+  { value: 'price_low_to_high', key: 'priceLow' },
+  { value: 'best_selling', key: 'popular' },
 ]
 
 export const CollectionToolbar = ({ activeSort }: { activeSort?: string }) => {
+  const { t } = useTranslation('catalog')
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -24,21 +27,23 @@ export const CollectionToolbar = ({ activeSort }: { activeSort?: string }) => {
   const currentSort = activeSort || 'newest'
 
   return (
-    <div className="flex flex-col lg:flex-row justify-between items-center mb-8 py-3 border-y border-gray-200">
+    <div className="flex flex-col lg:flex-row justify-between items-center mb-8 py-3 border-y border-border">
       <div className="flex items-center space-x-4 mb-4 lg:mb-0 w-full lg:w-auto overflow-x-auto">
-        <span className="text-gray-500 text-sm font-normal whitespace-nowrap">Sort by:</span>
-        <div className="flex space-x-6 text-sm text-gray-500 whitespace-nowrap">
-          {SORT_LABELS.map((opt) => (
+        <span className="text-muted-foreground text-sm font-normal whitespace-nowrap">
+          {t('sort.label')}
+        </span>
+        <div className="flex space-x-6 text-sm text-muted-foreground whitespace-nowrap">
+          {SORT_KEYS.map((opt) => (
             <button
               key={opt.value}
               onClick={() => setSort(opt.value)}
               className={
                 currentSort === opt.value
-                  ? 'text-gray-800 font-semibold transition-colors'
-                  : 'hover:text-yellow-500 transition-colors'
+                  ? 'text-foreground font-semibold transition-colors'
+                  : 'hover:text-primary transition-colors'
               }
             >
-              {opt.label}
+              {t(`sort.${opt.key}`)}
             </button>
           ))}
         </div>

@@ -39,15 +39,15 @@ export const AuthSectionTop = ({ compact = false }: { compact?: boolean }) => {
     return (
       <AnimatedPopover
         trigger={trigger}
-        className="w-56 p-0 rounded-none border border-gray-200 shadow-none"
+        className="w-56 p-0 border border-border shadow-popover"
         open={open}
         onOpenChange={setOpen}
       >
         <div className="p-4 space-y-3">
-          <p className="text-sm text-gray-900 font-medium">{user.email}</p>
+          <p className="text-sm text-foreground font-medium">{user.email}</p>
           <button
             onClick={onLogout}
-            className="w-full text-sm rounded-full bg-black text-white py-2 hover:bg-[#f5c615] hover:text-black transition-colors"
+            className="w-full rounded-full bg-cta py-2 font-heading text-sm font-bold uppercase tracking-wide text-cta-foreground transition-colors hover:bg-cta-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             Log out
           </button>
@@ -63,7 +63,7 @@ export const AuthSectionTop = ({ compact = false }: { compact?: boolean }) => {
     >
       <FaUser className="h-2.5 w-2.5" />
       {!compact && <span>sign in</span>}
-      {!compact && <span className="text-gray-500">or</span>}
+      {!compact && <span className="text-muted-foreground">or</span>}
       {!compact && <span>register</span>}
     </button>
   )
@@ -73,13 +73,13 @@ export const AuthSectionTop = ({ compact = false }: { compact?: boolean }) => {
       <TabsList className="grid w-full grid-cols-2 rounded-none border-b">
         <TabsTrigger
           value="login"
-          className="rounded-none data-[state=active]:bg-primary data-[state=active]:text-white"
+          className="rounded-none data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
         >
           Login
         </TabsTrigger>
         <TabsTrigger
           value="signup"
-          className="rounded-none data-[state=active]:bg-primary data-[state=active]:text-white"
+          className="rounded-none data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
         >
           Sign Up
         </TabsTrigger>
@@ -103,7 +103,7 @@ export const AuthSectionTop = ({ compact = false }: { compact?: boolean }) => {
   return (
     <AnimatedPopover
       trigger={trigger}
-      className="w-80 p-0 shadow-xl border border-black"
+      className="w-80 p-0 shadow-popover border border-black"
       open={open}
       onOpenChange={setOpen}
     >
