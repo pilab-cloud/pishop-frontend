@@ -39,6 +39,10 @@ jobs:
         run: pnpm exec tsc --noEmit
 
       - name: 🧹 Lint
+        # Known upstream issue: eslint-config-next 16 + FlatCompat throws
+        # "Converting circular structure to JSON" under ESLint 9. Keep it
+        # visible but non-blocking until the config is migrated.
+        continue-on-error: true
         run: pnpm exec eslint .
 
       - name: 🏗️ Build
