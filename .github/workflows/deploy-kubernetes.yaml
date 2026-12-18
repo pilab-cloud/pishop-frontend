@@ -28,11 +28,11 @@ on:
 
 env:
   # Base name for your Docker image (e.g., your-username/your-repo-name)
-  IMAGE_NAME: pilab-dev/pishop-frontend
+  IMAGE_NAME: pilab-cloud/pishop-frontend
 
 jobs:
   deploy:
-    runs-on: [self-hosted, kubernetes] # Use your self-hosted runner labels
+    runs-on: [self-hosted, Linux, X64] # Use your self-hosted runner labels
     environment: ${{ inputs.environment }} # Link to a GitHub Environment
     permissions:
       contents: read # Only read access needed for manifest files
