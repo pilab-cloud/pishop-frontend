@@ -21,8 +21,8 @@ importers:
         specifier: ^3.81.0
         version: 3.81.0(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@payloadcms/db-mongodb':
-        specifier: ^3.81.0
-        version: 3.81.0(@aws-sdk/credential-providers@3.1026.0)(payload@3.90.0(graphql@16.13.2)(supports-color@7.2.0)(typescript@5.6.3))(supports-color@7.2.0)
+        specifier: ^3.87.0
+        version: 3.87.0(@aws-sdk/credential-providers@3.1026.0)(payload@3.90.0(graphql@16.13.2)(supports-color@7.2.0)(typescript@5.6.3))(supports-color@7.2.0)
       '@payloadcms/eslint-config':
         specifier: ^3.28.0
         version: 3.28.0(@typescript-eslint/eslint-plugin@8.58.1(@typescript-eslint/parser@8.58.1(eslint@9.22.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.6.3))(eslint@9.22.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.6.3))(jiti@2.6.1)(supports-color@7.2.0)(ts-api-utils@2.5.0(typescript@5.6.3))
@@ -1928,10 +1928,10 @@ packages:
       react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.1 || ^19.1.2 || ^19.2.1
       react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.1 || ^19.1.2 || ^19.2.1
 
-  '@payloadcms/db-mongodb@3.81.0':
-    resolution: {integrity: sha512-6joKE/ytLOOuTtVc6N7qxbCLIbkEyR5Oi8CNVE0vqMoxBDz9/lLzTcm/9zpI9vzo0z+StOpytq9zx+GcxUOdGA==}
+  '@payloadcms/db-mongodb@3.87.0':
+    resolution: {integrity: sha512-wmcz7dVn7tFK62z+eU+GKtK0A3TAeBge8U1VvNYbwkf/hz7tCf3QTacjj7rksYwFZGsm9cco4v1W81YcIpWmFg==}
     peerDependencies:
-      payload: 3.81.0
+      payload: 3.87.0
 
   '@payloadcms/email-nodemailer@3.81.0':
     resolution: {integrity: sha512-0zKGiwby2hVmLubuO8w0XfskxHoWOrpjbw/v/5MkulOtPzzew1S9r+AxIPuzLq/FlBesQnW0IBYFDL6ziptSGw==}
@@ -5051,8 +5051,8 @@ packages:
   mongodb-connection-string-url@3.0.2:
     resolution: {integrity: sha512-rMO7CGo/9BFwyZABcKAWL8UJwH/Kc2x0g72uhDWzG48URRax5TCIcJ7Rc3RZqffZzO/Gwff/jyKwCU9TN8gehA==}
 
-  mongodb@6.16.0:
-    resolution: {integrity: sha512-D1PNcdT0y4Grhou5Zi/qgipZOYeWrhLEpk33n3nm6LGtz61jvO88WlrWCK/bigMjpnOdAUKKQwsGIl0NtWMyYw==}
+  mongodb@6.20.0:
+    resolution: {integrity: sha512-Tl6MEIU3K4Rq3TSHd+sZQqRBoGlFsOgNrH5ltAcFBV62Re3Fd+FcaVf8uSEQFOJ51SDowDVttBTONMfoYWrWlQ==}
     engines: {node: '>=16.20.1'}
     peerDependencies:
       '@aws-sdk/credential-providers': ^3.188.0
@@ -5060,7 +5060,7 @@ packages:
       gcp-metadata: ^5.2.0
       kerberos: ^2.0.1
       mongodb-client-encryption: '>=6.0.0 <7'
-      snappy: ^7.2.2
+      snappy: ^7.3.2
       socks: ^2.7.1
     peerDependenciesMeta:
       '@aws-sdk/credential-providers':
@@ -5078,12 +5078,18 @@ packages:
       socks:
         optional: true
 
-  mongoose-paginate-v2@1.8.5:
-    resolution: {integrity: sha512-kFxhot+yw9KmpAGSSrF/o+f00aC2uawgNUbhyaM0USS9L7dln1NA77/pLg4lgOaRgXMtfgCENamjqZwIM1Zrig==}
+  mongoose-lean-virtuals@1.1.1:
+    resolution: {integrity: sha512-8chOqpVE3bcoWT2pIgcJeIZlXaOfQCavZgQZF4qytUtjRBqsNMyzUoR16qdw9XL2kC478N8iA8z0AA+NSS0d1A==}
+    engines: {node: '>=16.20.1'}
+    peerDependencies:
+      mongoose: '>=5.11.10'
+
+  mongoose-paginate-v2@1.9.4:
+    resolution: {integrity: sha512-0LOsVEQmjrbJKVDi/IvFEhIezmuRjUE4loGgslv57j9nK/NMC+mbKT0QnaPSPpib4lByKVBcy3VbDa1TvlHZjA==}
     engines: {node: '>=4.0.0'}
 
-  mongoose@8.15.1:
-    resolution: {integrity: sha512-RhQ4DzmBi5BNGcS0w4u1vdMRIKcteXTCNzDt1j7XRcdWYBz1MjMjulBhPaeC5jBCHOD1yinuOFTTSOWLLGexWw==}
+  mongoose@8.22.1:
+    resolution: {integrity: sha512-c0bzt7ElI1CwWiyFSgg9bfhlFcblAoPwr+gmDcLCryClyKaeixWhP9KDGnr13kRPE8KPAuUN3ZZ3jSDxSPvoTg==}
     engines: {node: '>=16.20.1'}
 
   motion-dom@12.38.0:
@@ -5091,6 +5097,10 @@ packages:
 
   motion-utils@12.36.0:
     resolution: {integrity: sha512-eHWisygbiwVvf6PZ1vhaHCLamvkSbPIeAYxWUuL3a2PD/TROgE7FvfHWTIH4vMl798QLfMw15nRqIaRDXTlYRg==}
+
+  mpath@0.8.4:
+    resolution: {integrity: sha512-DTxNZomBcTWlrMW76jy1wvV37X/cNNxPW1y2Jzd4DZkAaC5ZGsm8bfGfNOthcDuRJujXLqiuS6o3Tpy0JEoh7g==}
+    engines: {node: '>=4.0.0'}
 
   mpath@0.9.0:
     resolution: {integrity: sha512-ikJRQTk8hw5DEoFVxHG1Gn9T/xcjtdnOKIU1JTmGjZZlg9LST2mBLmcX3/ICIbgJydT2GOc15RnNy5mHmzfSew==}
@@ -8635,13 +8645,13 @@ snapshots:
       react: 19.2.4
       react-dom: 19.2.4(react@19.2.4)
 
-  '@payloadcms/db-mongodb@3.81.0(@aws-sdk/credential-providers@3.1026.0)(payload@3.90.0(graphql@16.13.2)(supports-color@7.2.0)(typescript@5.6.3))(supports-color@7.2.0)':
+  '@payloadcms/db-mongodb@3.87.0(@aws-sdk/credential-providers@3.1026.0)(payload@3.90.0(graphql@16.13.2)(supports-color@7.2.0)(typescript@5.6.3))(supports-color@7.2.0)':
     dependencies:
-      mongoose: 8.15.1(@aws-sdk/credential-providers@3.1026.0)(supports-color@7.2.0)
-      mongoose-paginate-v2: 1.8.5
+      mongoose: 8.22.1(@aws-sdk/credential-providers@3.1026.0)(supports-color@7.2.0)
+      mongoose-paginate-v2: 1.9.4(mongoose@8.22.1(@aws-sdk/credential-providers@3.1026.0)(supports-color@7.2.0))
       payload: 3.90.0(graphql@16.13.2)(supports-color@7.2.0)(typescript@5.6.3)
       prompts: 2.4.2
-      uuid: 10.0.0
+      uuid: 13.0.2
     transitivePeerDependencies:
       - '@aws-sdk/credential-providers'
       - '@mongodb-js/zstd'
@@ -12748,7 +12758,7 @@ snapshots:
       '@types/whatwg-url': 11.0.5
       whatwg-url: 14.2.0
 
-  mongodb@6.16.0(@aws-sdk/credential-providers@3.1026.0):
+  mongodb@6.20.0(@aws-sdk/credential-providers@3.1026.0):
     dependencies:
       '@mongodb-js/saslprep': 1.4.6
       bson: 6.10.4
@@ -12756,13 +12766,22 @@ snapshots:
     optionalDependencies:
       '@aws-sdk/credential-providers': 3.1026.0
 
-  mongoose-paginate-v2@1.8.5: {}
+  mongoose-lean-virtuals@1.1.1(mongoose@8.22.1(@aws-sdk/credential-providers@3.1026.0)(supports-color@7.2.0)):
+    dependencies:
+      mongoose: 8.22.1(@aws-sdk/credential-providers@3.1026.0)(supports-color@7.2.0)
+      mpath: 0.8.4
 
-  mongoose@8.15.1(@aws-sdk/credential-providers@3.1026.0)(supports-color@7.2.0):
+  mongoose-paginate-v2@1.9.4(mongoose@8.22.1(@aws-sdk/credential-providers@3.1026.0)(supports-color@7.2.0)):
+    dependencies:
+      mongoose-lean-virtuals: 1.1.1(mongoose@8.22.1(@aws-sdk/credential-providers@3.1026.0)(supports-color@7.2.0))
+    transitivePeerDependencies:
+      - mongoose
+
+  mongoose@8.22.1(@aws-sdk/credential-providers@3.1026.0)(supports-color@7.2.0):
     dependencies:
       bson: 6.10.4
       kareem: 2.6.3
-      mongodb: 6.16.0(@aws-sdk/credential-providers@3.1026.0)
+      mongodb: 6.20.0(@aws-sdk/credential-providers@3.1026.0)
       mpath: 0.9.0
       mquery: 5.0.0(supports-color@7.2.0)
       ms: 2.1.3
@@ -12782,6 +12801,8 @@ snapshots:
       motion-utils: 12.36.0
 
   motion-utils@12.36.0: {}
+
+  mpath@0.8.4: {}
 
   mpath@0.9.0: {}
 
