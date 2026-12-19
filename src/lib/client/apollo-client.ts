@@ -2,6 +2,8 @@ import { ApolloClient, InMemoryCache, HttpLink, from } from '@apollo/client'
 import { onError } from '@apollo/client/link/error'
 import { setContext } from '@apollo/client/link/context'
 
+import { storeHeaders } from './store-header'
+
 const SERVER_GRAPHQL_URL =
   process.env.GRAPHQL_UPSTREAM_URL ||
   process.env.NEXT_PUBLIC_GRAPHQL_URL ||
@@ -39,6 +41,9 @@ function createApolloClient() {
     return {
       headers: {
         ...headers,
+        // Direct server-side calls pick the tenant here; browser calls go through
+        // the proxy, which sets it authoritatively (and `process.env` is empty there).
+        ...(typeof window === 'undefined' ? storeHeaders() : {}),
         // Add authorization header if user is authenticated
         // 'authorization': token ? `Bearer ${token}` : '',
       }

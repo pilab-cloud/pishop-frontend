@@ -1,3 +1,4 @@
+import { collectionSelectField } from '@/fields/collection-select'
 import type { GlobalConfig } from 'payload'
 
 import { revalidatePromotions } from './hooks/revalidatePromotions'
@@ -140,14 +141,15 @@ export const Promotions: GlobalConfig = {
             condition: (data) => ['featuredProducts', 'bestSellers', 'campaign'].includes(data.sectionType),
           },
         },
-        {
+        collectionSelectField({
           name: 'collection',
-          type: 'text',
-          admin: {
-            description: 'Link to collection from storefront API (for category showcase)',
-            condition: (data) => data.sectionType === 'categoryShowcase',
+          overrides: {
+            admin: {
+              description: 'Collection to link (for category showcase)',
+              condition: (data) => data.sectionType === 'categoryShowcase',
+            },
           },
-        },
+        }),
         {
           name: 'isEnabled',
           type: 'checkbox',

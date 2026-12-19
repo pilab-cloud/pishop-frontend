@@ -80,7 +80,6 @@ export const Header: GlobalConfig = {
               width: '60%',
               required: true,
               overrides: {
-                type: 'select',
                 name: 'collection',
                 label: 'Collection',
               },

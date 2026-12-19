@@ -1,3 +1,4 @@
+import { categorySelectField } from "@/fields/category-select";
 import type { Block } from "payload";
 import { productSelectField } from "@/fields/product-select";
 
@@ -122,13 +123,14 @@ export const BestSellersBlock: Block = {
             description: "Timeframe to consider for best sellers",
           },
         },
-        {
+        categorySelectField({
           name: "category",
-          type: "text",
-          admin: {
-            description: "Limit to specific category from storefront API (optional)",
+          overrides: {
+            admin: {
+              description: "Limit to a specific category (optional)",
+            },
           },
-        },
+        }),
         {
           name: "minSales",
           type: "number",

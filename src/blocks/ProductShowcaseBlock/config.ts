@@ -1,3 +1,5 @@
+import { categorySelectField } from "@/fields/category-select";
+import { collectionSelectField } from "@/fields/collection-select";
 import type { Block } from "payload";
 import { productSelectField } from "@/fields/product-select";
 
@@ -74,22 +76,24 @@ export const ProductShowcaseBlock: Block = {
         description: "How to source the showcase content",
       },
     },
-    {
+    categorySelectField({
       name: "category",
-      type: "text",
-      admin: {
-        description: "Select category to showcase (from storefront API)",
-        condition: (data) => data.showcaseType === "category",
+      overrides: {
+        admin: {
+          description: "Category to showcase",
+          condition: (data) => data.showcaseType === "category",
+        },
       },
-    },
-    {
+    }),
+    collectionSelectField({
       name: "collection",
-      type: "text",
-      admin: {
-        description: "Select collection to showcase (from storefront API)",
-        condition: (data) => data.showcaseType === "collection",
+      overrides: {
+        admin: {
+          description: "Collection to showcase",
+          condition: (data) => data.showcaseType === "collection",
+        },
       },
-    },
+    }),
     {
       name: "promotionalContent",
       type: "relationship",
@@ -165,13 +169,14 @@ export const ProductShowcaseBlock: Block = {
           name: "filterBy",
           type: "group",
           fields: [
-            {
+            categorySelectField({
               name: "category",
-              type: "text",
-              admin: {
-                description: "Filter by category (from storefront API)",
+              overrides: {
+                admin: {
+                  description: "Only show products from this category",
+                },
               },
-            },
+            }),
             {
               name: "priceRange",
               type: "group",

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+import { storeHeaders } from '@/lib/client/store-header'
+
 import { ACCESS_TOKEN_COOKIE } from '../../auth/cookies'
 
 const UPSTREAM_URL =
@@ -13,7 +15,8 @@ const UPSTREAM_URL =
  * The browser never talks to the Go gateway directly: requests go through this
  * route, which attaches the httpOnly access token as a Bearer header. This keeps
  * the token out of JavaScript reach, removes CORS concerns and hides the API
- * host from the client bundle.
+ * host from the client bundle. It also pins the request to the configured store
+ * (`PISHOP_STORE`) so a browser cannot address another tenant.
  */
 export async function POST(req: NextRequest): Promise<Response> {
   const accessToken = req.cookies.get(ACCESS_TOKEN_COOKIE)?.value
@@ -27,6 +30,9 @@ export async function POST(req: NextRequest): Promise<Response> {
         'content-type': 'application/json',
         accept: 'application/json',
         ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
+        // Server-side configuration is the only source of the tenant; any
+        // x-pishop-store header sent by the browser is deliberately dropped.
+        ...storeHeaders(),
       },
       body,
       cache: 'no-store',

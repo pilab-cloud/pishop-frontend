@@ -16,7 +16,8 @@
     "test:e2e:install": "playwright install chromium",
     "payload": "cross-env payload generate:types",
     "importmap": "cross-env payload generate:importmap",
-    "codegen": "graphql-code-generator --config codegen.ts"
+    "codegen": "graphql-code-generator --config codegen.ts",
+    "test:unit": "node --test \"src/**/*.test.ts\""
   },
   "dependencies": {
     "@apollo/client": "^4.1.6",

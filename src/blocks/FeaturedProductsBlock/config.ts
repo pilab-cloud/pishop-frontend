@@ -1,3 +1,4 @@
+import { collectionSelectField } from "@/fields/collection-select";
 import type { Block } from "payload";
 import { productSelectField } from "@/fields/product-select";
 
@@ -55,14 +56,15 @@ export const FeaturedProductsBlock: Block = {
         type: { equals: "featuredProducts" },
       },
     },
-    {
+    collectionSelectField({
       name: "collection",
-      type: "text",
-      admin: {
-        description: "Select collection from storefront API to feature products from",
-        condition: (data) => data.source === "collection",
+      overrides: {
+        admin: {
+          description: "Collection to feature products from",
+          condition: (data) => data.source === "collection",
+        },
       },
-    },
+    }),
     {
       name: "products",
       label: "Products to display",

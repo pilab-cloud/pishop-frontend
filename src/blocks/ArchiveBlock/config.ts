@@ -1,3 +1,4 @@
+import { categorySelectField } from '@/fields/category-select'
 import type { Block } from 'payload'
 
 import {
@@ -56,15 +57,17 @@ export const Archive: Block = {
         },
       ],
     },
-    {
+    categorySelectField({
       name: 'categories',
-      type: 'text',
-      admin: {
-        condition: (_, siblingData) => siblingData.populateBy === 'collection',
-        description: 'Categories from storefront API (comma-separated slugs)',
+      multiple: true,
+      overrides: {
+        label: 'Categories To Show',
+        admin: {
+          condition: (_, siblingData) => siblingData.populateBy === 'collection',
+          description: 'Pick the categories whose items should be listed.',
+        },
       },
-      label: 'Categories To Show',
-    },
+    }),
     {
       name: 'limit',
       type: 'number',
