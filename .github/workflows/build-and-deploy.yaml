@@ -97,9 +97,10 @@ jobs:
           OLD_VERSION=$(node -p "require('./package.json').version")
           echo "Current version: $OLD_VERSION"
 
-          # Bump version using pnpm version command
-          # This command also updates pnpm-lock.yaml and creates a git tag
-          pnpm version --${{ inputs.version_type }} --message "Release: %s [skip ci]" --no-git-tag-version --allow-same-version
+          # Bump package.json only; the commit and tag are created below.
+          # (`pnpm version` does not bump here: it prints Node's version table and
+          # leaves package.json untouched, which made the commit step fail.)
+          npm version "${{ inputs.version_type }}" --no-git-tag-version
 
           # Get the new version after bump
           NEW_VERSION=$(node -p "require('./package.json').version")
