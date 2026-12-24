@@ -1,3 +1,5 @@
+import { whenSibling } from "@/fields/conditions";
+import { withTabs } from "@/fields/tabs";
 import { categorySelectField } from "@/fields/category-select";
 import { collectionSelectField } from "@/fields/collection-select";
 import type { Block } from "payload";
@@ -7,7 +9,7 @@ export const ProductShowcaseBlock: Block = {
   slug: "productShowcase",
   interfaceName: "ProductShowcaseProps",
   imageURL: "/blocks/product-showcase.webp",
-  fields: [
+  fields: withTabs([
     {
       name: "title",
       type: "text",
@@ -81,7 +83,7 @@ export const ProductShowcaseBlock: Block = {
       overrides: {
         admin: {
           description: "Category to showcase",
-          condition: (data) => data.showcaseType === "category",
+          condition: whenSibling("showcaseType", "category"),
         },
       },
     }),
@@ -90,7 +92,7 @@ export const ProductShowcaseBlock: Block = {
       overrides: {
         admin: {
           description: "Collection to showcase",
-          condition: (data) => data.showcaseType === "collection",
+          condition: whenSibling("showcaseType", "collection"),
         },
       },
     }),
@@ -100,7 +102,7 @@ export const ProductShowcaseBlock: Block = {
       relationTo: "promotionalContent",
       admin: {
         description: "Select promotional content to display",
-        condition: (data) => data.source === "promotionalContent",
+        condition: whenSibling("source", "promotionalContent"),
       },
     },
     {
@@ -109,7 +111,7 @@ export const ProductShowcaseBlock: Block = {
       maxRows: 20,
       admin: {
         description: "Products to showcase",
-        condition: (data) => data.source === "manual",
+        condition: whenSibling("source", "manual"),
       },
       fields: [
         productSelectField({
@@ -149,7 +151,7 @@ export const ProductShowcaseBlock: Block = {
       type: "group",
       admin: {
         description: "Settings for dynamic content",
-        condition: (data) => data.source === "dynamic",
+        condition: whenSibling("source", "dynamic"),
       },
       fields: [
         {
@@ -239,7 +241,7 @@ export const ProductShowcaseBlock: Block = {
             { label: "6 Columns", value: "6" },
           ],
           admin: {
-            condition: (data) => ["grid", "masonry"].includes(data.layout?.style),
+            condition: whenSibling("style", "grid", "masonry"),
           },
         },
         {
@@ -346,5 +348,19 @@ export const ProductShowcaseBlock: Block = {
         },
       ],
     },
-  ],
+  ], {
+    Content: [
+      "title",
+      "subtitle",
+      "showcaseType",
+      "source",
+      "category",
+      "collection",
+      "promotionalContent",
+      "products",
+      "dynamicSettings",
+    ],
+    Display: ["layout", "contentSettings"],
+    "Call to action": ["callToAction"],
+  }),
 };

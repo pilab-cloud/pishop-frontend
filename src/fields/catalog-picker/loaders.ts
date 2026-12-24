@@ -57,6 +57,20 @@ function listLoader(getAll: () => Promise<PickerOption[]>): PickerLoader {
   }
 }
 
+const PRODUCT_TTL_MS = 60_000
+const productCache = new Map<string, { at: number; option: PickerOption | null }>()
+
+async function resolveProduct(value: string): Promise<PickerOption | null> {
+  const hit = productCache.get(value)
+  if (hit && Date.now() - hit.at < PRODUCT_TTL_MS) return hit.option
+
+  const product = await client.getProduct(value)
+  const option = product ? { ...productToOption(product), value } : null
+  productCache.set(value, { at: Date.now(), option })
+
+  return option
+}
+
 const productLoader: PickerLoader = {
   search: async (query) => {
     if (!query) {
@@ -67,11 +81,9 @@ const productLoader: PickerLoader = {
     return products.map(productToOption)
   },
   resolve: async (values) => {
-    const products = await Promise.all(values.map((value) => client.getProduct(value)))
+    const options = await Promise.all(values.map(resolveProduct))
 
-    return products.flatMap((product, index) =>
-      product ? [{ ...productToOption(product), value: values[index] }] : [],
-    )
+    return options.filter((option): option is PickerOption => option !== null)
   },
 }
 

@@ -1,3 +1,5 @@
+import { whenSibling } from "@/fields/conditions";
+import { withTabs } from "@/fields/tabs";
 import { categorySelectField } from "@/fields/category-select";
 import type { Block } from "payload";
 import { productSelectField } from "@/fields/product-select";
@@ -6,7 +8,7 @@ export const BestSellersBlock: Block = {
   slug: "bestSellers",
   interfaceName: "BestSellersProps",
   imageURL: "/blocks/best-sellers.webp",
-  fields: [
+  fields: withTabs([
     {
       name: "title",
       type: "text",
@@ -51,7 +53,7 @@ export const BestSellersBlock: Block = {
       relationTo: "promotionalContent",
       admin: {
         description: "Select promotional content with best sellers",
-        condition: (data) => data.source === "promotionalContent",
+        condition: whenSibling("source", "promotionalContent"),
       },
       filterOptions: {
         type: { equals: "bestSellers" },
@@ -64,7 +66,7 @@ export const BestSellersBlock: Block = {
       maxRows: 12,
       admin: {
         description: "Manually selected best-selling products",
-        condition: (data) => data.source === "manual",
+        condition: whenSibling("source", "manual"),
       },
       fields: [
         productSelectField({
@@ -106,7 +108,7 @@ export const BestSellersBlock: Block = {
       type: "group",
       admin: {
         description: "Settings for automatic best seller selection",
-        condition: (data) => data.source === "auto",
+        condition: whenSibling("source", "auto"),
       },
       fields: [
         {
@@ -186,7 +188,7 @@ export const BestSellersBlock: Block = {
           ],
           admin: {
             description: "Number of columns (for grid layout)",
-            condition: (data) => data.displaySettings?.layout === "grid",
+            condition: whenSibling("layout", "grid"),
           },
         },
         {
@@ -252,5 +254,9 @@ export const BestSellersBlock: Block = {
         },
       ],
     },
-  ],
+  ], {
+    Content: ["title", "subtitle", "source", "promotionalContent", "products", "autoSettings"],
+    Display: ["displaySettings"],
+    "Call to action": ["callToAction"],
+  }),
 };

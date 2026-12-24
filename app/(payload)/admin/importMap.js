@@ -1,5 +1,6 @@
 import { TagsComponent as TagsComponent_e1e25b03da40ac6104a2fa26899ffbfd } from '@/fields/tags/TagsComponent'
 import { ProductPickerField as ProductPickerField_f346b44fdb68122b30b1f4628f93f68f } from '@/fields/catalog-picker/PickerField'
+import { ProductRowLabel as ProductRowLabel_0b4c80c5f21140e871ad7d38a2326113 } from '@/fields/catalog-picker/RowLabel'
 import { CollectionPickerField as CollectionPickerField_f346b44fdb68122b30b1f4628f93f68f } from '@/fields/catalog-picker/PickerField'
 import { CategoryPickerField as CategoryPickerField_f346b44fdb68122b30b1f4628f93f68f } from '@/fields/catalog-picker/PickerField'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -38,6 +39,7 @@ import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } f
 export const importMap = {
   "@/fields/tags/TagsComponent#TagsComponent": TagsComponent_e1e25b03da40ac6104a2fa26899ffbfd,
   "@/fields/catalog-picker/PickerField#ProductPickerField": ProductPickerField_f346b44fdb68122b30b1f4628f93f68f,
+  "@/fields/catalog-picker/RowLabel#ProductRowLabel": ProductRowLabel_0b4c80c5f21140e871ad7d38a2326113,
   "@/fields/catalog-picker/PickerField#CollectionPickerField": CollectionPickerField_f346b44fdb68122b30b1f4628f93f68f,
   "@/fields/catalog-picker/PickerField#CategoryPickerField": CategoryPickerField_f346b44fdb68122b30b1f4628f93f68f,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,

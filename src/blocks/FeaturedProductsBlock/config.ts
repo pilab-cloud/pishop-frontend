@@ -1,3 +1,5 @@
+import { whenSibling } from "@/fields/conditions";
+import { withTabs } from "@/fields/tabs";
 import { collectionSelectField } from "@/fields/collection-select";
 import type { Block } from "payload";
 import { productSelectField } from "@/fields/product-select";
@@ -6,7 +8,7 @@ export const FeaturedProductsBlock: Block = {
   slug: "featuredProducts",
   interfaceName: "FeaturedProductsProps",
   imageURL: "/blocks/featured-items.webp",
-  fields: [
+  fields: withTabs([
     {
       name: "title",
       type: "text",
@@ -50,7 +52,7 @@ export const FeaturedProductsBlock: Block = {
       relationTo: "promotionalContent",
       admin: {
         description: "Select promotional content to display",
-        condition: (data) => data.source === "promotionalContent",
+        condition: whenSibling("source", "promotionalContent"),
       },
       filterOptions: {
         type: { equals: "featuredProducts" },
@@ -61,7 +63,7 @@ export const FeaturedProductsBlock: Block = {
       overrides: {
         admin: {
           description: "Collection to feature products from",
-          condition: (data) => data.source === "collection",
+          condition: whenSibling("source", "collection"),
         },
       },
     }),
@@ -72,7 +74,7 @@ export const FeaturedProductsBlock: Block = {
       maxRows: 12,
       admin: {
         description: "Manually selected products to feature",
-        condition: (data) => data.source === "manual",
+        condition: whenSibling("source", "manual"),
       },
       fields: [
         productSelectField({
@@ -161,7 +163,7 @@ export const FeaturedProductsBlock: Block = {
           ],
           admin: {
             description: "Number of columns (for grid layout)",
-            condition: (data) => data.displaySettings?.layout === "grid",
+            condition: whenSibling("layout", "grid"),
           },
         },
         {
@@ -226,5 +228,9 @@ export const FeaturedProductsBlock: Block = {
         },
       ],
     },
-  ],
+  ], {
+    Content: ["title", "subtitle", "source", "promotionalContent", "collection", "products"],
+    Display: ["displaySettings"],
+    "Call to action": ["callToAction"],
+  }),
 };

@@ -1,3 +1,4 @@
+import { whenSibling } from '@/fields/conditions'
 import { collectionSelectField } from '@/fields/collection-select'
 import type { GlobalConfig } from 'payload'
 
@@ -138,7 +139,7 @@ export const Promotions: GlobalConfig = {
           relationTo: 'promotionalContent',
           admin: {
             description: 'Link to promotional content (if applicable)',
-            condition: (data) => ['featuredProducts', 'bestSellers', 'campaign'].includes(data.sectionType),
+            condition: whenSibling('sectionType', 'featuredProducts', 'bestSellers', 'campaign'),
           },
         },
         collectionSelectField({
@@ -146,7 +147,7 @@ export const Promotions: GlobalConfig = {
           overrides: {
             admin: {
               description: 'Collection to link (for category showcase)',
-              condition: (data) => data.sectionType === 'categoryShowcase',
+              condition: whenSibling('sectionType', 'categoryShowcase'),
             },
           },
         }),
