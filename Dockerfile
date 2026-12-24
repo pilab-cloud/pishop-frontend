@@ -1,9 +1,9 @@
 # Single stage runtime — the app is compiled before the image is built (CI runs
 # `next build`), and the standalone server output is copied in below.
-FROM node:22-bookworm-slim AS runner
+FROM docker.io/library/node:22-bookworm-slim AS runner
 
 LABEL org.opencontainers.image.authors="Paal Gyula <gyula@pilab.hu>"
-LABEL org.opencontainers.image.source="https://github.com/pilab-dev/pishop-frontend"
+LABEL org.opencontainers.image.source="https://github.com/pilab-cloud/pishop-frontend"
 LABEL org.opencontainers.image.description="Pishop frontend"
 LABEL org.opencontainers.image.title="Pishop frontend"
 LABEL org.opencontainers.image.version="1.0.0"
