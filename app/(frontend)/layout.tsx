@@ -27,6 +27,7 @@ import { Metadata, Viewport } from 'next'
 import { Providers } from './providers'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import { getLocale } from '@/i18n/server'
+import { WebMcpProvider } from '@/components/agent/WebMcpProvider'
 
 const gaId = process.env.NEXT_PUBLIC_GA_ID
 
@@ -73,6 +74,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body className={clsx('bg-background font-sans antialiased')}>
         <I18nProvider locale={locale}>
+          <WebMcpProvider locale={locale} />
           <AppErrorBoundary>
             <Providers themeProps={{ forcedTheme: 'light' }}>
               <CartProvider>
