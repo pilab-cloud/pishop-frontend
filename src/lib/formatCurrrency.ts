@@ -4,11 +4,17 @@ export function formatCurrency(
   locale = "hu-HU",
 ) {
   try {
+    const digits =
+      new Intl.NumberFormat("en", {
+        style: "currency",
+        currency: currencyCode,
+      }).resolvedOptions().maximumFractionDigits ?? 2;
+
     const formatter = new Intl.NumberFormat(locale, {
       style: "currency",
       currency: currencyCode,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
     });
 
     return formatter.format(amount);

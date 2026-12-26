@@ -9,6 +9,7 @@ import { ArrowLeft, ArrowRight, MapPin } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { useTranslation } from 'react-i18next'
 import { formatCurrency } from '@/lib/formatCurrrency'
+import type { FoxPostPoint } from '@/components/ui/foxpost-select-combobox'
 
 // Dynamically import heavy components to reduce initial bundle size
 const FloatingLabelInput = dynamic(
@@ -47,6 +48,7 @@ interface CheckoutShippingFormProps {
   formData: CheckoutFormData
   formErrors: Record<string, string>
   onInputChange: (field: string, value: string) => void
+  onFoxPostSelect?: (point: FoxPostPoint | undefined) => void
   onAddressChange: (
     addressType: 'shippingAddress' | 'billingAddress',
     field: string,
@@ -61,13 +63,17 @@ export const CheckoutShippingForm = ({
   formData,
   formErrors,
   onInputChange,
+  onFoxPostSelect,
   onAddressChange,
   onBillingSameChange,
   onBack,
   onNext,
 }: CheckoutShippingFormProps) => {
   const { t } = useTranslation('checkout')
-  const isParcelBox = formData.shippingMethod === 'foxpost' || formData.shippingMethod === 'gls'
+  const isParcelBox =
+    formData.shippingMethod === 'foxpost' || formData.shippingMethod === 'dpd-pickup'
+  const isHomeDelivery =
+    formData.shippingMethod === 'dpd' || formData.shippingMethod === 'foxpost-home'
   const billingSameAsShipping = formData.invoiceSameAsShipping && !isParcelBox
   return (
     <div className="space-y-6">
@@ -92,11 +98,11 @@ export const CheckoutShippingForm = ({
                 </div>
               </label>
               <label className="flex items-center space-x-3 p-4 border border-border cursor-pointer hover:bg-muted has-[[data-state=checked]]:border-foreground">
-                <RadioGroupItem value="gls" />
+                <RadioGroupItem value="dpd-pickup" />
                 <div className="flex-1">
-                  <div className="font-medium">{t('shipping.glsName')}</div>
-                  <div className="text-sm text-muted-foreground">{t('shipping.glsDesc')}</div>
-                  <div className="text-sm font-medium text-success">{t('shipping.free')}</div>
+                  <div className="font-medium">{t('shipping.dpdPickupName')}</div>
+                  <div className="text-sm text-muted-foreground">{t('shipping.dpdPickupDesc')}</div>
+                  <div className="text-sm font-medium">{formatCurrency(1290, 'HUF')}</div>
                 </div>
               </label>
             </div>
@@ -109,19 +115,19 @@ export const CheckoutShippingForm = ({
             </h4>
             <div className="space-y-2">
               <label className="flex items-center space-x-3 p-4 border border-border cursor-pointer hover:bg-muted has-[[data-state=checked]]:border-foreground">
-                <RadioGroupItem value="mpl" />
+                <RadioGroupItem value="dpd" />
                 <div className="flex-1">
-                  <div className="font-medium">{t('shipping.mplName')}</div>
-                  <div className="text-sm text-muted-foreground">{t('shipping.mplDesc')}</div>
+                  <div className="font-medium">{t('shipping.dpdName')}</div>
+                  <div className="text-sm text-muted-foreground">{t('shipping.dpdDesc')}</div>
                   <div className="text-sm font-medium">{formatCurrency(1990, 'HUF')}</div>
                 </div>
               </label>
               <label className="flex items-center space-x-3 p-4 border border-border cursor-pointer hover:bg-muted has-[[data-state=checked]]:border-foreground">
-                <RadioGroupItem value="sameday" />
+                <RadioGroupItem value="foxpost-home" />
                 <div className="flex-1">
-                  <div className="font-medium">{t('shipping.samedayName')}</div>
-                  <div className="text-sm text-muted-foreground">{t('shipping.samedayDesc')}</div>
-                  <div className="text-sm font-medium">{formatCurrency(2990, 'HUF')}</div>
+                  <div className="font-medium">{t('shipping.foxpostHomeName')}</div>
+                  <div className="text-sm text-muted-foreground">{t('shipping.foxpostHomeDesc')}</div>
+                  <div className="text-sm font-medium">{formatCurrency(1990, 'HUF')}</div>
                 </div>
               </label>
             </div>
@@ -139,6 +145,7 @@ export const CheckoutShippingForm = ({
               <FoxPostSelectCombobox
                 value={formData.shippingDestination || ''}
                 onChange={(value: string) => onInputChange('shippingDestination', value)}
+                onPointSelect={onFoxPostSelect}
                 placeholder={t('shipping.foxpostSearch')}
                 className={formErrors.shippingDestination ? 'border-destructive' : ''}
               />
@@ -150,33 +157,71 @@ export const CheckoutShippingForm = ({
           </div>
         )}
 
-        {/* Destination Selection for GLS */}
-        {formData.shippingMethod === 'gls' && (
+        {/* Destination Selection for DPD Pickup */}
+        {formData.shippingMethod === 'dpd-pickup' && (
           <div className="space-y-3">
-            <h4 className="font-medium">{t('shipping.selectGls')}</h4>
-            <div className="space-y-2">
-              <FloatingLabelInput
-                id="shippingDestination"
-                label={t('shipping.glsLocation')}
-                type="text"
-                value={formData.shippingDestination || ''}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                  onInputChange('shippingDestination', e.target.value)
-                }
-                placeholder={t('shipping.glsPlaceholder')}
-                required
-                className={formErrors.shippingDestination ? 'border-destructive' : ''}
-              />
-              {formErrors.shippingDestination && (
-                <p className="text-sm text-destructive mt-1">{formErrors.shippingDestination}</p>
-              )}
-              <p className="text-sm text-muted-foreground">{t('shipping.glsHint')}</p>
+            <h4 className="font-medium">{t('shipping.selectDpdPickup')}</h4>
+            <div className="space-y-3">
+              <div>
+                <FloatingLabelInput
+                  id="shippingDestination"
+                  label={t('shipping.dpdPickupLocation')}
+                  type="text"
+                  value={formData.shippingDestination || ''}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    onInputChange('shippingDestination', e.target.value)
+                  }
+                  placeholder={t('shipping.dpdPickupPlaceholder')}
+                  required
+                  className={formErrors.shippingDestination ? 'border-destructive' : ''}
+                />
+                {formErrors.shippingDestination && (
+                  <p className="text-sm text-destructive mt-1">{formErrors.shippingDestination}</p>
+                )}
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <FloatingLabelInput
+                    id="shippingCity"
+                    label={t('shipping.city')}
+                    type="text"
+                    value={formData.shippingAddress.city}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                      onAddressChange('shippingAddress', 'city', e.target.value)
+                    }
+                    placeholder={t('shipping.cityPh')}
+                    required
+                    className={formErrors.shippingCity ? 'border-destructive' : ''}
+                  />
+                  {formErrors.shippingCity && (
+                    <p className="text-sm text-destructive mt-1">{formErrors.shippingCity}</p>
+                  )}
+                </div>
+                <div>
+                  <FloatingLabelInput
+                    id="shippingZip"
+                    label={t('shipping.zip')}
+                    type="text"
+                    value={formData.shippingAddress.zip}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                      onAddressChange('shippingAddress', 'zip', e.target.value)
+                    }
+                    placeholder={t('shipping.zipPh')}
+                    required
+                    className={formErrors.shippingZip ? 'border-destructive' : ''}
+                  />
+                  {formErrors.shippingZip && (
+                    <p className="text-sm text-destructive mt-1">{formErrors.shippingZip}</p>
+                  )}
+                </div>
+              </div>
+              <p className="text-sm text-muted-foreground">{t('shipping.dpdPickupHint')}</p>
             </div>
           </div>
         )}
 
         {/* Shipping Address for Home Delivery */}
-        {(formData.shippingMethod === 'mpl' || formData.shippingMethod === 'sameday') && (
+        {isHomeDelivery && (
           <div className="space-y-4">
             <Separator />
             <h4 className="text-lg font-semibold">{t('shipping.deliveryAddress')}</h4>

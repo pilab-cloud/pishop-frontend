@@ -6,9 +6,10 @@ import { client } from '@/lib/client'
 import { CheckoutSession } from '@/lib/client/types'
 import { useCartStore } from '@/store/cart-store'
 import { CreditCard, MapPin, Truck } from 'lucide-react'
-import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { FoxPostPoint } from '@/components/ui/foxpost-select-combobox'
 import { CheckoutEmptyCart } from './CheckoutEmptyCart'
 import { CheckoutInformationForm } from './CheckoutInformationForm'
 import { CheckoutShippingForm } from './CheckoutShippingForm'
@@ -46,15 +47,25 @@ interface CheckoutFormData {
   billingTaxId: string
 }
 
-export function CheckoutContent() {
+interface CheckoutContentProps {
+  stripePublishableKey?: string
+}
+
+export function CheckoutContent({ stripePublishableKey }: CheckoutContentProps = {}) {
   const { t } = useTranslation('checkout')
   const { cart, isLoading, error, init, refresh, setShippingMethod } = useCartStore()
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const completeCheckoutId = searchParams.get('complete_checkout')
+  const handledRedirectRef = useRef<string | null>(null)
 
   const [currentStep, setCurrentStep] = useState(1)
   const [checkoutSession, setCheckoutSession] = useState<CheckoutSession | null>(null)
   const [loadingSession, setLoadingSession] = useState(false)
   const [paymentProcessing, setPaymentProcessing] = useState(false)
+  const [completingRedirect, setCompletingRedirect] = useState(Boolean(completeCheckoutId))
+  const [foxpostPoint, setFoxpostPoint] = useState<FoxPostPoint | undefined>(undefined)
+  const lastSyncedShippingKeyRef = useRef<string>('')
   const [couponCode, setCouponCode] = useState('')
   const [couponLoading, setCouponLoading] = useState(false)
   const [couponError, setCouponError] = useState<string | null>(null)
@@ -101,43 +112,89 @@ export function CheckoutContent() {
   }, [init])
 
   useEffect(() => {
-    if (cart && formData.shippingMethod) {
-      const updateShipping = async () => {
-        try {
-          let destination = {}
-          if (
-            (formData.shippingMethod === 'foxpost' || formData.shippingMethod === 'gls') &&
-            formData.shippingDestination
-          ) {
-            destination = {
-              parcelBox: { id: formData.shippingDestination },
-            }
-          } else if (formData.shippingMethod === 'mpl' || formData.shippingMethod === 'sameday') {
-            destination = {
-              address: {
-                address: {
-                  ...formData.shippingAddress,
-                  firstName: formData.firstName.trim(),
-                  lastName: formData.lastName.trim(),
-                },
-                contactName: `${formData.firstName} ${formData.lastName}`.trim(),
-              },
-            }
-          }
-          await setShippingMethod(formData.shippingMethod, destination)
-        } catch (error) {
-          console.error('Failed to update shipping method:', error)
+    if (!completeCheckoutId || handledRedirectRef.current === completeCheckoutId) return
+    handledRedirectRef.current = completeCheckoutId
+
+    const finalizeRedirect = async () => {
+      setCompletingRedirect(true)
+      setPaymentProcessing(true)
+      setCheckoutError(null)
+      try {
+        const updatedSession = await client.processPayment(completeCheckoutId)
+        if (updatedSession.status === 'PAYMENT_SUCCEEDED') {
+          const order = await client.createOrder(completeCheckoutId)
+          refresh().catch(() => {})
+          router.replace(`/order-confirmation?order_id=${order.id}`)
+          return
         }
+        setCheckoutError('Payment could not be confirmed. Please try again.')
+        setCompletingRedirect(false)
+      } catch (error) {
+        console.error('Error finalizing redirected payment:', error)
+        setCheckoutError(
+          error instanceof Error
+            ? error.message
+            : 'An error occurred while finalizing your order.',
+        )
+        setCompletingRedirect(false)
+      } finally {
+        setPaymentProcessing(false)
       }
-      updateShipping()
     }
+
+    void finalizeRedirect()
+  }, [completeCheckoutId, refresh, router])
+
+  const cartId = cart?.id
+
+  useEffect(() => {
+    if (!cartId || !formData.shippingMethod) return
+
+    const method = formData.shippingMethod
+    const isPickup = method === 'foxpost' || method === 'dpd-pickup'
+    const destinationKey = isPickup
+      ? `${cartId}|${method}|${formData.shippingDestination || ''}|${formData.shippingAddress.city}|${formData.shippingAddress.zip}`
+      : `${cartId}|${method}|${formData.shippingAddress.address1}|${formData.shippingAddress.city}|${formData.shippingAddress.province}|${formData.shippingAddress.zip}|${formData.firstName}|${formData.lastName}`
+
+    if (lastSyncedShippingKeyRef.current === destinationKey) return
+    lastSyncedShippingKeyRef.current = destinationKey
+
+    const updateShipping = async () => {
+      try {
+        let destination = {}
+        if (method === 'foxpost' && formData.shippingDestination) {
+          destination = {
+            parcelBox: { id: formData.shippingDestination },
+          }
+        } else if (method === 'dpd-pickup' && formData.shippingDestination) {
+          destination = {
+            pickupPoint: { id: formData.shippingDestination },
+          }
+        } else if (method === 'dpd' || method === 'foxpost-home') {
+          destination = {
+            address: {
+              address: {
+                ...formData.shippingAddress,
+                firstName: formData.firstName.trim(),
+                lastName: formData.lastName.trim(),
+              },
+              contactName: `${formData.firstName} ${formData.lastName}`.trim(),
+            },
+          }
+        }
+        await setShippingMethod(method, destination)
+      } catch (error) {
+        console.error('Failed to update shipping method:', error)
+      }
+    }
+    updateShipping()
   }, [
+    cartId,
     formData.shippingMethod,
     formData.shippingDestination,
     formData.shippingAddress,
     formData.firstName,
     formData.lastName,
-    cart,
     setShippingMethod,
   ])
 
@@ -153,17 +210,22 @@ export function CheckoutContent() {
     return Object.keys(errors).length === 0
   }
 
+  const isParcelBoxMethod = () =>
+    formData.shippingMethod === 'foxpost' || formData.shippingMethod === 'dpd-pickup'
+
   const validateShippingInfo = () => {
     const errors: Record<string, string> = {}
 
-    if (
-      (formData.shippingMethod === 'foxpost' || formData.shippingMethod === 'gls') &&
-      !formData.shippingDestination?.trim()
-    ) {
+    if (isParcelBoxMethod() && !formData.shippingDestination?.trim()) {
       errors.shippingDestination = t('errors.pickup')
     }
 
-    if (formData.shippingMethod === 'mpl' || formData.shippingMethod === 'sameday') {
+    if (formData.shippingMethod === 'dpd-pickup') {
+      if (!formData.shippingAddress.city.trim()) errors.shippingCity = t('errors.city')
+      if (!formData.shippingAddress.zip.trim()) errors.shippingZip = t('errors.zip')
+    }
+
+    if (formData.shippingMethod === 'dpd' || formData.shippingMethod === 'foxpost-home') {
       if (!formData.shippingAddress.address1.trim()) errors.shippingAddress1 = t('errors.address')
       if (!formData.shippingAddress.city.trim()) errors.shippingCity = t('errors.city')
       if (!formData.shippingAddress.province.trim()) errors.shippingProvince = t('errors.province')
@@ -184,8 +246,41 @@ export function CheckoutContent() {
     return Object.keys(errors).length === 0
   }
 
-  const isParcelBoxMethod = () =>
-    formData.shippingMethod === 'foxpost' || formData.shippingMethod === 'gls'
+  const buildResolvedShippingAddress = () => {
+    const recipient = {
+      firstName: formData.firstName.trim(),
+      lastName: formData.lastName.trim(),
+    }
+
+    if (formData.shippingMethod === 'foxpost' && foxpostPoint) {
+      return {
+        ...recipient,
+        address1: `FoxPost: ${foxpostPoint.name} (${foxpostPoint.operator_id}) - ${foxpostPoint.address}`,
+        address2: '',
+        city: foxpostPoint.city,
+        province: foxpostPoint.city,
+        zip: foxpostPoint.zip,
+        country: 'HU',
+      }
+    }
+
+    if (formData.shippingMethod === 'dpd-pickup') {
+      return {
+        ...recipient,
+        address1: `DPD Pickup: ${formData.shippingDestination?.trim() || ''}`,
+        address2: '',
+        city: formData.shippingAddress.city.trim(),
+        province: formData.shippingAddress.city.trim(),
+        zip: formData.shippingAddress.zip.trim(),
+        country: 'HU',
+      }
+    }
+
+    return {
+      ...formData.shippingAddress,
+      ...recipient,
+    }
+  }
 
   const buildCustomerData = () => {
     const recipient = {
@@ -196,9 +291,10 @@ export function CheckoutContent() {
     // Parcel-box deliveries have no street address, so they always need an
     // explicitly entered billing address even if "same as shipping" is ticked.
     const billingSameAsShipping = formData.invoiceSameAsShipping && !isParcelBoxMethod()
+    const resolvedShippingAddress = buildResolvedShippingAddress()
 
     const billingAddress = billingSameAsShipping
-      ? { ...formData.shippingAddress, ...recipient }
+      ? { ...resolvedShippingAddress }
       : { ...formData.billingAddress, ...recipient }
 
     return {
@@ -207,10 +303,7 @@ export function CheckoutContent() {
       lastName: formData.lastName.trim(),
       phone: formData.phone.trim() || undefined,
       isGuest: true,
-      shippingAddress: {
-        ...formData.shippingAddress,
-        ...recipient,
-      },
+      shippingAddress: resolvedShippingAddress,
       billingAddress: {
         ...billingAddress,
         company: formData.billingCompany.trim() || undefined,
@@ -218,34 +311,36 @@ export function CheckoutContent() {
     }
   }
 
-  // The billing tax number has no dedicated GraphQL input field, so it travels
-  // in the checkout metadata (and is available to order processing).
+  // The billing tax number, shipping method, and selected pickup point travel
+  // in checkout metadata so order creation persists them.
   const buildCheckoutMetadata = () => {
+    const metadata: Record<string, string> = {
+      shippingMethod: formData.shippingMethod,
+    }
     const taxId = formData.billingTaxId.trim()
-    return taxId ? { taxId } : undefined
+    if (taxId) metadata.taxId = taxId
+    if (formData.shippingMethod === 'foxpost') {
+      const pointId = foxpostPoint?.operator_id || formData.shippingDestination?.trim()
+      if (pointId) metadata.pickupPointId = pointId
+    } else if (formData.shippingMethod === 'dpd-pickup') {
+      const pointId = formData.shippingDestination?.trim()
+      if (pointId) metadata.pickupPointId = pointId
+    }
+    return metadata
   }
 
   const buildShippingData = () => ({
     methodId: formData.shippingMethod,
-    address: {
-      ...formData.shippingAddress,
-      firstName: formData.firstName.trim(),
-      lastName: formData.lastName.trim(),
-    },
+    address: buildResolvedShippingAddress(),
   })
 
-  // Creates the checkout session (and its Stripe PaymentIntent + clientSecret)
-  // once, when the user first reaches the payment step, so Stripe Elements
-  // has a clientSecret to mount against before any card details are entered.
+  // Creates or refreshes the checkout session (and its Stripe PaymentIntent +
+  // clientSecret) whenever the user enters the payment step so any shipping
+  // method or address changes are reflected before Stripe Elements mounts.
   const goToPayment = async () => {
     if (!validateShippingInfo()) return
     if (!cart) {
       setCheckoutError('Cart not available. Please refresh the page.')
-      return
-    }
-
-    if (checkoutSession) {
-      setCurrentStep(3)
       return
     }
 
@@ -457,6 +552,10 @@ export function CheckoutContent() {
     }
   }
 
+  if (completingRedirect) {
+    return <CheckoutLoading />
+  }
+
   if (isLoading && !cart) {
     return <CheckoutLoading />
   }
@@ -567,6 +666,7 @@ export function CheckoutContent() {
                       }}
                       formErrors={formErrors}
                       onInputChange={handleInputChange}
+                      onFoxPostSelect={setFoxpostPoint}
                       onAddressChange={handleAddressChange}
                       onBillingSameChange={(same) =>
                         setFormData((prev) => ({ ...prev, invoiceSameAsShipping: same }))
@@ -587,6 +687,9 @@ export function CheckoutContent() {
                   {currentStep === 3 && (
                     <CheckoutPaymentForm
                       clientSecret={checkoutSession?.payment?.clientSecret ?? null}
+                      checkoutSessionId={checkoutSession?.id ?? null}
+                      stripePublishableKey={stripePublishableKey}
+                      loadingSession={loadingSession}
                       zeroTotal={(checkoutSession?.totals?.total?.amount ?? -1) === 0}
                       paymentProcessing={paymentProcessing || loadingSession}
                       onBack={() => setCurrentStep(2)}

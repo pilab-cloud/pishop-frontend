@@ -4,13 +4,16 @@ import { Button } from '@/components/ui/button'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { FancyTitle } from '@/components/fancy-title'
 import { getStripe } from '@/lib/stripe'
-import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
+import { CheckoutElementsProvider, PaymentElement, useCheckout } from '@stripe/react-stripe-js/checkout'
 import { CheckCircle, Loader2 } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 interface CheckoutPaymentFormProps {
   clientSecret: string | null
+  checkoutSessionId?: string | null
+  stripePublishableKey?: string
+  loadingSession?: boolean
   zeroTotal?: boolean
   paymentProcessing: boolean
   onBack: () => void
@@ -48,31 +51,47 @@ function ComingSoonOption({
 }
 
 function StripeCardSection({
+  checkoutSessionId,
   paymentProcessing,
   onBack,
   onPlaceOrder,
-}: Pick<CheckoutPaymentFormProps, 'paymentProcessing' | 'onBack' | 'onPlaceOrder'>) {
+}: Pick<
+  CheckoutPaymentFormProps,
+  'checkoutSessionId' | 'paymentProcessing' | 'onBack' | 'onPlaceOrder'
+>) {
   const { t } = useTranslation('checkout')
-  const stripe = useStripe()
-  const elements = useElements()
+  const checkoutState = useCheckout()
+  const [elementReady, setElementReady] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [confirming, setConfirming] = useState(false)
   const [stripeError, setStripeError] = useState<string | null>(null)
 
   const submitting = confirming || paymentProcessing
+  const checkoutReady = checkoutState.type === 'success' && elementReady && !loadError
+  const displayError =
+    stripeError || loadError || (checkoutState.type === 'error' ? checkoutState.error.message : null)
 
   const handleSubmit = async () => {
-    if (!stripe || !elements) return
+    if (checkoutState.type !== 'success') return
+    const { checkout } = checkoutState
 
     setStripeError(null)
     setConfirming(true)
     try {
-      const { error } = await stripe.confirmPayment({
-        elements,
+      const returnUrl =
+        typeof window !== 'undefined'
+          ? checkoutSessionId
+            ? `${window.location.origin}${window.location.pathname}?complete_checkout=${encodeURIComponent(checkoutSessionId)}`
+            : `${window.location.origin}${window.location.pathname}`
+          : undefined
+
+      const result = await checkout.confirm({
         redirect: 'if_required',
+        ...(returnUrl ? { returnUrl } : {}),
       })
 
-      if (error) {
-        setStripeError(error.message || t('errors.paymentFailed'))
+      if (result.type === 'error') {
+        setStripeError(result.error.message || t('errors.paymentFailed'))
         return
       }
 
@@ -84,15 +103,18 @@ function StripeCardSection({
 
   return (
     <div className="space-y-4">
-      <PaymentElement />
-      {stripeError && <p className="text-sm text-destructive">{stripeError}</p>}
+      <PaymentElement
+        onReady={() => setElementReady(true)}
+        onLoadError={(e) => setLoadError(e.error?.message || t('errors.paymentFailed'))}
+      />
+      {displayError && <p className="text-sm text-destructive">{displayError}</p>}
       <div className="flex justify-between pt-4">
         <Button variant="outline" onClick={onBack} size="lg" disabled={submitting}>
           {t('payment.backToShipping')}
         </Button>
         <Button
           onClick={handleSubmit}
-          disabled={!stripe || !elements || submitting}
+          disabled={!checkoutReady || submitting}
           size="lg"
           className="min-w-[160px]"
         >
@@ -115,12 +137,23 @@ function StripeCardSection({
 
 export const CheckoutPaymentForm = ({
   clientSecret,
+  checkoutSessionId,
+  stripePublishableKey,
+  loadingSession = false,
   zeroTotal = false,
   paymentProcessing,
   onBack,
   onPlaceOrder,
 }: CheckoutPaymentFormProps) => {
   const { t } = useTranslation('checkout')
+  const stripePromise = useMemo(
+    () => (stripePublishableKey ? getStripe(stripePublishableKey) : null),
+    [stripePublishableKey],
+  )
+  const checkoutOptions = useMemo(
+    () => (clientSecret ? { clientSecret } : null),
+    [clientSecret],
+  )
   return (
     <div className="space-y-6">
       <div className="space-y-4">
@@ -141,7 +174,7 @@ export const CheckoutPaymentForm = ({
 
             {zeroTotal ? (
               <div className="space-y-4">
-                <div className="rounded-md border border-success/20 bg-success/10 p-4">
+                <div className="rounded-none border border-success/20 bg-success/10 p-4">
                   <p className="font-medium text-success">{t('payment.noPaymentRequired')}</p>
                   <p className="text-sm text-success/80 mt-1">
                     {t('payment.coveredByGiftCard')}
@@ -171,15 +204,7 @@ export const CheckoutPaymentForm = ({
                   </Button>
                 </div>
               </div>
-            ) : clientSecret ? (
-              <Elements stripe={getStripe()} options={{ clientSecret }}>
-                <StripeCardSection
-                  paymentProcessing={paymentProcessing}
-                  onBack={onBack}
-                  onPlaceOrder={onPlaceOrder}
-                />
-              </Elements>
-            ) : (
+            ) : loadingSession ? (
               <div className="space-y-4">
                 <div className="flex items-center justify-center py-8 text-muted-foreground">
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -191,6 +216,30 @@ export const CheckoutPaymentForm = ({
                   </Button>
                 </div>
               </div>
+            ) : !stripePublishableKey || !clientSecret ? (
+              <div className="space-y-4">
+                <div className="rounded-none border border-destructive/30 bg-destructive/10 p-4">
+                  <p className="text-sm text-destructive">{t('payment.stripeNotConfigured')}</p>
+                </div>
+                <div className="flex justify-start">
+                  <Button variant="outline" onClick={onBack} size="lg">
+                    {t('payment.backToShipping')}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <CheckoutElementsProvider
+                key={clientSecret}
+                stripe={stripePromise}
+                options={checkoutOptions!}
+              >
+                <StripeCardSection
+                  checkoutSessionId={checkoutSessionId}
+                  paymentProcessing={paymentProcessing}
+                  onBack={onBack}
+                  onPlaceOrder={onPlaceOrder}
+                />
+              </CheckoutElementsProvider>
             )}
           </div>
 

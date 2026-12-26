@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 
-interface FoxPostPoint {
+export interface FoxPostPoint {
   place_id: number
   operator_id: string
   name: string
@@ -31,13 +31,20 @@ interface FoxPostPoint {
 interface FoxPostSelectComboboxProps {
   value?: string
   onChange?: (value: string) => void
+  onPointSelect?: (point: FoxPostPoint | undefined) => void
   placeholder?: string
   className?: string
+}
+
+function matchesFoxPostPoint(point: FoxPostPoint, rawValue?: string): boolean {
+  if (!rawValue) return false
+  return point.operator_id === rawValue || point.place_id.toString() === rawValue
 }
 
 export function FoxPostSelectCombobox({
   value,
   onChange,
+  onPointSelect,
   placeholder = 'Select FoxPost pickup point...',
   className,
 }: FoxPostSelectComboboxProps) {
@@ -46,7 +53,7 @@ export function FoxPostSelectCombobox({
   const [error, setError] = React.useState<string | null>(null)
   const [searchTerm, setSearchTerm] = React.useState('')
 
-  const selectedPoint = pickupPoints.find((point) => point.place_id.toString() === value)
+  const selectedPoint = pickupPoints.find((point) => matchesFoxPostPoint(point, value))
 
   React.useEffect(() => {
     const fetchPickupPoints = async () => {
@@ -72,6 +79,28 @@ export function FoxPostSelectCombobox({
 
     fetchPickupPoints()
   }, [])
+
+  const notifiedValueRef = React.useRef<string | undefined>(undefined)
+  React.useEffect(() => {
+    if (!value || pickupPoints.length === 0) return
+    if (notifiedValueRef.current === value) return
+    const match = pickupPoints.find((point) => matchesFoxPostPoint(point, value))
+    if (match) {
+      notifiedValueRef.current = match.operator_id
+      if (value !== match.operator_id) {
+        onChange?.(match.operator_id)
+      }
+      onPointSelect?.(match)
+    }
+  }, [onChange, onPointSelect, pickupPoints, value])
+
+  const handleValueChange = (nextValue: string) => {
+    notifiedValueRef.current = nextValue
+    onChange?.(nextValue)
+    if (onPointSelect) {
+      onPointSelect(pickupPoints.find((point) => matchesFoxPostPoint(point, nextValue)))
+    }
+  }
 
   // Filter points based on search term
   const filteredPoints = React.useMemo(() => {
@@ -118,7 +147,11 @@ export function FoxPostSelectCombobox({
         />
       </div>
 
-      <Select value={value} onValueChange={onChange} disabled={loading}>
+      <Select
+        value={selectedPoint ? selectedPoint.operator_id : value}
+        onValueChange={handleValueChange}
+        disabled={loading}
+      >
         <SelectTrigger className={cn('w-full min-h-[44px] h-auto', className)}>
           <SelectValue
             placeholder={
@@ -137,7 +170,7 @@ export function FoxPostSelectCombobox({
             </div>
           )}
           {filteredPoints.map((point) => (
-            <SelectItem key={point.place_id} value={point.place_id.toString()}>
+            <SelectItem key={point.operator_id || point.place_id} value={point.operator_id}>
               <div className="flex flex-col py-1">
                 <span className="font-medium text-sm leading-tight">{point.name}</span>
                 <span className="text-xs text-muted-foreground leading-tight">
