@@ -84,7 +84,7 @@ export async function generateMetadata(props: {
 
   return {
     title: product.name,
-    description: product.description || product.shortDescription || '',
+    description: product.shortDescription || product.description || '',
     alternates: {
       canonical: `${baseUrl}/product/${product.slug}`,
     },
@@ -98,7 +98,7 @@ export async function generateMetadata(props: {
     },
     openGraph: {
       images: [ogImage],
-      description: product.description || product.shortDescription || '',
+      description: product.shortDescription || product.description || '',
     },
     other: {
       'og:site_name': 'PiShop',
@@ -126,7 +126,7 @@ export default function ProductPage(props: { params: Promise<{ slug: string }> }
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.name,
-    description: product.description || product.shortDescription,
+    description: product.shortDescription || product.description,
     image: product.images?.[0]?.url,
     url: `https://shop.pilab.hu/product/${product.slug}`,
     offers: [
@@ -136,7 +136,7 @@ export default function ProductPage(props: { params: Promise<{ slug: string }> }
         priceCurrency: product.basePrice.currencyCode,
         price: product.basePrice.amount.toString(),
         url: `https://shop.pilab.hu/product/${product.slug}`,
-        priceValidUntil: '2025-12-31',
+        priceValidUntil: '2027-12-31',
       },
     ],
     brand: {

@@ -637,6 +637,38 @@ export interface Collection {
 }
 
 // Product filter types
+export type PropertyFilterDisplayType = 'ENUM' | 'BOOLEAN' | 'RANGE';
+
+export interface PropertyFilterInput {
+  key: string;
+  values?: string[];
+  min?: number;
+  max?: number;
+}
+
+export interface PropertyFacetValue {
+  value: string;
+  label: string;
+  count: number;
+}
+
+export interface PropertyFacet {
+  key: string;
+  label: string;
+  filterType: PropertyFilterDisplayType;
+  unit?: string | null;
+  group?: string | null;
+  order: number;
+  values: PropertyFacetValue[];
+  min?: number | null;
+  max?: number | null;
+}
+
+export interface BrandFilter {
+  name: string;
+  count: number;
+}
+
 export interface ProductFilterInput {
   category?: string;
   collection?: string;
@@ -651,6 +683,8 @@ export interface ProductSearchInput {
   query?: string;
   category?: string;
   collection?: string;
+  brands?: string[];
+  properties?: PropertyFilterInput[];
   priceMin?: number;
   priceMax?: number;
   inStock?: boolean;
@@ -670,8 +704,10 @@ export interface ProductSearchResponse {
 export interface ProductFilters {
   categories: CategoryFilter[];
   collections: CollectionFilter[];
+  brands: BrandFilter[];
   priceRange: PriceRangeFilter;
   tags: TagFilter[];
+  properties: PropertyFacet[];
 }
 
 export interface CategoryFilter {

@@ -264,6 +264,22 @@ type SEO {
 }
 
 """
+Filter condition for a dynamic product property.
+Values within one key use OR semantics; distinct keys use AND semantics.
+Min and max apply an inclusive numeric range filter.
+"""
+input PropertyFilterInput {
+  "Stable property key (e.g. 'memory', 'year', 'touchscreen')"
+  key: String!
+  "Allowed discrete values (OR semantics within this property)"
+  values: [String!]
+  "Inclusive lower bound for numeric properties"
+  min: Float
+  "Inclusive upper bound for numeric properties"
+  max: Float
+}
+
+"""
 Input parameters for searching and filtering products
 in the catalog
 """
@@ -274,6 +290,10 @@ input ProductSearchInput {
   category: String
   "Filter by collection slug"
   collection: String
+  "Filter by brand names (OR semantics)"
+  brands: [String!]
+  "Filter by dynamic product properties"
+  properties: [PropertyFilterInput!]
   "Minimum price filter"
   priceMin: Int
   "Maximum price filter"
@@ -294,6 +314,10 @@ input ProductSearchInput {
 Input parameters for filtering products within a category or collection
 """
 input ProductFiltersInput {
+  "Filter by brand names (OR semantics)"
+  brands: [String!]
+  "Filter by dynamic product properties"
+  properties: [PropertyFilterInput!]
   "Minimum price filter"
   priceMin: Int
   "Maximum price filter"
@@ -350,6 +374,61 @@ type ProductSearchResponse {
 }
 
 """
+Display control type for a dynamic property facet
+"""
+enum PropertyFilterDisplayType {
+  ENUM
+  BOOLEAN
+  RANGE
+}
+
+"""
+A single selectable value inside a dynamic property facet
+"""
+type PropertyFacetValue {
+  "Raw filter value sent back in PropertyFilterInput.values"
+  value: String!
+  "Human-readable label (from ValueDomain or raw value)"
+  label: String!
+  "Number of matching products for this value"
+  count: Int!
+}
+
+"""
+A dynamic filterable property facet derived from matching products
+"""
+type PropertyFacet {
+  "Stable property key"
+  key: String!
+  "Display label"
+  label: String!
+  "Control type to render"
+  filterType: PropertyFilterDisplayType!
+  "Unit of measurement, if any"
+  unit: String
+  "Optional UI group"
+  group: String
+  "Sort order for rendering facets"
+  order: Int!
+  "Selectable discrete values (populated for ENUM and BOOLEAN facets)"
+  values: [PropertyFacetValue!]!
+  "Observed minimum value (populated for RANGE facets)"
+  min: Float
+  "Observed maximum value (populated for RANGE facets)"
+  max: Float
+}
+
+"""
+Brand-based filter option with product counts
+"""
+type BrandFilter {
+  "Brand name"
+  name: String!
+  "Number of products with this brand"
+  count: Int!
+}
+
+"""
 Aggregated filter options available for the current search results
 """
 type ProductFilters {
@@ -357,10 +436,14 @@ type ProductFilters {
   categories: [CategoryFilter!]!
   "Available collection filters"
   collections: [CollectionFilter!]!
+  "Available brand filters"
+  brands: [BrandFilter!]!
   "Available price range filter"
   priceRange: PriceRangeFilter!
   "Available tag filters"
   tags: [TagFilter!]!
+  "Available dynamic property facets"
+  properties: [PropertyFacet!]!
 }
 
 """

@@ -22,7 +22,7 @@ export const SizeSelector: FC<SizeSelectorProps> = ({
   // Hooks must run unconditionally; the value is only used when the option exists.
   const sizeValues = useMemo(() => {
     if (!sizeOption) return []
-    return sizeOption.values.sort((a, b) => {
+    return [...sizeOption.values].sort((a, b) => {
       const order = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
       const aIndex = order.indexOf(a.toUpperCase())
       const bIndex = order.indexOf(b.toUpperCase())
@@ -46,10 +46,13 @@ export const SizeSelector: FC<SizeSelectorProps> = ({
             type="button"
             onClick={() => onSelect(size)}
             className={cn(
-              'flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium transition-all',
-              isSelected ? 'bg-dana-dark text-white' : 'bg-white/10 text-white hover:bg-white/20',
+              'flex h-9 min-w-9 items-center justify-center rounded-none border px-3 font-heading text-xs font-bold uppercase transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
+              isSelected
+                ? 'border-cta bg-cta text-cta-foreground'
+                : 'border-border bg-background text-foreground hover:border-cta',
             )}
             aria-label={`Select size ${size}`}
+            aria-pressed={isSelected}
           >
             {size}
           </button>

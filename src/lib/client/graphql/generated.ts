@@ -278,6 +278,15 @@ export type BookedGiftCard = {
   freeShipping: Scalars['Boolean']['output']
 }
 
+/** Brand-based filter option with product counts */
+export type BrandFilter = {
+  __typename?: 'BrandFilter'
+  /** Number of products with this brand */
+  count: Scalars['Int']['output']
+  /** Brand name */
+  name: Scalars['String']['output']
+}
+
 /**
  * Cart represents a shopping cart for both guest and authenticated users.
  * Supports cart items, discounts, coupons, gift cards, and shipping calculations.
@@ -1321,24 +1330,32 @@ export type ProductFilterInput = {
 /** Aggregated filter options available for the current search results */
 export type ProductFilters = {
   __typename?: 'ProductFilters'
+  /** Available brand filters */
+  brands: Array<BrandFilter>
   /** Available category filters */
   categories: Array<CategoryFilter>
   /** Available collection filters */
   collections: Array<CollectionFilter>
   /** Available price range filter */
   priceRange: PriceRangeFilter
+  /** Available dynamic property facets */
+  properties: Array<PropertyFacet>
   /** Available tag filters */
   tags: Array<TagFilter>
 }
 
 /** Input parameters for filtering products within a category or collection */
 export type ProductFiltersInput = {
+  /** Filter by brand names (OR semantics) */
+  brands?: InputMaybe<Array<Scalars['String']['input']>>
   /** Filter for products in stock */
   inStock?: InputMaybe<Scalars['Boolean']['input']>
   /** Maximum price filter */
   priceMax?: InputMaybe<Scalars['Int']['input']>
   /** Minimum price filter */
   priceMin?: InputMaybe<Scalars['Int']['input']>
+  /** Filter by dynamic product properties */
+  properties?: InputMaybe<Array<PropertyFilterInput>>
   /** How to sort the results */
   sortBy?: InputMaybe<ProductSortBy>
   /** Direction of the sort */
@@ -1393,6 +1410,8 @@ export type ProductOptionGroup = {
  * in the catalog
  */
 export type ProductSearchInput = {
+  /** Filter by brand names (OR semantics) */
+  brands?: InputMaybe<Array<Scalars['String']['input']>>
   /** Filter by category slug */
   category?: InputMaybe<Scalars['String']['input']>
   /** Filter by collection slug */
@@ -1405,6 +1424,8 @@ export type ProductSearchInput = {
   priceMax?: InputMaybe<Scalars['Int']['input']>
   /** Minimum price filter */
   priceMin?: InputMaybe<Scalars['Int']['input']>
+  /** Filter by dynamic product properties */
+  properties?: InputMaybe<Array<PropertyFilterInput>>
   /** Text to search for in product names and descriptions */
   query?: InputMaybe<Scalars['String']['input']>
   /** How to sort the results */
@@ -1500,6 +1521,63 @@ export type ProductVariant = {
   updatedAt: Scalars['Time']['output']
   /** Weight of this variant in the default unit */
   weight: Maybe<Scalars['Float']['output']>
+}
+
+/** A dynamic filterable property facet derived from matching products */
+export type PropertyFacet = {
+  __typename?: 'PropertyFacet'
+  /** Control type to render */
+  filterType: PropertyFilterDisplayType
+  /** Optional UI group */
+  group: Maybe<Scalars['String']['output']>
+  /** Stable property key */
+  key: Scalars['String']['output']
+  /** Display label */
+  label: Scalars['String']['output']
+  /** Observed maximum value (populated for RANGE facets) */
+  max: Maybe<Scalars['Float']['output']>
+  /** Observed minimum value (populated for RANGE facets) */
+  min: Maybe<Scalars['Float']['output']>
+  /** Sort order for rendering facets */
+  order: Scalars['Int']['output']
+  /** Unit of measurement, if any */
+  unit: Maybe<Scalars['String']['output']>
+  /** Selectable discrete values (populated for ENUM and BOOLEAN facets) */
+  values: Array<PropertyFacetValue>
+}
+
+/** A single selectable value inside a dynamic property facet */
+export type PropertyFacetValue = {
+  __typename?: 'PropertyFacetValue'
+  /** Number of matching products for this value */
+  count: Scalars['Int']['output']
+  /** Human-readable label (from ValueDomain or raw value) */
+  label: Scalars['String']['output']
+  /** Raw filter value sent back in PropertyFilterInput.values */
+  value: Scalars['String']['output']
+}
+
+/** Display control type for a dynamic property facet */
+export const enum PropertyFilterDisplayType {
+  BOOLEAN = 'BOOLEAN',
+  ENUM = 'ENUM',
+  RANGE = 'RANGE',
+}
+
+/**
+ * Filter condition for a dynamic product property.
+ * Values within one key use OR semantics; distinct keys use AND semantics.
+ * Min and max apply an inclusive numeric range filter.
+ */
+export type PropertyFilterInput = {
+  /** Stable property key (e.g. 'memory', 'year', 'touchscreen') */
+  key: Scalars['String']['input']
+  /** Inclusive upper bound for numeric properties */
+  max?: InputMaybe<Scalars['Float']['input']>
+  /** Inclusive lower bound for numeric properties */
+  min?: InputMaybe<Scalars['Float']['input']>
+  /** Allowed discrete values (OR semantics within this property) */
+  values?: InputMaybe<Array<Scalars['String']['input']>>
 }
 
 export type Query = {
@@ -5349,6 +5427,7 @@ export type SearchProductsQuery = {
   __typename?: 'Query'
   searchProducts: {
     __typename?: 'ProductSearchResponse'
+    total: number
     products: Array<{
       __typename?: 'Product'
       id: string
@@ -5386,6 +5465,36 @@ export type SearchProductsQuery = {
       totalPages: number
       hasNext: boolean
       hasPrev: boolean
+    }
+    filters: {
+      __typename?: 'ProductFilters'
+      categories: Array<{ __typename?: 'CategoryFilter'; id: string; name: string; count: number }>
+      collections: Array<{
+        __typename?: 'CollectionFilter'
+        id: string
+        name: string
+        count: number
+      }>
+      brands: Array<{ __typename?: 'BrandFilter'; name: string; count: number }>
+      priceRange: { __typename?: 'PriceRangeFilter'; min: number; max: number }
+      tags: Array<{ __typename?: 'TagFilter'; name: string; count: number }>
+      properties: Array<{
+        __typename?: 'PropertyFacet'
+        key: string
+        label: string
+        filterType: PropertyFilterDisplayType
+        unit: string | null
+        group: string | null
+        order: number
+        min: number | null
+        max: number | null
+        values: Array<{
+          __typename?: 'PropertyFacetValue'
+          value: string
+          label: string
+          count: number
+        }>
+      }>
     }
   }
 }

@@ -58,20 +58,20 @@ export const CheckoutOrderSummary = ({
   const appliedCoupons =
     cart?.appliedCoupons?.filter((coupon) => coupon.sourceType !== 'GIFT_CARD') ?? []
   return (
-    <div className="lg:w-96">
-      <Card className="sticky top-4">
-        <CardHeader>
-          <h2 className="flex items-center space-x-2 text-xl font-bold">
-            <ShoppingBag className="w-5 h-5" />
-            <FancyTitle label={t('summary.title')} />
+    <div className="lg:w-96 min-w-0">
+      <Card className="border-cta lg:sticky lg:top-16">
+        <CardHeader className="p-4 sm:p-6 pb-3 sm:pb-4">
+          <h2 className="flex items-center gap-2 text-lg sm:text-xl font-heading font-bold">
+            <ShoppingBag className="w-5 h-5 shrink-0" />
+            <FancyTitle label={t('summary.title')} className="whitespace-normal" />
           </h2>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="p-4 sm:p-6 pt-0 space-y-4">
           {/* Cart Items */}
           <div className="space-y-3">
             {cart?.items.map((item) => (
-              <div key={item.id} className="flex items-center space-x-3">
-                <div className="w-12 h-12 bg-muted border border-border flex items-center justify-center">
+              <div key={item.id} className="flex items-center gap-3">
+                <div className="w-12 h-12 shrink-0 bg-muted border border-border flex items-center justify-center">
                   {item.product.images?.[0] ? (
                     <Image
                       src={item.product.images[0].url}
@@ -86,9 +86,11 @@ export const CheckoutOrderSummary = ({
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate">{item.product.name}</p>
-                  <p className="text-xs text-muted-foreground">Qty: {item.quantity}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {t('summary.qty')}: {item.quantity}
+                  </p>
                 </div>
-                <p className="text-sm font-medium">
+                <p className="text-sm font-medium shrink-0">
                   {formatCurrency(item.totalPrice.amount, item.totalPrice.currencyCode)}
                 </p>
               </div>
@@ -102,27 +104,29 @@ export const CheckoutOrderSummary = ({
             <div className="flex items-center justify-between">
               <h4 className="text-sm font-medium">{t('summary.haveCoupon')}</h4>
             </div>
-            <div className="flex space-x-2">
-              <FloatingLabelInput
-                id="couponCode"
-                label={t('summary.couponCode')}
-                type="text"
-                value={couponCode}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                  onCouponCodeChange(e.target.value)
-                }
-                placeholder={t('summary.couponPlaceholder')}
-                className="flex-1"
-                onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) =>
-                  e.key === 'Enter' && onApplyCoupon()
-                }
-              />
+            <div className="flex items-stretch gap-2">
+              <div className="min-w-0 flex-1">
+                <FloatingLabelInput
+                  id="couponCode"
+                  label={t('summary.couponCode')}
+                  type="text"
+                  value={couponCode}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    onCouponCodeChange(e.target.value)
+                  }
+                  placeholder={t('summary.couponPlaceholder')}
+                  onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) =>
+                    e.key === 'Enter' && onApplyCoupon()
+                  }
+                />
+              </div>
               <Button
+                type="button"
                 onClick={onApplyCoupon}
                 disabled={couponLoading || !couponCode.trim()}
                 variant="outline"
                 size="sm"
-                className="min-w-[80px]"
+                className="h-12 shrink-0 px-4"
               >
                 {couponLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : t('summary.apply')}
               </Button>
@@ -169,28 +173,30 @@ export const CheckoutOrderSummary = ({
             <div className="flex items-center justify-between">
               <h4 className="text-sm font-medium">{t('summary.haveGiftCard')}</h4>
             </div>
-            <div className="flex space-x-2">
-              <FloatingLabelInput
-                id="giftCardCode"
-                label={t('summary.giftCardCode')}
-                type="text"
-                value={giftCardCode}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                  onGiftCardCodeChange(e.target.value)
-                }
-                placeholder={t('summary.giftCardPlaceholder')}
-                className="flex-1"
-                disabled={giftCardDisabled}
-                onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) =>
-                  e.key === 'Enter' && onApplyGiftCard()
-                }
-              />
+            <div className="flex items-stretch gap-2">
+              <div className="min-w-0 flex-1">
+                <FloatingLabelInput
+                  id="giftCardCode"
+                  label={t('summary.giftCardCode')}
+                  type="text"
+                  value={giftCardCode}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    onGiftCardCodeChange(e.target.value)
+                  }
+                  placeholder={t('summary.giftCardPlaceholder')}
+                  disabled={giftCardDisabled}
+                  onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) =>
+                    e.key === 'Enter' && onApplyGiftCard()
+                  }
+                />
+              </div>
               <Button
+                type="button"
                 onClick={onApplyGiftCard}
                 disabled={giftCardDisabled || giftCardLoading || !giftCardCode.trim()}
                 variant="outline"
                 size="sm"
-                className="min-w-[80px]"
+                className="h-12 shrink-0 px-4"
               >
                 {giftCardLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : t('summary.apply')}
               </Button>
@@ -252,14 +258,17 @@ export const CheckoutOrderSummary = ({
                 )}
               </span>
             </div>
-            {cart?.totals?.shipping && cart.totals.shipping.amount > 0 && (
-              <div className="flex justify-between text-sm">
-                <span>{t('summary.shipping')}</span>
-                <span>
-                  {formatCurrency(cart.totals.shipping.amount, cart.totals.shipping.currencyCode)}
-                </span>
-              </div>
-            )}
+            <div className="flex justify-between text-sm">
+              <span>{t('summary.shipping')}</span>
+              <span>
+                {cart?.totals?.shipping && cart.totals.shipping.amount > 0
+                  ? formatCurrency(
+                      cart.totals.shipping.amount,
+                      cart.totals.shipping.currencyCode,
+                    )
+                  : t('shipping.free')}
+              </span>
+            </div>
             {cart?.totals?.tax && cart.totals.tax.amount > 0 && (
               <div className="flex justify-between text-sm">
                 <span>{t('summary.tax')}</span>
@@ -292,9 +301,7 @@ export const CheckoutOrderSummary = ({
               <CheckCircle className="w-4 h-4 text-success" />
               <span className="text-sm text-success font-medium">{t('summary.secure')}</span>
             </div>
-            <p className="text-xs text-success mt-1">
-              Your payment information is encrypted and secure.
-            </p>
+            <p className="text-xs text-success mt-1">{t('summary.secureNote')}</p>
           </div>
         </CardContent>
       </Card>

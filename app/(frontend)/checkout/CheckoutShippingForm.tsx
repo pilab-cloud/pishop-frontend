@@ -44,9 +44,22 @@ interface CheckoutFormData {
   billingTaxId: string
 }
 
+interface ShippingMethodPrice {
+  amount: number
+  currencyCode: string
+}
+
+const DEFAULT_SHIPPING_PRICES: Record<string, ShippingMethodPrice> = {
+  foxpost: { amount: 0, currencyCode: 'HUF' },
+  'dpd-pickup': { amount: 1290, currencyCode: 'HUF' },
+  dpd: { amount: 1990, currencyCode: 'HUF' },
+  'foxpost-home': { amount: 1990, currencyCode: 'HUF' },
+}
+
 interface CheckoutShippingFormProps {
   formData: CheckoutFormData
   formErrors: Record<string, string>
+  shippingMethodPrices?: Record<string, ShippingMethodPrice>
   onInputChange: (field: string, value: string) => void
   onFoxPostSelect?: (point: FoxPostPoint | undefined) => void
   onAddressChange: (
@@ -62,6 +75,7 @@ interface CheckoutShippingFormProps {
 export const CheckoutShippingForm = ({
   formData,
   formErrors,
+  shippingMethodPrices,
   onInputChange,
   onFoxPostSelect,
   onAddressChange,
@@ -70,64 +84,105 @@ export const CheckoutShippingForm = ({
   onNext,
 }: CheckoutShippingFormProps) => {
   const { t } = useTranslation('checkout')
+  const renderPrice = (methodId: string) => {
+    const price = shippingMethodPrices?.[methodId] ?? DEFAULT_SHIPPING_PRICES[methodId]
+    if (!price || price.amount === 0) {
+      return (
+        <span className="text-xs sm:text-sm font-bold text-success shrink-0">
+          {t('shipping.free')}
+        </span>
+      )
+    }
+    return (
+      <span className="text-xs sm:text-sm font-bold text-foreground shrink-0">
+        {formatCurrency(price.amount, price.currencyCode)}
+      </span>
+    )
+  }
   const isParcelBox =
     formData.shippingMethod === 'foxpost' || formData.shippingMethod === 'dpd-pickup'
   const isHomeDelivery =
     formData.shippingMethod === 'dpd' || formData.shippingMethod === 'foxpost-home'
   const billingSameAsShipping = formData.invoiceSameAsShipping && !isParcelBox
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="space-y-4">
-        <h3 className="text-lg font-semibold">
-          <FancyTitle label={t('shipping.chooseMethod')} />
+        <h3 className="text-base sm:text-lg font-heading font-bold">
+          <FancyTitle label={t('shipping.chooseMethod')} className="whitespace-normal" />
         </h3>
         <RadioGroup
-          className="grid grid-cols-1 md:grid-cols-2 gap-4"
+          className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4"
           value={formData.shippingMethod}
           onValueChange={(value) => onInputChange('shippingMethod', value)}
         >
-          <div className="space-y-3">
-            <h4 className="font-medium text-sm text-muted-foreground">{t('shipping.parcelBox')}</h4>
+          <div className="space-y-2.5">
+            <h4 className="font-medium text-xs sm:text-sm text-muted-foreground uppercase tracking-wide">
+              {t('shipping.parcelBox')}
+            </h4>
             <div className="space-y-2">
-              <label className="flex items-center space-x-3 p-4 border border-border cursor-pointer hover:bg-muted has-[[data-state=checked]]:border-foreground">
-                <RadioGroupItem value="foxpost" />
-                <div className="flex-1">
-                  <div className="font-medium">{t('shipping.foxpostName')}</div>
-                  <div className="text-sm text-muted-foreground">{t('shipping.foxpostDesc')}</div>
-                  <div className="text-sm font-medium text-success">{t('shipping.free')}</div>
+              <label className="flex items-start gap-3 p-3 sm:p-4 border border-border cursor-pointer transition-colors duration-150 hover:border-foreground has-[[data-state=checked]]:border-cta has-[[data-state=checked]]:bg-muted/40">
+                <RadioGroupItem value="foxpost" className="mt-0.5" />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="font-medium text-sm text-foreground">
+                      {t('shipping.foxpostName')}
+                    </span>
+                    {renderPrice('foxpost')}
+                  </div>
+                  <div className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+                    {t('shipping.foxpostDesc')}
+                  </div>
                 </div>
               </label>
-              <label className="flex items-center space-x-3 p-4 border border-border cursor-pointer hover:bg-muted has-[[data-state=checked]]:border-foreground">
-                <RadioGroupItem value="dpd-pickup" />
-                <div className="flex-1">
-                  <div className="font-medium">{t('shipping.dpdPickupName')}</div>
-                  <div className="text-sm text-muted-foreground">{t('shipping.dpdPickupDesc')}</div>
-                  <div className="text-sm font-medium">{formatCurrency(1290, 'HUF')}</div>
+              <label className="flex items-start gap-3 p-3 sm:p-4 border border-border cursor-pointer transition-colors duration-150 hover:border-foreground has-[[data-state=checked]]:border-cta has-[[data-state=checked]]:bg-muted/40">
+                <RadioGroupItem value="dpd-pickup" className="mt-0.5" />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="font-medium text-sm text-foreground">
+                      {t('shipping.dpdPickupName')}
+                    </span>
+                    {renderPrice('dpd-pickup')}
+                  </div>
+                  <div className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+                    {t('shipping.dpdPickupDesc')}
+                  </div>
                 </div>
               </label>
             </div>
           </div>
 
           {/* Home Delivery Services */}
-          <div className="space-y-3">
-            <h4 className="font-medium text-sm text-muted-foreground">
+          <div className="space-y-2.5">
+            <h4 className="font-medium text-xs sm:text-sm text-muted-foreground uppercase tracking-wide">
               {t('shipping.homeDelivery')}
             </h4>
             <div className="space-y-2">
-              <label className="flex items-center space-x-3 p-4 border border-border cursor-pointer hover:bg-muted has-[[data-state=checked]]:border-foreground">
-                <RadioGroupItem value="dpd" />
-                <div className="flex-1">
-                  <div className="font-medium">{t('shipping.dpdName')}</div>
-                  <div className="text-sm text-muted-foreground">{t('shipping.dpdDesc')}</div>
-                  <div className="text-sm font-medium">{formatCurrency(1990, 'HUF')}</div>
+              <label className="flex items-start gap-3 p-3 sm:p-4 border border-border cursor-pointer transition-colors duration-150 hover:border-foreground has-[[data-state=checked]]:border-cta has-[[data-state=checked]]:bg-muted/40">
+                <RadioGroupItem value="dpd" className="mt-0.5" />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="font-medium text-sm text-foreground">
+                      {t('shipping.dpdName')}
+                    </span>
+                    {renderPrice('dpd')}
+                  </div>
+                  <div className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+                    {t('shipping.dpdDesc')}
+                  </div>
                 </div>
               </label>
-              <label className="flex items-center space-x-3 p-4 border border-border cursor-pointer hover:bg-muted has-[[data-state=checked]]:border-foreground">
-                <RadioGroupItem value="foxpost-home" />
-                <div className="flex-1">
-                  <div className="font-medium">{t('shipping.foxpostHomeName')}</div>
-                  <div className="text-sm text-muted-foreground">{t('shipping.foxpostHomeDesc')}</div>
-                  <div className="text-sm font-medium">{formatCurrency(1990, 'HUF')}</div>
+              <label className="flex items-start gap-3 p-3 sm:p-4 border border-border cursor-pointer transition-colors duration-150 hover:border-foreground has-[[data-state=checked]]:border-cta has-[[data-state=checked]]:bg-muted/40">
+                <RadioGroupItem value="foxpost-home" className="mt-0.5" />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="font-medium text-sm text-foreground">
+                      {t('shipping.foxpostHomeName')}
+                    </span>
+                    {renderPrice('foxpost-home')}
+                  </div>
+                  <div className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+                    {t('shipping.foxpostHomeDesc')}
+                  </div>
                 </div>
               </label>
             </div>
@@ -317,12 +372,14 @@ export const CheckoutShippingForm = ({
           <h4 className="text-lg font-semibold">{t('shipping.invoicing')}</h4>
 
           {!isParcelBox && (
-            <label className="flex items-center space-x-3 cursor-pointer">
+            <label className="flex items-center gap-3 p-3 border border-border cursor-pointer select-none transition-colors duration-150 hover:border-foreground has-[[data-state=checked]]:border-cta has-[[data-state=checked]]:bg-muted/40">
               <Checkbox
                 checked={formData.invoiceSameAsShipping}
                 onCheckedChange={(checked) => onBillingSameChange(checked === true)}
               />
-              <span className="text-sm">{t('shipping.sameBilling')}</span>
+              <span className="text-sm font-medium text-foreground leading-snug">
+                {t('shipping.sameBilling')}
+              </span>
             </label>
           )}
 
@@ -434,14 +491,23 @@ export const CheckoutShippingForm = ({
         </div>
       </div>
 
-      <div className="flex justify-between pt-4">
-        <Button variant="outline" onClick={onBack} size="lg">
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          {t('shipping.back')}
+      <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-4">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onBack}
+          className="w-full sm:w-auto h-11 px-5 whitespace-normal text-center"
+        >
+          <ArrowLeft className="w-4 h-4 shrink-0" />
+          <span>{t('shipping.back')}</span>
         </Button>
-        <Button onClick={onNext} size="lg" className="min-w-[140px]">
-          {t('shipping.next')}
-          <ArrowRight className="w-4 h-4 ml-2" />
+        <Button
+          type="button"
+          onClick={onNext}
+          className="w-full sm:w-auto h-11 px-6 whitespace-normal text-center"
+        >
+          <span>{t('shipping.next')}</span>
+          <ArrowRight className="w-4 h-4 shrink-0" />
         </Button>
       </div>
     </div>

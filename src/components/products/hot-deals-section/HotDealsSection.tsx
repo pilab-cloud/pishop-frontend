@@ -14,23 +14,17 @@ export const HotDealsSection = ({ products = [], productSlug }: HotDealsSectionP
     useHotDeals()
 
   return (
-    <div className="bg-dana-dark text-dana-on-dark relative">
-      <section className="max-w-[1280px] relative mx-auto">
-        <div className="absolute top-0 left-40 h-full mx-auto px-5 py-5">
-          <NavigationButtons onPrev={prevDeal} onNext={nextDeal} />
-        </div>
-
+    <div className="relative overflow-hidden bg-dana-dark text-dana-on-dark">
+      <section className="relative mx-auto max-w-[1280px] px-5 py-12 lg:py-16">
         {/* Oval Decor */}
         <div
-          className="absolute -left-[10%] -top-[10%] right-0 bottom-0 oval-decor"
-          style={{
-            pointerEvents: 'none',
-          }}
+          className="oval-decor pointer-events-none absolute -left-[10%] -top-[10%] bottom-0 right-0"
+          aria-hidden="true"
         />
 
-        <div className="max-w-[1280px] h-max mx-auto flex flex-row items-center justify-center">
-          {/* Static Title */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center min-h-[480px]">
+        <div className="relative z-10 flex flex-col gap-8 lg:flex-row lg:items-center lg:gap-12">
+          {/* Media column */}
+          <div className="flex flex-col items-center gap-6 sm:flex-row sm:justify-center lg:w-1/2">
             <DealImage
               image={currentDeal.image}
               title={currentDeal.title}
@@ -40,8 +34,10 @@ export const HotDealsSection = ({ products = [], productSlug }: HotDealsSectionP
             />
             <ThumbnailCarousel currentDealIndex={currentDealIndex} onSelectDeal={goToDeal} />
           </div>
-          <div>
-            <h2 className="flex items-center uppercase xl:text-5xl font-bold pb-5">
+
+          {/* Content column */}
+          <div className="flex flex-col gap-5 lg:w-1/2">
+            <h2 className="flex items-center font-heading text-2xl font-bold uppercase sm:text-3xl xl:text-5xl">
               <SectionDecor />
               <FancyTitle label="This week's Hot Deals" />
             </h2>
@@ -53,6 +49,8 @@ export const HotDealsSection = ({ products = [], productSlug }: HotDealsSectionP
               currentDealIndex={currentDealIndex}
               productSlug={productSlug}
             />
+
+            <NavigationButtons onPrev={prevDeal} onNext={nextDeal} />
           </div>
         </div>
       </section>

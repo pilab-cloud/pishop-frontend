@@ -36,7 +36,7 @@ async function addProductToCart(page: Page, index: number) {
   const tile = page.locator('.scaled-product-tile').nth(index)
   await expect(tile).toBeVisible()
   await tile.hover()
-  await tile.getByRole('button', { name: 'Add to cart' }).click()
+  await tile.getByRole('button', { name: /Add to cart|Kosárba/i }).click()
 }
 
 async function fillStripeCard(page: Page) {
@@ -68,6 +68,13 @@ async function fillStripeCard(page: Page) {
 test.describe('complete guest order', () => {
   test('browse, cart, checkout, pay and track the order', async ({ page }) => {
     const email = `e2e-${Date.now()}@example.com`
+    const integrationErrors: string[] = []
+
+    page.on('pageerror', (err) => {
+      if (/IntegrationError|returnUrl/i.test(err.message)) {
+        integrationErrors.push(err.message)
+      }
+    })
 
     // Deterministic pickup-point data for the FoxPost selector.
     await page.route('https://cdn.foxpost.hu/foxplus.json', (route) =>
@@ -83,64 +90,72 @@ test.describe('complete guest order', () => {
 
     // ── Cart: change quantity and remove one line ─────────────────────────
     await page.goto('/cart')
-    await expect(page.getByRole('link', { name: 'Proceed to Checkout' })).toBeVisible()
+    await expect(
+      page.getByRole('link', { name: /Proceed to Checkout|Tovább a pénztárhoz/i }),
+    ).toBeVisible()
 
-    const quantityInputs = page.getByLabel('Quantity')
+    const quantityInputs = page.getByLabel(/Quantity|Mennyiség/i)
     await expect(quantityInputs).toHaveCount(2)
 
-    await page.getByRole('button', { name: 'Increase quantity' }).first().click()
+    await page.getByRole('button', { name: /Increase quantity|Mennyiség növelése/i }).first().click()
     await expect(quantityInputs.first()).toHaveValue('2')
 
-    await page.getByRole('button', { name: 'Remove item' }).last().click()
-    await expect(page.getByLabel('Quantity')).toHaveCount(1)
+    await page.getByRole('button', { name: /Remove item|Tétel eltávolítása/i }).last().click()
+    await expect(page.getByLabel(/Quantity|Mennyiség/i)).toHaveCount(1)
 
-    await page.getByRole('link', { name: 'Proceed to Checkout' }).click()
+    await page.getByRole('link', { name: /Proceed to Checkout|Tovább a pénztárhoz/i }).click()
     await expect(page).toHaveURL(/\/checkout/)
 
     // ── Step 1: contact information ───────────────────────────────────────
-    await page.getByLabel('First Name').fill('E2E')
-    await page.getByLabel('Last Name').fill('Tester')
-    await page.getByLabel('Email Address').fill(email)
-    await page.getByLabel('Phone Number').fill('+36 30 123 4567')
-    await page.getByRole('button', { name: 'Continue to Shipping' }).click()
+    await page.locator('#firstName').fill('E2E')
+    await page.locator('#lastName').fill('Tester')
+    await page.locator('#email').fill(email)
+    await page.locator('#phone').fill('+36 30 123 4567')
+    await page.getByRole('button', { name: /Continue to Shipping|Tovább a szállításhoz/i }).click()
 
     // ── Step 2: shipping method, delivery address, pickup point ──────────
-    await expect(page.getByText('Choose Shipping Method')).toBeVisible()
+    await expect(page).toHaveURL(/step=shipping/)
 
-    // First exercise the home-delivery address fields…
-    await page.locator('input[name="shippingMethod"][value="mpl"]').check()
-    await page.getByLabel('Address Line 1').fill('Andrássy út 1.')
-    await page.getByLabel('City').fill('Budapest')
-    await page.getByLabel('State/Province').fill('Pest')
-    await page.getByLabel('ZIP Code').fill('1061')
+    // First exercise home-delivery address fields via Radix radio…
+    await page.getByRole('radio').nth(2).click()
+    await page.locator('#shippingAddress1').fill('Andrássy út 1.')
+    await page.locator('#shippingCity').fill('Budapest')
+    await page.locator('#shippingProvince').fill('Pest')
+    await page.locator('#shippingZip').fill('1061')
 
-    // …then switch to a parcel-box method and pick a pickup point.
-    await page.locator('input[name="shippingMethod"][value="foxpost"]').check()
-    await page.getByRole('combobox').click()
+    // …then switch to FoxPost parcel box and pick a pickup point.
+    await page.getByRole('radio').first().click()
+    const foxpostTrigger = page.locator('section').getByRole('combobox')
+    await expect(foxpostTrigger).toBeEnabled()
+    await foxpostTrigger.click()
     await page.getByRole('option', { name: /E2E Test Pickup Point/ }).click()
 
     // ── Invoicing data ────────────────────────────────────────────────────
-    await page.getByLabel('Company name (optional)').fill('E2E Test Kft.')
-    await page.getByLabel('Tax number / VAT ID (optional)').fill('12345678-1-42')
-    await page.getByLabel('Billing address line 1').fill('Váci utca 10.')
-    await page.getByLabel('City').last().fill('Budapest')
-    await page.getByLabel('ZIP Code').last().fill('1052')
+    await page.locator('#billingCompany').fill('E2E Test Kft.')
+    await page.locator('#billingTaxId').fill('12345678-1-42')
+    await page.locator('#billingAddress1').fill('Váci utca 10.')
+    await page.locator('#billingCity').fill('Budapest')
+    await page.locator('#billingZip').fill('1052')
 
-    await page.getByRole('button', { name: 'Continue to Payment' }).click()
+    await page.getByRole('button', { name: /Continue to Payment|Tovább a fizetéshez/i }).click()
 
     // ── Step 3: payment method + card ─────────────────────────────────────
-    await expect(page.getByText('Payment Method')).toBeVisible()
-    await expect(page.locator('input[name="paymentMethod"]').first()).toBeChecked()
+    await expect(page).toHaveURL(/step=payment/)
+    await expect(page.getByRole('radio').first()).toBeChecked()
 
-    // Wait for the PaymentIntent to be created and the Element to mount.
+    // Wait for the Checkout Session to be created and the Element to mount.
     await expect(page.locator('iframe').first()).toBeVisible({ timeout: 45_000 })
     await fillStripeCard(page)
 
-    await page.getByRole('button', { name: 'Complete Order' }).click()
+    await page.getByRole('button', { name: /Complete Order|Megrendelés leadása/i }).click()
 
     // ── Order confirmation ────────────────────────────────────────────────
-    await expect(page).toHaveURL(/\/order-confirmation/, { timeout: 60_000 })
+    await expect(page).toHaveURL(/\/order-confirmation\?order_id=/, { timeout: 60_000 })
     await expect(page.getByText('Order Confirmed!')).toBeVisible()
+    await page.waitForTimeout(1500)
+    await expect(page).toHaveURL(/\/order-confirmation\?order_id=/)
+    await expect(page.locator('main').getByText(/A kosarad üres|Your cart is empty/i)).toHaveCount(0)
+    expect(integrationErrors).toEqual([])
 
     // ── Order tracking (server-verified email lookup) ─────────────────────
     await page.getByRole('link', { name: 'Track this order' }).click()

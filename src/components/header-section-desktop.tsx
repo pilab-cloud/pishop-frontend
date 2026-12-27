@@ -1,24 +1,22 @@
 'use client'
 
+import { BrandLogo } from '@/components/brand-logo'
+import { storeConfig } from '@/config/store.config'
+import { LocaleSwitcher } from '@/i18n/LocaleSwitcher'
 import type { CategoryTreeNode } from '@/lib/client/types'
+import { cn } from '@/lib/utils'
 import { Header, Media } from '@/payload-types'
+import { useWishlistStore } from '@/store/wishlist-store'
+import { Heart, MapPin, Package, ShieldCheck, ShoppingCart, User } from 'lucide-react'
 import dynamic from 'next/dynamic'
-import Image from 'next/image'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  FaCartPlus,
-  FaFacebook,
-  FaFlag,
-  FaInstagram,
-  FaMoneyBill,
-  FaUser,
-  FaWrench,
-} from 'react-icons/fa'
+import { FaFacebook, FaInstagram } from 'react-icons/fa'
 import { SiX } from 'react-icons/si'
-import { TfiHeart, TfiReload } from 'react-icons/tfi'
-import { MegaMenu } from './mega-menu'
 import { HeaderSearchForm } from './header-search-form'
+import { MegaMenu } from './mega-menu'
 
 // Dynamically import heavy components to reduce initial bundle size
 const AuthPopover = dynamic(
@@ -26,63 +24,71 @@ const AuthPopover = dynamic(
   {
     ssr: false,
     loading: () => (
-      <button className="flex items-center gap-1.5 text-white hover:text-primary transition-colors text-sm font-medium">
-        <FaUser className="h-2.5 w-2.5" />
-        <span className="text-dana-on-dark-muted">Initializing authentication...</span>
-      </button>
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-dana-on-dark-muted">
+        <User className="size-3.5" aria-hidden="true" />
+      </span>
     ),
   },
 )
 const CartIcon = dynamic(() => import('./cart-icon').then((mod) => ({ default: mod.CartIcon })), {
   ssr: false,
-  loading: () => <FaCartPlus fontSize={20} className="text-white animate-pulse" />,
+  loading: () => (
+    <span className="inline-flex size-9 items-center justify-center text-white">
+      <ShoppingCart className="size-5 animate-pulse" aria-hidden="true" />
+    </span>
+  ),
 })
 
 const TopRow = () => {
   const { t } = useTranslation('layout')
   return (
-    <div className="bg-dana-darker hidden sm:block">
-      <div className="max-w-[1280px] mx-auto px-5 py-2 flex flex-row justify-between items-center">
-        <div>
-          <ul className="flex flex-row text-sm space-x-3">
-            <li>
-              <Link href="/account">
-                <FaFacebook />
-              </Link>
-            </li>
-            <li>
-              <Link href="/account">
-                <FaInstagram />
-              </Link>
-            </li>
-            <li>
-              <Link href="/account">
-                <SiX />
-              </Link>
-            </li>
-          </ul>
-        </div>
+    <div className="hidden border-b border-dana-gray/50 bg-dana-darker lg:block">
+      <div className="mx-auto flex h-8 max-w-[1280px] flex-row items-center justify-between px-5 text-xs">
+        <ul className="flex flex-row items-center gap-3 text-dana-on-dark-muted">
+          <li>
+            <Link
+              href="/account"
+              aria-label="Facebook"
+              className="transition-colors hover:text-primary"
+            >
+              <FaFacebook className="size-3.5" />
+            </Link>
+          </li>
+          <li>
+            <Link
+              href="/account"
+              aria-label="Instagram"
+              className="transition-colors hover:text-primary"
+            >
+              <FaInstagram className="size-3.5" />
+            </Link>
+          </li>
+          <li>
+            <Link href="/account" aria-label="X" className="transition-colors hover:text-primary">
+              <SiX className="size-3" />
+            </Link>
+          </li>
+        </ul>
 
-        <div className="flex items-center space-x-6 font-medium text-sm text-dana-on-dark">
+        <div className="flex items-center gap-5 font-medium text-dana-on-dark">
           <Link
             href="/about"
-            className="flex flex-row items-center space-x-2 hover:text-primary transition-colors"
+            className="inline-flex items-center gap-1.5 transition-colors hover:text-primary"
           >
-            <FaWrench fontSize={14} />
+            <ShieldCheck className="size-3.5 text-primary" aria-hidden="true" />
             <span>{t('header.guarantee')}</span>
           </Link>
           <Link
             href="/contact"
-            className="flex flex-row items-center space-x-2 hover:text-primary transition-colors"
+            className="inline-flex items-center gap-1.5 transition-colors hover:text-primary"
           >
-            <FaFlag fontSize={14} />
+            <MapPin className="size-3.5 text-primary" aria-hidden="true" />
             <span>{t('header.storeLocation')}</span>
           </Link>
-          <div className="flex flex-row items-center space-x-2">
-            <FaMoneyBill fontSize={14} />
-            <span>USD Dollar</span>
-          </div>
-
+          <span className="font-heading text-[11px] font-semibold uppercase tracking-wider text-dana-on-dark-muted">
+            {storeConfig.defaultCurrency}
+          </span>
+          <LocaleSwitcher className="bg-transparent font-heading text-[11px] font-semibold uppercase text-dana-on-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" />
           <AuthPopover />
         </div>
       </div>
@@ -100,69 +106,103 @@ interface HeaderSectionDesktopProps {
 }
 
 export const HeaderSectionDesktop = ({
-  headerData,
   categories,
-  collections,
   logo,
   navItems,
   categoryTree,
 }: HeaderSectionDesktopProps) => {
+  const { t } = useTranslation('layout')
+  const pathname = usePathname()
+  const wishlistCount = useWishlistStore((s) => s.productIds.length)
+  const wishlistHydrated = useWishlistStore((s) => s.hydrated)
+  const hydrateWishlist = useWishlistStore((s) => s.hydrate)
+
+  useEffect(() => {
+    if (!wishlistHydrated) hydrateWishlist()
+  }, [wishlistHydrated, hydrateWishlist])
+
   return (
     <>
-      {/* Desktop Top Row */}
-      <div className="hidden sm:block">
-        <TopRow />
-      </div>
+      {/* Desktop Dense Top Utility Row */}
+      <TopRow />
 
-      {/* Desktop Header */}
-      <div className="hidden sm:flex max-w-[1280px] mx-auto px-5 gap-16 items-center flex-row justify-between space-x-5">
-        <div className="font-medium uppercase my-auto">
-          {logo && <Image src={logo.url!} alt="Logo" width={100} height={100} priority />}
-        </div>
+      {/* Desktop Dense Main Header Bar */}
+      <div className="mx-auto hidden h-14 max-w-[1280px] flex-row items-center justify-between gap-6 px-5 lg:flex xl:gap-10">
+        <Link
+          href="/"
+          className="my-auto shrink-0 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          aria-label="PiShop"
+        >
+          <BrandLogo logo={logo} size="md" priority />
+        </Link>
 
-        <div className="flex flex-row flex-1 space-x-8 uppercase font-bold font-heading">
-          {navItems.map((item) => (
-            <Link
-              key={item.id}
-              href={item.link.url || ''}
-              className="text-lg hover:text-primary transition-colors hover:underline"
-            >
-              {item.link.label}
-            </Link>
-          ))}
-        </div>
+        <nav className="flex flex-1 flex-row items-center gap-5 font-heading font-bold uppercase xl:gap-7">
+          {navItems.map((item) => {
+            const href = item.link.url || '/'
+            const isActive = pathname === href
+            return (
+              <Link
+                key={item.id}
+                href={href}
+                className={cn(
+                  'whitespace-nowrap text-xs tracking-wide transition-colors hover:text-primary xl:text-sm',
+                  isActive ? 'text-primary' : 'text-white',
+                )}
+              >
+                {item.link.label}
+              </Link>
+            )
+          })}
+        </nav>
 
-        {/* This is the search box of the header section */}
-        <div className="hidden md:flex flex-row flex-1 rounded-full bg-background text-foreground max-w-[550px]">
+        {/* Dense Search Pill */}
+        <div className="flex h-9 max-w-[400px] flex-1 flex-row items-center overflow-hidden rounded-full bg-background text-foreground xl:max-w-[480px]">
           <HeaderSearchForm
             categories={categories}
-            selectClassName="bg-transparent flex-shrink ml-6 focus:outline-none"
-            inputClassName="focus:outline-none px-4 py-2 w-full rounded-full"
-            buttonClassName="focus:outline-none px-4 py-2"
+            selectClassName="h-full max-w-[120px] shrink-0 truncate border-r border-border bg-transparent pl-4 pr-2 text-xs font-medium text-foreground focus:outline-none"
+            inputClassName="h-full min-w-0 flex-1 bg-transparent px-3.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+            buttonClassName="inline-flex h-full shrink-0 items-center justify-center px-3.5 text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
           />
         </div>
       </div>
 
-      {/* Desktop Bottom Row */}
-      <div className="hidden sm:block bg-dana-darker text-white">
-        <div className="max-w-[1280px] uppercase mx-auto px-5 py-4 flex flex-row justify-between items-center">
-          <div className="flex-1">
+      {/* Desktop Dense Category Row */}
+      <div className="hidden border-t border-dana-gray/60 bg-dana-darker text-white lg:block">
+        <div className="mx-auto flex h-10 max-w-[1280px] flex-row items-center justify-between px-5 uppercase">
+          <div className="min-w-0 flex-1">
             <MegaMenu categoryTree={categoryTree} />
           </div>
 
-          <div>
-            <ul className="flex flex-row gap-8">
-              <li>
-                <TfiReload fontSize={20} />
-              </li>
-              <li>
-                <TfiHeart fontSize={20} />
-              </li>
-              <li>
-                <CartIcon variant="desktop" />
-              </li>
-            </ul>
-          </div>
+          <ul className="flex shrink-0 flex-row items-center gap-1.5">
+            <li>
+              <Link
+                href="/order-tracking"
+                aria-label={t('footer.orderTracking')}
+                title={t('footer.orderTracking')}
+                className="inline-flex size-9 items-center justify-center text-white transition-colors hover:bg-dana-gray hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <Package className="size-5 stroke-[1.9]" aria-hidden="true" />
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/wishlist"
+                aria-label={t('footer.wishlist')}
+                title={t('footer.wishlist')}
+                className="relative inline-flex size-9 items-center justify-center text-white transition-colors hover:bg-dana-gray hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <Heart className="size-5 stroke-[1.9]" aria-hidden="true" />
+                {wishlistCount > 0 && (
+                  <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-primary-foreground">
+                    {wishlistCount > 99 ? '99+' : wishlistCount}
+                  </span>
+                )}
+              </Link>
+            </li>
+            <li>
+              <CartIcon variant="desktop" />
+            </li>
+          </ul>
         </div>
       </div>
     </>

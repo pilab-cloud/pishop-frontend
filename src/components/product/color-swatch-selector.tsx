@@ -52,13 +52,14 @@ export const ColorSwatchSelector: FC<ColorSwatchSelectorProps> = ({
             type="button"
             onClick={() => onSelect(color)}
             className={cn(
-              'h-8 w-8 rounded-full border-2 transition-all',
+              'size-8 rounded-full border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
               isSelected
-                ? 'border-dana-gray ring-2 ring-dana-gray'
-                : 'border-white/30 hover:border-white/50',
+                ? 'border-cta ring-2 ring-cta ring-offset-2'
+                : 'border-border hover:border-foreground',
             )}
             style={{ backgroundColor: colorHex }}
             aria-label={`Select color ${color}`}
+            aria-pressed={isSelected}
           />
         )
       })}

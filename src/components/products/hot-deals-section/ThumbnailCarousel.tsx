@@ -8,14 +8,16 @@ interface ThumbnailCarouselProps {
 
 export const ThumbnailCarousel = ({ currentDealIndex, onSelectDeal }: ThumbnailCarouselProps) => {
   return (
-    <div className="flex flex-col justify-center items-center gap-4">
+    <div className="flex flex-row items-center justify-center gap-3 sm:flex-col">
       {hotDealsData.map((deal, i) => (
-        <div
-          role="button"
+        <button
+          type="button"
           key={i}
           onClick={() => onSelectDeal(i)}
-          className={`bg-white w-[70px] h-[70px] cursor-pointer shadow-popover rounded-sm transition-all duration-200 ${
-            i === currentDealIndex ? 'ring-2 ring-primary-600 scale-110' : 'hover:scale-105'
+          aria-label={`View ${deal.title}`}
+          aria-current={i === currentDealIndex}
+          className={`h-[64px] w-[64px] cursor-pointer rounded-sm bg-white shadow-popover transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:h-[70px] sm:w-[70px] ${
+            i === currentDealIndex ? 'scale-105 ring-2 ring-primary' : 'hover:scale-105'
           }`}
         >
           <Image
@@ -23,9 +25,9 @@ export const ThumbnailCarousel = ({ currentDealIndex, onSelectDeal }: ThumbnailC
             alt={`View ${deal.title}`}
             width={70}
             height={70}
-            className="object-contain w-full h-full p-1"
+            className="h-full w-full object-contain p-1"
           />
-        </div>
+        </button>
       ))}
     </div>
   )

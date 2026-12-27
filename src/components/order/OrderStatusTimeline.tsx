@@ -14,13 +14,16 @@ export function OrderStatusTimeline({ order }: { order: Order }) {
 
   return (
     <Card>
-      <CardHeader>
-        <h2 className="flex items-center gap-2 text-xl font-bold">
-          <Package className="w-4 h-4 text-primary" />
-          <FancyTitle label={`Order Status: ${formatStatus(currentStatus)}`} />
+      <CardHeader className="p-4 sm:p-6">
+        <h2 className="flex items-center gap-2 text-lg sm:text-xl font-bold">
+          <Package className="w-4 h-4 shrink-0 text-primary" />
+          <FancyTitle
+            label={`Order Status: ${formatStatus(currentStatus)}`}
+            className="whitespace-normal"
+          />
         </h2>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="p-4 sm:p-6 pt-0 space-y-4">
         {history.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             No detailed status history is available yet for this order.

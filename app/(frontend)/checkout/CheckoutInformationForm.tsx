@@ -35,8 +35,8 @@ export const CheckoutInformationForm = ({
 }: CheckoutInformationFormProps) => {
   const { t } = useTranslation('checkout')
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div className="space-y-4 sm:space-y-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
         <div>
           <FloatingLabelInput
             id="firstName"
@@ -95,13 +95,17 @@ export const CheckoutInformationForm = ({
         onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
           onInputChange('phone', e.target.value)
         }
-        placeholder="+1 (555) 123-4567"
+        placeholder="+36 30 123 4567"
       />
 
-      <div className="flex justify-end pt-4">
-        <Button onClick={onNext} size="lg" className="min-w-[140px]">
-          {t('info.continue')}
-          <ArrowRight className="w-4 h-4 ml-2" />
+      <div className="flex justify-end pt-2 sm:pt-4">
+        <Button
+          type="button"
+          onClick={onNext}
+          className="w-full sm:w-auto h-11 px-6 whitespace-normal text-center"
+        >
+          <span>{t('info.continue')}</span>
+          <ArrowRight className="w-4 h-4 shrink-0" />
         </Button>
       </div>
     </div>

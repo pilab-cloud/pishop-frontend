@@ -488,6 +488,46 @@ export const SEARCH_PRODUCTS = gql`
         hasNext
         hasPrev
       }
+      filters {
+        categories {
+          id
+          name
+          count
+        }
+        collections {
+          id
+          name
+          count
+        }
+        brands {
+          name
+          count
+        }
+        priceRange {
+          min
+          max
+        }
+        tags {
+          name
+          count
+        }
+        properties {
+          key
+          label
+          filterType
+          unit
+          group
+          order
+          min
+          max
+          values {
+            value
+            label
+            count
+          }
+        }
+      }
+      total
     }
   }
 `

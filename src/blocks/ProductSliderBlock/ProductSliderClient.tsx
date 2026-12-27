@@ -1,15 +1,17 @@
 'use client'
 
+import { useRef } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Product } from '@/lib/client'
 import { formatCurrency } from '@/lib/formatCurrrency'
 
 const COLUMN_WIDTHS: Record<string, string> = {
-  '3': 'w-[calc(33.333%-10px)]',
-  '4': 'w-[calc(25%-12px)]',
-  '5': 'w-[calc(20%-12px)]',
+  '3': 'w-[75vw] max-w-[280px] sm:w-[calc(50%-8px)] sm:max-w-none lg:w-[calc(33.333%-11px)]',
+  '4': 'w-[72vw] max-w-[260px] sm:w-[calc(50%-8px)] sm:max-w-none md:w-[calc(33.333%-11px)] lg:w-[calc(25%-12px)]',
+  '5': 'w-[68vw] max-w-[240px] sm:w-[calc(50%-8px)] sm:max-w-none md:w-[calc(33.333%-11px)] lg:w-[calc(20%-13px)]',
 }
 
 function SliderProductTile({
@@ -19,11 +21,13 @@ function SliderProductTile({
   product: Product
   showPrice: boolean
 }) {
+  const isOnSale = Boolean(
+    product.compareAtPrice?.amount &&
+      product.compareAtPrice.amount > (product.basePrice?.amount || 0),
+  )
+
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.2 }}
       transition={{ type: 'spring', stiffness: 300, damping: 30 }}
       whileHover={{ y: -4 }}
     >
@@ -41,11 +45,20 @@ function SliderProductTile({
             />
           )}
         </div>
-        <h3 className="line-clamp-2 font-heading text-sm font-semibold text-foreground">{product.name}</h3>
+        <h3 className="line-clamp-2 font-heading text-sm font-semibold text-foreground">
+          {product.name}
+        </h3>
         {showPrice && (
-          <p className="mt-1 font-bold text-primary">
-            {formatCurrency(product.basePrice.amount, product.basePrice.currencyCode)}
-          </p>
+          <div className="mt-1 flex flex-wrap items-baseline gap-2">
+            <p className={isOnSale ? 'font-bold text-destructive' : 'font-bold text-foreground'}>
+              {formatCurrency(product.basePrice.amount, product.basePrice.currencyCode)}
+            </p>
+            {isOnSale && product.compareAtPrice && (
+              <span className="text-xs text-muted-foreground line-through">
+                {formatCurrency(product.compareAtPrice.amount, product.compareAtPrice.currencyCode)}
+              </span>
+            )}
+          </div>
         )}
       </Link>
     </motion.div>
@@ -61,16 +74,51 @@ export function ProductSliderClient({
   columns: string
   showPrice: boolean
 }) {
+  const scrollRef = useRef<HTMLDivElement>(null)
+
+  const scrollByStep = (direction: -1 | 1) => {
+    const el = scrollRef.current
+    if (!el) return
+    const step = Math.max(260, Math.round(el.clientWidth * 0.8))
+    el.scrollBy({ left: direction * step, behavior: 'smooth' })
+  }
+
   return (
-    <div className="-mx-5 flex gap-4 overflow-x-auto px-5 pb-4 snap-x snap-mandatory scrollbar-hide">
-      {products.map((product) => (
-        <div
-          key={product.id}
-          className={`${COLUMN_WIDTHS[columns] || COLUMN_WIDTHS['4']} flex-shrink-0 snap-start`}
-        >
-          <SliderProductTile product={product} showPrice={showPrice} />
+    <div>
+      {products.length > 1 && (
+        <div className="mb-4 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => scrollByStep(-1)}
+            aria-label="Previous products"
+            className="inline-flex size-9 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:border-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <ChevronLeft className="size-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollByStep(1)}
+            aria-label="Next products"
+            className="inline-flex size-9 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:border-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <ChevronRight className="size-4" aria-hidden="true" />
+          </button>
         </div>
-      ))}
+      )}
+
+      <div
+        ref={scrollRef}
+        className="scrollbar-hide -mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-4"
+      >
+        {products.map((product) => (
+          <div
+            key={product.id}
+            className={`${COLUMN_WIDTHS[columns] || COLUMN_WIDTHS['4']} flex-shrink-0 snap-start`}
+          >
+            <SliderProductTile product={product} showPrice={showPrice} />
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

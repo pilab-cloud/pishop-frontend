@@ -6,22 +6,22 @@ import type { Product } from '@/lib/client'
 export const BaseProduct = ({ product }: { product: Product }) => {
   return (
     <div
-      className="flex flex-col gap-8 bg-white lg:flex-row lg:gap-12"
+      className="grid grid-cols-1 gap-6 bg-background py-6 lg:grid-cols-12 lg:items-start lg:gap-10 lg:py-10"
       itemScope
       itemType="https://schema.org/Product"
     >
       <TrackViewItem product={product} />
-      <div className="h-full w-full basis-full lg:basis-1/2">
+      <div className="min-w-0 lg:col-span-7">
         <Gallery
           images={
             product.images?.map((image) => ({
               src: image.url || '',
-              altText: image.altText || '',
+              altText: image.altText || product.name,
             })) || []
           }
         />
       </div>
-      <div className="basis-full lg:basis-1/2">
+      <div className="min-w-0 lg:col-span-5">
         <ProductDescription product={product} />
       </div>
     </div>

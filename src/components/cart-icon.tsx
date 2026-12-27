@@ -1,7 +1,8 @@
 'use client'
 
 import { useCartStore } from '@/store/cart-store'
-import { FaCartPlus } from 'react-icons/fa'
+import { ShoppingCart } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { CartPopover } from './cart-popover'
 import { MobileCartDrawer } from './cart/mobile-drawer'
 import { AnimatedPopover } from './ui/animated-popover'
@@ -12,12 +13,13 @@ interface CartIconProps {
 }
 
 export const CartIcon = ({ variant = 'desktop' }: CartIconProps = {}) => {
+  const { t } = useTranslation('layout')
   const { cart, isMobileDrawerOpen, setIsMobileDrawerOpen } = useCartStore()
   const itemCount = cart?.totals.itemCount || 0
 
   const handleClick = () => {
-    // On mobile, open the drawer; on desktop, open the popover
-    if (variant === 'mobile' || window.innerWidth < 640) {
+    // On mobile/tablet, open the drawer; on desktop, open the popover
+    if (variant === 'mobile' || window.innerWidth < 1024) {
       setIsMobileDrawerOpen(true)
     }
   }
@@ -26,15 +28,16 @@ export const CartIcon = ({ variant = 'desktop' }: CartIconProps = {}) => {
     return (
       <>
         <button
+          type="button"
           onClick={handleClick}
-          className="fixed bottom-6 right-6 z-50 flex items-center justify-center w-14 h-14 bg-primary hover:bg-primary/90 text-white rounded-full shadow-popover transition-all duration-200 ease-in-out hover:scale-105 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-          aria-label="Open cart"
+          className="relative inline-flex size-10 items-center justify-center text-white transition-colors hover:bg-dana-gray hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          aria-label={t('header.openCart')}
         >
-          <FaCartPlus fontSize={24} className="text-white" />
+          <ShoppingCart className="size-5 stroke-[1.9]" aria-hidden="true" />
           {itemCount > 0 && (
             <Badge
               variant="destructive"
-              className="absolute -top-1 right-5 h-6 w-6 flex items-center justify-center p-0 text-xs font-bold animate-in duration-200"
+              className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 py-0 text-[10px] font-bold leading-none"
             >
               {itemCount > 99 ? '99+' : itemCount}
             </Badge>
@@ -50,12 +53,16 @@ export const CartIcon = ({ variant = 'desktop' }: CartIconProps = {}) => {
 
   // Desktop variant - use popover
   const trigger = (
-    <button className="relative focus:outline-none" aria-label="Open cart">
-      <FaCartPlus fontSize={20} className="text-white hover:text-primary transition-colors" />
+    <button
+      type="button"
+      className="relative inline-flex size-9 items-center justify-center text-white transition-colors hover:bg-dana-gray hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      aria-label={t('header.openCart')}
+    >
+      <ShoppingCart className="size-5 stroke-[1.9]" aria-hidden="true" />
       {itemCount > 0 && (
         <Badge
           variant="destructive"
-          className="absolute top-[-15%] -right-5 h-5 w-5 flex items-center justify-center p-0 text-xs font-bold"
+          className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 py-0 text-[10px] font-bold leading-none"
         >
           {itemCount > 99 ? '99+' : itemCount}
         </Badge>
@@ -66,8 +73,8 @@ export const CartIcon = ({ variant = 'desktop' }: CartIconProps = {}) => {
   return (
     <AnimatedPopover
       trigger={trigger}
-      sideOffset={0}
-      className="w-80 p-0 rounded-none border border-border shadow-none"
+      sideOffset={4}
+      className="w-80 rounded-none border border-border p-0 shadow-popover"
     >
       <CartPopover />
     </AnimatedPopover>

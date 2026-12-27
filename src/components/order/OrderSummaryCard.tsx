@@ -36,18 +36,23 @@ export function OrderSummaryCard({ order }: { order: Order }) {
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <h2 className="text-xl font-bold">
-              <FancyTitle label={`Order #${order.orderNumber}`} />
+        <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 sm:p-6">
+          <div className="min-w-0">
+            <h2 className="text-lg sm:text-xl font-bold">
+              <FancyTitle
+                label={`Order #${order.orderNumber}`}
+                className="whitespace-normal break-all"
+              />
             </h2>
             <p className="text-sm text-muted-foreground mt-1">
               Placed on {new Date(order.createdAt).toLocaleDateString()}
             </p>
           </div>
-          <Badge variant="secondary">{order.status.replace(/_/g, ' ')}</Badge>
+          <Badge variant="secondary" className="self-start sm:self-auto shrink-0">
+            {order.status.replace(/_/g, ' ')}
+          </Badge>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="p-4 sm:p-6 pt-0 space-y-4">
           {order.items.map((item) => (
             <div key={item.id} className="flex items-center gap-4">
               {item.product.images?.[0] && (
@@ -88,7 +93,7 @@ export function OrderSummaryCard({ order }: { order: Order }) {
               </span>
             </div>
             <div className="flex justify-between text-sm">
-              <span>Tax</span>
+              <span>VAT (included)</span>
               <span>{formatCurrency(order.totals.tax.amount, order.totals.tax.currencyCode)}</span>
             </div>
             {order.totals.discount.amount > 0 && (
@@ -112,12 +117,12 @@ export function OrderSummaryCard({ order }: { order: Order }) {
       </Card>
 
       <Card>
-        <CardHeader>
-          <h2 className="text-xl font-bold">
-            <FancyTitle label="Shipping & Payment" />
+        <CardHeader className="p-4 sm:p-6">
+          <h2 className="text-lg sm:text-xl font-bold">
+            <FancyTitle label="Shipping & Payment" className="whitespace-normal" />
           </h2>
         </CardHeader>
-        <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <CardContent className="p-4 sm:p-6 pt-0 grid grid-cols-1 sm:grid-cols-2 gap-6">
           <AddressBlock title="Shipping address" address={order.shipping?.address} />
           <div>
             <p className="text-sm font-medium text-muted-foreground mb-1">Shipping method</p>

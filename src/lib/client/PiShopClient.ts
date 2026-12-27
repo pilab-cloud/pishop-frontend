@@ -28,7 +28,9 @@ import type {
   Category,
   CategoryTreeNode,
   PaginationInput,
+  PaginationInfo,
   ProductFilterInput,
+  ProductFilters,
   ProductSearchInput,
   ShippingProvider,
   ShippingMethod,
@@ -244,14 +246,40 @@ export class PiShopClient {
    * Full-text search for products by name/description, with optional filters
    *
    * @param input - Search text, filters, sort, and pagination
-   * @returns Promise resolving to matching products and pagination info
+   * @returns Promise resolving to matching products, pagination info, and facets
    */
-  async searchProducts(
-    input: ProductSearchInput,
-  ): Promise<{ products: Product[]; total: number; totalPages: number }> {
+  async searchProducts(input: ProductSearchInput): Promise<{
+    products: Product[]
+    pagination: PaginationInfo
+    filters: ProductFilters
+    total: number
+    totalPages: number
+  }> {
+    const emptyPagination: PaginationInfo = {
+      page: input.pagination?.page ?? 1,
+      limit: input.pagination?.limit ?? 24,
+      total: 0,
+      totalPages: 0,
+      hasNext: false,
+      hasPrev: false,
+    }
+    const emptyFilters: ProductFilters = {
+      categories: [],
+      collections: [],
+      brands: [],
+      priceRange: { min: 0, max: 0 },
+      tags: [],
+      properties: [],
+    }
+
     try {
       const result = await this.client.query<{
-        searchProducts: { products: Product[]; pagination: { total: number; totalPages: number } }
+        searchProducts: {
+          products: Product[]
+          pagination: PaginationInfo
+          filters: ProductFilters
+          total: number
+        }
       }>({
         query: SEARCH_PRODUCTS,
         variables: { input },
@@ -259,17 +287,50 @@ export class PiShopClient {
 
       if (result.error) {
         console.error('GraphQL error in searchProducts:', result.error)
-        return { products: [], total: 0, totalPages: 0 }
+        return {
+          products: [],
+          pagination: emptyPagination,
+          filters: emptyFilters,
+          total: 0,
+          totalPages: 0,
+        }
       }
 
+      const payload = result.data?.searchProducts
+      const pagination = payload?.pagination || emptyPagination
+      const total = payload?.total ?? pagination.total ?? 0
+      const totalPages = pagination.totalPages || 0
+
       return {
-        products: result.data?.searchProducts?.products || [],
-        total: result.data?.searchProducts?.pagination?.total || 0,
-        totalPages: result.data?.searchProducts?.pagination?.totalPages || 0,
+        products: payload?.products || [],
+        pagination: {
+          ...emptyPagination,
+          ...pagination,
+          total,
+          totalPages,
+        },
+        filters: payload?.filters
+          ? {
+              categories: payload.filters.categories || [],
+              collections: payload.filters.collections || [],
+              brands: payload.filters.brands || [],
+              priceRange: payload.filters.priceRange || { min: 0, max: 0 },
+              tags: payload.filters.tags || [],
+              properties: payload.filters.properties || [],
+            }
+          : emptyFilters,
+        total,
+        totalPages,
       }
     } catch (error) {
       console.error('Error searching products:', error)
-      return { products: [], total: 0, totalPages: 0 }
+      return {
+        products: [],
+        pagination: emptyPagination,
+        filters: emptyFilters,
+        total: 0,
+        totalPages: 0,
+      }
     }
   }
 
@@ -356,6 +417,30 @@ export class PiShopClient {
     } catch (error) {
       console.error('Error fetching categories:', error)
       return []
+    }
+  }
+
+  /**
+   * Fetch category metadata without loading products.
+   */
+  async getCategoryMeta(slugOrId: string): Promise<Category | null> {
+    try {
+      const isId = slugOrId.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)
+
+      const result = await this.client.query<{ category: Category }>({
+        query: GET_CATEGORY,
+        variables: isId ? { id: slugOrId } : { slug: slugOrId },
+      })
+
+      if (result.error) {
+        console.error('GraphQL error in getCategoryMeta:', result.error)
+        return null
+      }
+
+      return result.data?.category || null
+    } catch (error) {
+      console.error('Error fetching category metadata:', error)
+      return null
     }
   }
 
@@ -464,6 +549,30 @@ export class PiShopClient {
       console.error('Error fetching collections:', error)
       console.error('Variables used:', { pagination })
       return []
+    }
+  }
+
+  /**
+   * Fetch collection metadata without loading products.
+   */
+  async getCollectionMeta(slugOrId: string): Promise<Collection | null> {
+    try {
+      const isId = slugOrId.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)
+
+      const result = await this.client.query<{ collection: Collection }>({
+        query: GET_COLLECTION,
+        variables: isId ? { id: slugOrId } : { slug: slugOrId },
+      })
+
+      if (result.error) {
+        console.error('GraphQL error in getCollectionMeta:', result.error)
+        return null
+      }
+
+      return result.data?.collection || null
+    } catch (error) {
+      console.error('Error fetching collection metadata:', error)
+      return null
     }
   }
 

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 212 48" fill="none" role="img" aria-label="PiShop">
+  <!-- Stylized geometric Pi badge -->
+  <rect x="2" y="4" width="40" height="40" fill="#f5c615" />
+  <path
+    d="M11 16.5C11 15.1193 12.1193 14 13.5 14H33.5C34.3284 14 35 14.6716 35 15.5V16.5C35 17.8807 33.8807 19 32.5 19H29.5V31.5C29.5 32.6046 30.3954 33.5 31.5 33.5H32.5V36H29.5C26.7386 36 24.5 33.7614 24.5 31V19H19.5V34.5C19.5 35.3284 18.8284 36 18 36H15.5C14.6716 36 14 35.3284 14 34.5V19H12.5C11.6716 19 11 18.3284 11 17.5V16.5Z"
+    fill="#212121"
+  />
+  <!-- PiShop wordmark -->
+  <text
+    x="54"
+    y="33"
+    font-family="Montserrat, system-ui, -apple-system, sans-serif"
+    font-size="27"
+    font-weight="800"
+    letter-spacing="0.04em"
+    fill="#f5c615"
+  >PI</text>
+  <text
+    x="86"
+    y="33"
+    font-family="Montserrat, system-ui, -apple-system, sans-serif"
+    font-size="27"
+    font-weight="800"
+    letter-spacing="0.06em"
+    fill="#ffffff"
+  >SHOP</text>
+</svg>

@@ -1,42 +1,37 @@
 import { Metadata } from 'next'
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import React from 'react'
+import { ErrorBoundary } from 'next/dist/client/components/error-boundary'
 
 import { FancyTitle } from '@/components/fancy-title'
+import { ActiveFilterChips } from '@/components/products/active-filter-chips'
 import { BreadcrumbBar } from '@/components/products/breadcrumb-bar'
-import { ProductGrid } from '@/components/products/product-grid'
-import { ProductFilters } from '@/components/products/product-filters'
+import { CatalogPagination } from '@/components/products/catalog-pagination'
 import { CollectionToolbar } from '@/components/products/collection-toolbar'
+import { ProductFilters } from '@/components/products/product-filters'
+import { ProductGrid } from '@/components/products/product-grid'
 import { SectionDecor } from '@/components/ui/section-decor'
-import { ErrorBoundary } from 'next/dist/client/components/error-boundary'
-import React from 'react'
-import NotFoundPage from '../../not-found'
+import { getT } from '@/i18n/server'
+import {
+  buildCatalogUrl,
+  catalogQueryToSearchInput,
+  getFilterCategories,
+  parseCatalogQuery,
+  type RawSearchParams,
+} from '@/lib/catalog-filters'
+import { client, type Collection, type ProductSearchInput } from '@/lib/client'
 
-import { client, type Collection, type Product } from '@/lib/client'
-import { getFilterCategories } from '@/lib/catalog-filters'
+import NotFoundPage from '../../not-found'
 
 // Force dynamic rendering to avoid build-time API calls
 export const dynamic = 'force-dynamic'
-
-const SORT_OPTIONS: Record<string, { sortBy: string; sortOrder?: string }> = {
-  newest: { sortBy: 'NEWEST' },
-  price_high_to_low: { sortBy: 'PRICE_HIGH_TO_LOW' },
-  price_low_to_high: { sortBy: 'PRICE_LOW_TO_HIGH' },
-  best_selling: { sortBy: 'BEST_SELLING' },
-}
 
 type CatalogKind = 'collection' | 'category' | 'all'
 
 type CatalogRef = {
   collection: Collection
   kind: CatalogKind
-}
-
-export type CollectionFilters = {
-  category?: string
-  minPrice?: number
-  maxPrice?: number
-  inStock?: boolean
-  sort?: string
 }
 
 /**
@@ -56,54 +51,20 @@ async function resolveCatalog(slug: string): Promise<CatalogRef | null> {
     }
   }
 
-  const collection = await client.getCollection(slug)
+  const collection = await client.getCollectionMeta(slug)
   if (collection) return { kind: 'collection', collection }
 
-  const category = await client.getCategory(slug)
+  const category = await client.getCategoryMeta(slug)
   if (category) return { kind: 'category', collection: category as unknown as Collection }
 
   return null
-}
-
-async function getCatalogProducts(
-  ref: CatalogRef,
-  filters: CollectionFilters,
-): Promise<Product[]> {
-  const sortOption = filters.sort ? SORT_OPTIONS[filters.sort] : undefined
-
-  const { products } = await client.searchProducts({
-    ...(ref.kind === 'collection' ? { collection: ref.collection.slug } : {}),
-    ...(ref.kind === 'category' ? { category: ref.collection.slug } : {}),
-    ...(filters.category ? { category: filters.category } : {}),
-    ...(filters.minPrice !== undefined ? { priceMin: filters.minPrice } : {}),
-    ...(filters.maxPrice !== undefined ? { priceMax: filters.maxPrice } : {}),
-    ...(filters.inStock ? { inStock: true } : {}),
-    sortBy: sortOption?.sortBy as never,
-    sortOrder: sortOption?.sortOrder as never,
-    pagination: { page: 1, limit: 100 },
-  })
-
-  return products
-}
-
-function parseFilters(searchParams: Record<string, string | undefined>): CollectionFilters {
-  const minPrice = searchParams.minPrice ? Number(searchParams.minPrice) : undefined
-  const maxPrice = searchParams.maxPrice ? Number(searchParams.maxPrice) : undefined
-
-  return {
-    category: searchParams.category,
-    minPrice: Number.isFinite(minPrice) ? minPrice : undefined,
-    maxPrice: Number.isFinite(maxPrice) ? maxPrice : undefined,
-    inStock: searchParams.inStock === 'true',
-    sort: searchParams.sort,
-  }
 }
 
 export async function generateMetadata(props: {
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const params = await props.params
-  const ref = await resolveCatalog(params.slug as string)
+  const ref = await resolveCatalog(params.slug)
 
   if (!ref) return notFound()
 
@@ -126,7 +87,7 @@ export async function generateMetadata(props: {
 
 type CollectionPageProps = {
   params: Promise<{ slug: string }>
-  searchParams: Promise<Record<string, string | undefined>>
+  searchParams: Promise<RawSearchParams>
 }
 
 const CollectionPageContent: React.FC<CollectionPageProps> = async ({ params, searchParams }) => {
@@ -136,11 +97,21 @@ const CollectionPageContent: React.FC<CollectionPageProps> = async ({ params, se
   const ref = await resolveCatalog(slug)
   if (!ref) notFound()
 
-  const filters = parseFilters(rawSearchParams)
-  const [products, categories] = await Promise.all([
-    getCatalogProducts(ref, filters),
+  const { t } = await getT('catalog')
+  const basePath = `/collections/${slug}`
+  const queryState = parseCatalogQuery(rawSearchParams)
+  const searchInput = catalogQueryToSearchInput(queryState, {
+    kind: ref.kind,
+    slug: ref.collection.slug,
+  }) as ProductSearchInput
+
+  const [searchResult, categories] = await Promise.all([
+    client.searchProducts(searchInput),
     getFilterCategories(),
   ])
+
+  const { products, filters, total, totalPages } = searchResult
+  const outOfRangePage = totalPages > 0 && queryState.page > totalPages
 
   return (
     <>
@@ -148,14 +119,14 @@ const CollectionPageContent: React.FC<CollectionPageProps> = async ({ params, se
         segments={[
           {
             name: ref.collection.name,
-            href: `/collections/${ref.collection.slug}`,
+            href: basePath,
           },
         ]}
       />
 
-      <div className="max-w-[1280px] mx-auto px-5 py-8 md:py-10">
+      <div className="mx-auto max-w-[1280px] px-5 py-8 md:py-10">
         <section className="mb-8">
-          <h2 className="flex items-center uppercase text-3xl font-bold">
+          <h2 className="flex items-center text-3xl font-bold uppercase">
             <SectionDecor />
             <FancyTitle label={ref.collection.name} />
           </h2>
@@ -164,25 +135,63 @@ const CollectionPageContent: React.FC<CollectionPageProps> = async ({ params, se
           )}
         </section>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
-          <div className="md:col-span-3">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
+          <aside className="hidden md:col-span-3 md:block">
             <ProductFilters
-              basePath={`/collections/${slug}`}
+              basePath={basePath}
               categories={categories}
+              facets={filters}
               showCategories={ref.kind !== 'category'}
             />
-          </div>
+          </aside>
 
           <div className="md:col-span-9">
-            <CollectionToolbar activeSort={filters.sort} />
+            <CollectionToolbar
+              activeSort={queryState.sort}
+              total={total}
+              page={queryState.page}
+              limit={queryState.limit}
+              basePath={basePath}
+              categories={categories}
+              facets={filters}
+              showCategories={ref.kind !== 'category'}
+            />
+
+            <ActiveFilterChips
+              basePath={basePath}
+              state={queryState}
+              facets={filters}
+              categories={categories}
+            />
+
             {products.length > 0 ? (
-              <ProductGrid products={products} variant="primary" />
+              <>
+                <ProductGrid products={products} variant="primary" />
+                <CatalogPagination
+                  basePath={basePath}
+                  state={queryState}
+                  totalPages={totalPages}
+                />
+              </>
+            ) : outOfRangePage ? (
+              <div className="py-16 text-center">
+                <p className="text-lg text-muted-foreground">{t('pagination.outOfRange')}</p>
+                <Link
+                  href={buildCatalogUrl(basePath, queryState, { page: 1 })}
+                  className="mt-4 inline-block font-semibold text-foreground underline underline-offset-4 hover:text-primary"
+                >
+                  {t('pagination.backToFirst')}
+                </Link>
+              </div>
             ) : (
               <div className="py-16 text-center">
-                <p className="text-lg text-muted-foreground">No products match these filters.</p>
-                <a href={`/collections/${slug}`} className="mt-4 inline-block text-primary hover:underline">
-                  Clear filters
-                </a>
+                <p className="text-lg text-muted-foreground">{t('empty.noMatch')}</p>
+                <Link
+                  href={basePath}
+                  className="mt-4 inline-block font-semibold text-foreground underline underline-offset-4 hover:text-primary"
+                >
+                  {t('empty.clearFilters')}
+                </Link>
               </div>
             )}
           </div>

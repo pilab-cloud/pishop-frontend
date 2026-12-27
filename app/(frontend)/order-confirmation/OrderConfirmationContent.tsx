@@ -8,6 +8,8 @@ import { OrderStatusTimeline } from '@/components/order/OrderStatusTimeline'
 import { productItem, track } from '@/lib/analytics'
 import { client } from '@/lib/client'
 import type { Order } from '@/lib/client/types'
+import { useCartStore } from '@/store/cart-store'
+import { useCheckoutStore } from '@/store/checkout-store'
 import { CheckCircle2 } from 'lucide-react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
@@ -23,6 +25,12 @@ export function OrderConfirmationContent() {
   const [error, setError] = useState<string | null>(
     orderId ? null : 'No order was specified.',
   )
+
+  useEffect(() => {
+    if (!orderId) return
+    useCheckoutStore.getState().reset()
+    useCartStore.getState().reset()
+  }, [orderId])
 
   useEffect(() => {
     if (!orderId) return
@@ -110,7 +118,7 @@ export function OrderConfirmationContent() {
   return (
     <>
       {breadcrumb}
-      <div className="max-w-3xl mx-auto p-4 py-8">
+      <div className="max-w-3xl mx-auto px-3 sm:px-6 py-5 sm:py-8 overflow-x-clip">
         <div className="text-center mb-8">
           <CheckCircle2 className="w-14 h-14 text-success mx-auto mb-4" />
           <h1 className="text-3xl font-bold mb-2">Order Confirmed!</h1>

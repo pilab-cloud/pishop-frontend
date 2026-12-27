@@ -15,15 +15,17 @@ const getCategoryTreeForHeader = unstable_cache(
 export const HeaderSection = async () => {
   const headerData = (await getCachedGlobal('header', 1)()) as Header
 
-  // Create empty category tree for header search dropdown
-  const categories: Array<{ slug: string; name: string }> = []
-
   let categoryTree: CategoryTreeNode[] = []
   try {
     categoryTree = await getCategoryTreeForHeader()
   } catch (error) {
     console.error('Failed to fetch category tree in HeaderSection:', error)
   }
+
+  const categories = categoryTree.map((node) => ({
+    slug: node.category.slug,
+    name: node.category.name,
+  }))
 
   const collections = headerData.collectionItems || []
 

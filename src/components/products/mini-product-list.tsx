@@ -2,7 +2,6 @@ import { Product } from '@/lib/client'
 import { formatCurrency } from '@/lib/formatCurrrency'
 import Image from 'next/image'
 import Link from 'next/link'
-import { FancyTitle } from '../fancy-title'
 
 type MiniProductListProps = {
   featureProducts: Product[]
@@ -34,8 +33,8 @@ const MiniProductCard = ({ product }: { product: Product }) => {
         </h4>
         <div className="text-sm">
           <span className="text-muted-foreground uppercase text-xs">Price: </span>
-          <span className="text-primary font-semibold">
-            {formatCurrency(product.basePrice?.amount ?? 0).trimEnd()}
+          <span className="font-bold text-foreground">
+            {formatCurrency(product.basePrice?.amount ?? 0, product.basePrice?.currencyCode).trimEnd()}
           </span>
         </div>
       </div>

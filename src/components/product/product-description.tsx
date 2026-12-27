@@ -6,27 +6,82 @@ import { useProduct, useUpdateURL } from '@/components/product/product-context'
 import { QuantitySelector } from '@/components/product/quantity-selector'
 import { SizeSelector } from '@/components/product/size-selector'
 import { VariantSelector } from '@/components/product/variant-selector'
-import { Product } from '@/lib/client'
+import { Button } from '@/components/ui/button'
+import type { Product } from '@/lib/client'
+import {
+  calculateDiscountPercent,
+  getShortSummary,
+  humanizeSpecKey,
+  pickHighlightSpecs,
+} from '@/lib/product-format'
+import { cn } from '@/lib/utils'
 import { useCartStore } from '@/store/cart-store'
 import { useWishlistStore } from '@/store/wishlist-store'
-import { Heart, ShoppingCart } from 'lucide-react'
+import { Heart, Lock, ShieldCheck, ShoppingCart, Truck } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { FC, useState } from 'react'
+import { type FC, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 
 type ProductDescriptionProps = {
   product: Product
 }
 
 export const ProductDescription: FC<ProductDescriptionProps> = ({ product }) => {
+  const { t } = useTranslation('catalog')
+  const { t: tCart } = useTranslation('cart')
   const addToCart = useCartStore((state) => state.addToCart)
   const wishlistIds = useWishlistStore((state) => state.productIds)
   const inWishlist = wishlistIds.includes(product.id)
   const [quantity, setQuantity] = useState(1)
+  const [pendingAction, setPendingAction] = useState<'cart' | 'buy' | null>(null)
   const { state, updateOption } = useProduct()
   const updateURL = useUpdateURL()
   const router = useRouter()
 
   if (!product) return null
+
+  const subtitle = product.category?.name || product.collections?.[0]?.name || ''
+  const shortSummary = getShortSummary(product)
+  const discountPercent = calculateDiscountPercent(
+    product.basePrice.amount,
+    product.compareAtPrice?.amount,
+  )
+  const highlightSpecs = pickHighlightSpecs(product.specifications, 6)
+  const warrantySpec = product.specifications?.find((spec) => spec.key === 'warranty')
+  const warrantyYears = warrantySpec ? parseInt(warrantySpec.value, 10) : 0
+
+  const trackQuantity = product.inventory?.trackQuantity ?? false
+  const stockQty = product.inventory?.quantity ?? null
+  const allowBackorder = product.inventory?.allowBackorder ?? false
+  const isOutOfStock = !product.isActive || (trackQuantity && stockQty !== null && stockQty <= 0 && !allowBackorder)
+  const maxQty = trackQuantity && stockQty !== null && stockQty > 0 && !allowBackorder ? stockQty : undefined
+  const isBusy = pendingAction !== null
+
+  const availabilityLabel = isOutOfStock
+    ? t('product.outOfStock')
+    : trackQuantity && stockQty !== null && stockQty > 0
+      ? t('product.inStockCount', { count: stockQty })
+      : allowBackorder && trackQuantity && stockQty === 0
+        ? t('product.backorderAvailable')
+        : t('product.inStock')
+
+  const getSpecLabel = (key: string, fallbackLabel: string) =>
+    t(`product.specLabels.${key}`, {
+      defaultValue: fallbackLabel && fallbackLabel !== key ? fallbackLabel : humanizeSpecKey(key),
+    })
+
+  const formatSpecValue = (key: string, value: string, unit?: string | null) => {
+    const trimmed = value.trim()
+    if (key === 'condition') {
+      return t(`product.conditions.${trimmed}`, { defaultValue: trimmed })
+    }
+    if (trimmed === 'Yes') return t('product.yes')
+    if (trimmed === 'No') return t('product.no')
+    if (!unit) return trimmed
+    const translatedUnit = unit === 'year' ? t('product.unitYear') : unit
+    return `${trimmed} ${translatedUnit}`
+  }
 
   const handleSizeSelect = (value: string) => {
     const newState = updateOption('size', value)
@@ -38,20 +93,43 @@ export const ProductDescription: FC<ProductDescriptionProps> = ({ product }) => 
     updateURL(newState)
   }
 
-  const handleAddToCart = () => {
-    addToCart(product, quantity)
+  const handleAddToCart = async () => {
+    if (isOutOfStock || isBusy) return
+    setPendingAction('cart')
+    try {
+      await addToCart(product, quantity)
+      if (useCartStore.getState().error) {
+        toast.error(tCart('toast.addFailed'))
+      } else {
+        toast.success(tCart('toast.added', { name: product.name }))
+      }
+    } finally {
+      setPendingAction(null)
+    }
   }
 
-  const handleBuyNow = () => {
-    addToCart(product, quantity)
-    router.push('/checkout')
+  const handleBuyNow = async () => {
+    if (isOutOfStock || isBusy) return
+    setPendingAction('buy')
+    try {
+      await addToCart(product, quantity)
+      if (useCartStore.getState().error) {
+        toast.error(tCart('toast.addFailed'))
+        return
+      }
+      router.push('/checkout')
+    } finally {
+      setPendingAction(null)
+    }
   }
 
-  const subtitle = product.category?.name || product.collections?.[0]?.name || ''
+  const handleToggleWishlist = () => {
+    useWishlistStore.getState().toggle(product.id)
+  }
 
   return (
     <div
-      className="bg-dana-gray text-dana-on-dark my-15 p-8 text-white"
+      className="border-t border-border pt-6 lg:sticky lg:top-6 lg:border lg:bg-background lg:p-7"
       itemScope
       itemType="https://schema.org/Product"
     >
@@ -59,34 +137,92 @@ export const ProductDescription: FC<ProductDescriptionProps> = ({ product }) => 
         <meta itemProp="name" content="Pilab" />
       </div>
 
-      <h1 className="mb-2 text-3xl font-bold uppercase tracking-wide" itemProp="name">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-heading text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          {subtitle && <span>{subtitle}</span>}
+          {subtitle && product.sku && <span aria-hidden="true">·</span>}
+          {product.sku && <span className="break-all">{t('product.sku')}: {product.sku}</span>}
+        </div>
+        <span
+          className={cn(
+            'shrink-0 rounded-sm px-2 py-0.5 text-xs font-bold',
+            isOutOfStock
+              ? 'bg-destructive/10 text-destructive'
+              : allowBackorder && trackQuantity && stockQty === 0
+                ? 'bg-muted text-foreground'
+                : 'bg-success/10 text-success',
+          )}
+        >
+          {availabilityLabel}
+        </span>
+      </div>
+
+      <h1
+        className="font-heading text-xl font-bold leading-snug tracking-tight text-foreground sm:text-2xl"
+        itemProp="name"
+      >
         {product.name}
       </h1>
 
-      {subtitle && <p className="mb-4 text-sm text-white/80">{subtitle}</p>}
-
-      <div className="mb-6 font-medium font-sans">
-        <Price
-          amount={product.basePrice.amount}
-          currencyCode={product.basePrice.currencyCode}
-          className="text-4xl font-bold text-white"
-        />
+      <div className="mt-4 border-y border-border py-4">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <Price
+            amount={product.basePrice.amount}
+            currencyCode={product.basePrice.currencyCode}
+            className={cn(
+              'font-heading text-2xl font-bold sm:text-3xl',
+              discountPercent !== null ? 'text-destructive' : 'text-foreground',
+            )}
+          />
+          {product.compareAtPrice && discountPercent !== null && (
+            <>
+              <Price
+                amount={product.compareAtPrice.amount}
+                currencyCode={product.compareAtPrice.currencyCode}
+                className="font-sans text-base text-muted-foreground line-through"
+              />
+              <span className="rounded-sm bg-destructive px-2 py-0.5 font-heading text-xs font-bold text-white">
+                -{discountPercent}%
+              </span>
+            </>
+          )}
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">{t('product.vatIncluded')}</p>
       </div>
 
-      {product.description && (
-        <div className="mb-6 text-sm leading-relaxed text-white/80" itemProp="description">
-          <p>
-            {product.description.replace(/<[^>]*>/g, '').substring(0, 200)}
-            {product.description.length > 200 ? '...' : ''}
-          </p>
+      {shortSummary && (
+        <p className="mt-4 text-sm leading-relaxed text-muted-foreground" itemProp="description">
+          {shortSummary}
+        </p>
+      )}
+
+      {highlightSpecs.length > 0 && (
+        <div className="mt-5">
+          <h2 className="mb-2 font-heading text-xs font-bold uppercase tracking-wider text-foreground">
+            {t('product.highlights')}
+          </h2>
+          <dl className="grid grid-cols-2 gap-2">
+            {highlightSpecs.map((spec) => (
+              <div key={spec.key} className="min-w-0 border border-border bg-muted px-3 py-2">
+                <dt className="truncate font-heading text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  {getSpecLabel(spec.key, spec.label)}
+                </dt>
+                <dd className="mt-0.5 truncate text-xs font-bold text-foreground">
+                  {formatSpecValue(spec.key, spec.value, spec.unit)}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
       )}
 
       {product.options && product.options.length > 0 && (
-        <div className="mb-6 space-y-4">
+        <div className="mt-5 space-y-4">
           {product.options.some((opt) => opt.name.toLowerCase() === 'size') && (
             <div>
-              <label className="mb-2 block text-sm font-medium uppercase tracking-wide">Size</label>
+              <label className="mb-2 block font-heading text-xs font-bold uppercase tracking-wide text-foreground">
+                {t('product.size')}
+              </label>
               <SizeSelector
                 optionGroups={product.options}
                 variants={product.variants || []}
@@ -98,8 +234,8 @@ export const ProductDescription: FC<ProductDescriptionProps> = ({ product }) => 
 
           {product.options.some((opt) => opt.name.toLowerCase() === 'color') && (
             <div>
-              <label className="mb-2 block text-sm font-medium uppercase tracking-wide">
-                Color
+              <label className="mb-2 block font-heading text-xs font-bold uppercase tracking-wide text-foreground">
+                {t('product.color')}
               </label>
               <ColorSwatchSelector
                 optionGroups={product.options}
@@ -119,34 +255,76 @@ export const ProductDescription: FC<ProductDescriptionProps> = ({ product }) => 
         </div>
       )}
 
-      <div className="mb-6 flex items-center gap-4">
-        <QuantitySelector value={quantity} onChange={setQuantity} />
-        <div className="flex gap-2">
-          <button
-            onClick={handleAddToCart}
-            className="flex items-center gap-2 bg-primary px-6 py-3 font-medium text-foreground transition-colors hover:bg-primary"
+      <div className="mt-6 space-y-3">
+        <div className="flex items-center gap-3">
+          <QuantitySelector
+            value={quantity}
+            onChange={setQuantity}
+            max={maxQty}
+            disabled={isOutOfStock || isBusy}
+          />
+          <Button
+            type="button"
+            variant="gold"
+            size="lg"
+            onClick={() => void handleAddToCart()}
+            disabled={isOutOfStock || isBusy}
+            aria-busy={pendingAction === 'cart'}
+            className="min-w-0 flex-1 px-4"
           >
-            <ShoppingCart className="h-5 w-5" />
-            Add to cart
-          </button>
-          <button
-            onClick={handleBuyNow}
-            className="flex items-center gap-2 border border-white/30 bg-transparent px-6 py-3 font-medium text-white transition-colors hover:bg-white/10"
+            <ShoppingCart className="size-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              {pendingAction === 'cart'
+                ? tCart('adding')
+                : isOutOfStock
+                  ? tCart('outOfStock')
+                  : t('actions.addToCart')}
+            </span>
+          </Button>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            onClick={() => void handleBuyNow()}
+            disabled={isOutOfStock || isBusy}
+            aria-busy={pendingAction === 'buy'}
+            className="min-w-0 flex-1 px-4"
           >
-            Buy now
-          </button>
-          <button
-            onClick={() => useWishlistStore.getState().toggle(product.id)}
-            className={`flex items-center justify-center border border-white/30 p-3 transition-colors ${
-              inWishlist ? 'bg-primary text-black' : 'bg-transparent text-white hover:bg-white/10'
-            }`}
-            aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+            <span className="truncate">{t('product.buyNow')}</span>
+          </Button>
+          <Button
+            type="button"
+            variant={inWishlist ? 'default' : 'outline'}
+            size="icon"
+            onClick={handleToggleWishlist}
+            className="size-12 shrink-0 rounded-none"
+            aria-label={inWishlist ? t('product.removeFromWishlist') : t('product.addToWishlist')}
             aria-pressed={inWishlist}
           >
-            <Heart className={`h-5 w-5 ${inWishlist ? 'fill-current' : ''}`} />
-          </button>
+            <Heart className={cn('size-5', inWishlist && 'fill-current')} aria-hidden="true" />
+          </Button>
         </div>
       </div>
+
+      <ul className="mt-6 space-y-2 border-t border-border pt-4 text-xs text-muted-foreground">
+        {warrantyYears > 0 && (
+          <li className="flex items-center gap-2">
+            <ShieldCheck className="size-4 shrink-0 text-foreground" aria-hidden="true" />
+            <span>{t('product.warrantyBadge', { count: warrantyYears })}</span>
+          </li>
+        )}
+        <li className="flex items-center gap-2">
+          <Truck className="size-4 shrink-0 text-foreground" aria-hidden="true" />
+          <span>{t('product.fastDelivery')}</span>
+        </li>
+        <li className="flex items-center gap-2">
+          <Lock className="size-4 shrink-0 text-foreground" aria-hidden="true" />
+          <span>{t('product.securePayment')}</span>
+        </li>
+      </ul>
     </div>
   )
 }

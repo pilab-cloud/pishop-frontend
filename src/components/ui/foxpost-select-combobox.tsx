@@ -163,7 +163,7 @@ export function FoxPostSelectCombobox({
             }
           />
         </SelectTrigger>
-        <SelectContent className="max-h-80 min-w-[400px]">
+        <SelectContent className="max-h-80 w-[var(--radix-select-trigger-width)] max-w-[calc(100vw-1.5rem)]">
           {filteredPoints.length === 0 && !loading && (
             <div className="p-2 text-sm text-muted-foreground text-center">
               No pickup points found

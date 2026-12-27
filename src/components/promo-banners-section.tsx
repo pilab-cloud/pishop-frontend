@@ -23,7 +23,7 @@ export const PromoBannersSection = ({ banners }: PromoBannersSectionProps) => {
   return (
     <section className="w-full bg-white py-12">
       <div className="mx-auto max-w-[1280px] px-5">
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {banners.map((banner, index) => {
             const media = typeof banner.image === 'string' ? null : banner.image
             const imageUrl = getMediaUrl(media?.url)
@@ -33,7 +33,7 @@ export const PromoBannersSection = ({ banners }: PromoBannersSectionProps) => {
               <Link
                 key={index}
                 href={href}
-                className="group relative flex h-48 items-center overflow-hidden bg-muted transition-shadow hover:shadow-popover"
+                className="group relative flex min-h-48 items-center overflow-hidden bg-muted transition-shadow hover:shadow-popover"
               >
                 {/* Product image — right-aligned */}
                 <div className="absolute right-0 top-0 h-full w-1/2">
@@ -52,24 +52,26 @@ export const PromoBannersSection = ({ banners }: PromoBannersSectionProps) => {
                 </div>
 
                 {/* Gradient overlay + text — left side */}
-                <div className="relative z-10 flex h-full w-full flex-col justify-center gap-1 bg-gradient-to-r from-white/95 via-white/70 to-transparent p-6">
-                  {banner.subheading && (
-                    <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                      {banner.subheading}
-                    </p>
-                  )}
-                  <h3 className="font-heading text-lg font-bold uppercase text-foreground leading-tight">
-                    {banner.heading}
-                  </h3>
-                  {banner.priceText && (
-                    <p className="text-sm font-semibold text-primary">{banner.priceText}</p>
-                  )}
-                  {banner.ctaText && (
-                    <span className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-cta px-5 py-2 text-xs font-semibold uppercase tracking-wide text-cta-foreground transition-colors group-hover:bg-cta/90">
-                      <span>{banner.ctaText}</span>
-                      <FaShoppingCart className="text-[10px]" />
-                    </span>
-                  )}
+                <div className="relative z-10 flex h-full w-full flex-col justify-center gap-1 bg-gradient-to-r from-white/95 via-white/80 to-transparent p-6">
+                  <div className="flex max-w-[62%] flex-col gap-1">
+                    {banner.subheading && (
+                      <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                        {banner.subheading}
+                      </p>
+                    )}
+                    <h3 className="line-clamp-2 font-heading text-base font-bold uppercase leading-tight text-foreground sm:text-lg">
+                      {banner.heading}
+                    </h3>
+                    {banner.priceText && (
+                      <p className="text-sm font-bold text-foreground">{banner.priceText}</p>
+                    )}
+                    {banner.ctaText && (
+                      <span className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-cta px-5 py-2 text-xs font-semibold uppercase tracking-wide text-cta-foreground transition-colors group-hover:bg-cta-hover">
+                        <span>{banner.ctaText}</span>
+                        <FaShoppingCart className="text-[10px]" />
+                      </span>
+                    )}
+                  </div>
                 </div>
               </Link>
             )

@@ -211,7 +211,7 @@ export interface BestSellersProps {
      */
     timeframe?: ('7days' | '30days' | '90days' | 'all') | null;
     /**
-     * Limit to specific category from storefront API (optional)
+     * Limit to a specific category (optional)
      */
     category?: string | null;
     /**
@@ -489,11 +489,11 @@ export interface ProductShowcaseProps {
    */
   source: 'manual' | 'promotionalContent' | 'dynamic';
   /**
-   * Select category to showcase (from storefront API)
+   * Category to showcase
    */
   category?: string | null;
   /**
-   * Select collection to showcase (from storefront API)
+   * Collection to showcase
    */
   collection?: string | null;
   /**
@@ -531,7 +531,7 @@ export interface ProductShowcaseProps {
     sortBy?: ('newest' | 'priceAsc' | 'priceDesc' | 'popular' | 'bestSelling' | 'random') | null;
     filterBy?: {
       /**
-       * Filter by category (from storefront API)
+       * Only show products from this category
        */
       category?: string | null;
       priceRange?: {
@@ -709,7 +709,7 @@ export interface FeaturedProductsProps {
    */
   promotionalContent?: (string | null) | PromotionalContent;
   /**
-   * Select collection from storefront API to feature products from
+   * Collection to feature products from
    */
   collection?: string | null;
   /**
@@ -1362,7 +1362,7 @@ export interface ArchiveBlock {
   populateBy?: ('collection' | 'selection') | null;
   relationTo?: 'posts' | null;
   /**
-   * Categories from storefront API (comma-separated slugs)
+   * Pick the categories whose items should be listed.
    */
   categories?: string | null;
   limit?: number | null;
@@ -2939,7 +2939,7 @@ export interface Promotion {
          */
         content?: (string | null) | PromotionalContent;
         /**
-         * Link to collection from storefront API (for category showcase)
+         * Collection to link (for category showcase)
          */
         collection?: string | null;
         /**

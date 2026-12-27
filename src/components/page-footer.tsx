@@ -13,6 +13,7 @@ import {
   FaPhoneAlt,
 } from 'react-icons/fa'
 import { SiX } from 'react-icons/si'
+import { BrandLogo } from './brand-logo'
 import { FancyTitle } from './fancy-title'
 import { LocaleSwitcher } from '@/i18n/LocaleSwitcher'
 import { SubscribeForm } from './ui/subscribe-form'
@@ -112,22 +113,17 @@ const FooterContactSection = ({
   return (
     <div className="flex flex-col gap-4">
       <div className="relative">
-        {logo?.url && (
-          <Image
-            alt="PiShop Logo"
-            title="PiShop Logo"
-            src={logo.url}
-            width={180}
-            height={100}
-            className="mb-8"
-          />
-        )}
-        <FancyTitle label="PiShop" /> is the <i>fastest</i> e-commerce engine in the market! When
-        you are looking for the best e-commerce solution, you can count on us! We have a{' '}
-        <strong>
-          REST <FancyTitle label="API" />{' '}
-        </strong>
-        for you! You can use it to create your own e-commerce platform!
+        <Link href="/" className="mb-5 inline-flex" aria-label="PiShop">
+          <BrandLogo logo={logo} size="lg" />
+        </Link>
+        <div>
+          <FancyTitle label="PiShop" /> is the <i>fastest</i> e-commerce engine in the market! When
+          you are looking for the best e-commerce solution, you can count on us! We have a{' '}
+          <strong>
+            REST <FancyTitle label="API" />{' '}
+          </strong>
+          for you! You can use it to create your own e-commerce platform!
+        </div>
       </div>
       <div className="text-sm md:text-md flex flex-col gap-2">
         <div className="flex flex-row gap-2">
@@ -151,19 +147,11 @@ const FooterContactSection = ({
 const CopyrightSection = ({ copyright }: { copyright: string }) => {
   return (
     <div className="w-full bg-dana-dark text-dana-on-dark">
-      <div
-        className="mx-auto
-        px-0 py-5
-        md:px-12 md:py-5 max-w-[1280px]"
-      >
-        <div
-          className="
-          flex flex-col 
-          md:flex-row gap-5 md:gap-16"
-        >
-          <div className="my-auto text-center md:text-left text-sm font-medium">{copyright}</div>
+      <div className="mx-auto max-w-[1280px] px-5 py-6 md:px-12">
+        <div className="flex flex-col items-center gap-5 md:flex-row md:justify-between md:gap-8">
+          <div className="my-auto text-center text-sm font-medium md:text-left">{copyright}</div>
           <LocaleSwitcher className="my-auto w-fit bg-transparent text-sm" />
-          <div className="my-auto flex flex-row justify-center sm:justify-start gap-4 text-2xl">
+          <div className="my-auto flex flex-row justify-center gap-4 text-2xl sm:justify-start">
             <Link href="/" className="hover:text-primary">
               <SiX />
             </Link>
@@ -177,13 +165,14 @@ const CopyrightSection = ({ copyright }: { copyright: string }) => {
               <FaFacebook />
             </Link>
           </div>
-          <div className="flex-1 flex flex-row justify-end">
+          <div className="flex flex-row justify-center md:justify-end">
             <Image
               src="/images/credit-card-logos-2.webp"
               alt="Accepted cards"
               title="Accepted cards"
               width={200}
               height={40}
+              className="h-auto w-48 object-contain"
             />
           </div>
         </div>

@@ -1,11 +1,20 @@
+import { createElement } from 'react'
 import { client } from '@/lib/client'
 import { unstable_cache } from 'next/cache'
 import { formatCurrency } from '@/lib/formatCurrrency'
+import { getT } from '@/i18n/server'
+import {
+  resolveHeroBadge,
+  resolveHeroHeading,
+  resolveHeroSummary,
+  sanitizeStorefrontImageUrl,
+} from '@/lib/hero-helpers'
 import Image from 'next/image'
 import Link from 'next/link'
 import { FaCartPlus } from 'react-icons/fa'
 import { HeroImage } from './ui/hero-image'
 import { HeroCategoryMenu, type HeroCategoryMenuItem } from './hero-category-menu'
+import { getCategoryIcon } from './hero-category-menu/categoryIcon'
 
 const HERO_MENU_MAX_CATEGORIES = 6
 
@@ -57,107 +66,121 @@ export const HeroSection = async ({
   overrideDescription,
   backgroundImageUrl,
 }: HeroSectionProps = {}) => {
-  const [product, heroMenuItems] = await Promise.all([
+  const [product, heroMenuItems, { t }] = await Promise.all([
     client.getProduct(productId || 'akkumulatorcsipesz-200a-150-mm-piros').catch((error) => {
       console.error('Failed to fetch product:', error)
       return null
     }),
     getHeroCategoryMenuItems(),
+    getT('layout'),
   ])
 
   if (!product) {
     return null
   }
 
+  const isLocalDev =
+    process.env.NODE_ENV !== 'production' &&
+    /^http:\/\/(localhost|127\.0\.0\.1)\b/i.test(process.env.SITE_BASE_URL || '')
+
+  const rawPrice = product.basePrice?.amount
+  const formattedPrice =
+    typeof rawPrice === 'number' && rawPrice > 0
+      ? formatCurrency(rawPrice, product.basePrice.currencyCode)
+      : null
+  const badge = resolveHeroBadge(badgeText, formattedPrice, t('hero.bestPrice'))
+  const heading = resolveHeroHeading(product, overrideTitle, t('hero.featured'))
+  const summary = resolveHeroSummary({ product, overrideTitle, overrideDescription })
+  const bgUrl = sanitizeStorefrontImageUrl(backgroundImageUrl, isLocalDev) || '/images/pine-geom.webp'
+  const validImgUrl = sanitizeStorefrontImageUrl(product.images?.[0]?.url, isLocalDev)
+  const fallbackIconLabel = product.category?.name || product.name
+
   return (
-    <section
-      className="relative w-full overflow-hidden bg-dana-darker"
-      style={{ minHeight: '600px' }}
-    >
+    <section className="relative h-[480px] w-full overflow-hidden bg-dana-darker sm:h-[520px] lg:h-[580px]">
       {/* Background image with dark gradient overlay */}
       <div
-        className="absolute inset-0 bg-cover bg-left-top bg-no-repeat"
-        style={{ backgroundImage: `url(${backgroundImageUrl || '/images/bg-slide-show.png'})` }}
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+        style={{ backgroundImage: `url(${bgUrl})` }}
+        aria-hidden="true"
       />
-      <div className="absolute inset-0 bg-gradient-to-r from-dana-darker via-dana-darker/80 to-transparent" />
+      <div
+        className="absolute inset-0 bg-gradient-to-t from-dana-darker via-dana-darker/85 to-dana-darker/50 md:bg-gradient-to-r md:from-dana-darker md:via-dana-darker/85 md:to-dana-darker/30"
+        aria-hidden="true"
+      />
 
       <HeroCategoryMenu items={heroMenuItems} />
 
-      <div className="relative z-10 mx-auto flex h-full min-h-[600px] max-w-[1280px] items-center px-5 sm:px-12 py-5">
-        <div className="flex w-full flex-col-reverse items-center gap-8 md:flex-row md:py-0">
+      <div className="relative z-10 mx-auto flex h-full max-w-[1280px] flex-col justify-between px-4 pb-3 pt-4 sm:px-8 sm:pb-4 sm:pt-6 lg:px-12">
+        <div className="flex min-h-0 flex-1 flex-col-reverse items-center justify-center gap-3 md:flex-row md:gap-8">
           {/* Left: Text content */}
-          <div className="w-full md:w-1/2 flex flex-col justify-center md:pl-20 z-10">
-            <div className="flex flex-col gap-5 text-center md:text-left">
-              {/* Badge / price */}
-              <div>
-                <span className="font-heading text-sm font-bold uppercase tracking-widest text-white">
-                  {badgeText || 'Best price:'}{' '}
-                  <span className="text-primary">
-                    {!badgeText && formatCurrency(product.basePrice.amount)}
-                  </span>
-                </span>
-              </div>
+          <div className="z-10 flex w-full flex-col justify-center text-center md:w-7/12 md:text-left lg:w-1/2 lg:pl-20">
+            <div>
+              <span className="font-heading text-xs font-bold uppercase tracking-widest text-white sm:text-sm">
+                {badge.label}
+                {badge.price ? <span className="ml-1.5 text-primary">{badge.price}</span> : null}
+              </span>
+            </div>
 
-              {/* Title — two lines like Dana: "Smart phone" / "galaxy S7 edge" */}
-              <div className="font-heading text-white leading-tight">
-                <span className="block text-4xl md:text-5xl font-light uppercase">
-                  {overrideTitle ? overrideTitle.split(' ')[0] : 'Featured'}
+            <div className="mt-1.5 font-heading text-white sm:mt-2">
+              {heading.kicker && (
+                <span className="block text-xs font-semibold uppercase tracking-widest text-dana-on-dark-muted sm:text-sm lg:text-lg">
+                  {heading.kicker}
                 </span>
-                <span className="block text-5xl md:text-6xl font-extrabold uppercase tracking-tight">
-                  {overrideTitle || product.name}
-                </span>
-              </div>
-
-              {/* Description */}
-              {(overrideDescription || product.description) && (
-                <p className="text-sm text-dana-on-dark leading-relaxed max-w-md mx-auto md:mx-0">
-                  {(overrideDescription || product.description || '').substring(0, 200)}
-                </p>
               )}
+              <h2 className="mt-0.5 line-clamp-2 text-2xl font-extrabold uppercase leading-tight tracking-tight sm:text-3xl lg:text-5xl">
+                {heading.title}
+              </h2>
+            </div>
 
-              {/* CTA buttons — Dana pill style */}
-              <div className="flex flex-row justify-center md:justify-start gap-4 mt-4">
-                <Link
-                  href={`/product/${product.slug}`}
-                  className="group inline-flex h-12 items-center gap-2 rounded-full bg-dana-gray px-8 text-sm font-semibold uppercase tracking-wide text-white transition-colors hover:bg-primary hover:text-foreground"
-                >
-                  <span>View Details</span>
-                </Link>
+            {summary && (
+              <p className="mx-auto mt-2 line-clamp-2 max-w-md text-xs leading-relaxed text-dana-on-dark sm:text-sm md:mx-0">
+                {summary}
+              </p>
+            )}
 
-                <Link
-                  href={`/product/${product.slug}`}
-                  className="group inline-flex h-12 items-center gap-2 rounded-full border-2 border-white/60 px-8 text-sm font-semibold uppercase tracking-wide text-white transition-colors hover:border-primary hover:text-primary"
-                >
-                  <FaCartPlus className="text-lg" />
-                  <span>Buy Now</span>
-                </Link>
-              </div>
+            <div className="mt-4 flex flex-row items-center justify-center gap-3 sm:gap-4 md:justify-start">
+              <Link
+                href={`/product/${product.slug}`}
+                className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-full bg-dana-gray px-5 font-heading text-xs font-bold uppercase tracking-wide text-white transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:h-12 sm:px-7 sm:text-sm"
+              >
+                <span>{t('hero.viewDetails')}</span>
+              </Link>
+
+              <Link
+                href={`/product/${product.slug}`}
+                className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white/70 px-5 font-heading text-xs font-bold uppercase tracking-wide text-white transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:h-12 sm:px-7 sm:text-sm"
+              >
+                <FaCartPlus className="size-4" aria-hidden="true" />
+                <span>{t('hero.buyNow')}</span>
+              </Link>
             </div>
           </div>
 
           {/* Right: Product image */}
-          <div className="w-full md:w-1/2 flex justify-center md:p-5 relative z-10 mt-8 md:mt-0">
-            {product.images[0]?.url && (
-              <HeroImage>
-                <Image
-                  src={product.images[0].url}
-                  alt={product.images[0].altText || product.name}
-                  width={500}
-                  height={500}
-                  className="object-contain"
-                  priority
-                />
-              </HeroImage>
-            )}
-          </div>
-        </div>
-
-        {/* Slide indicators */}
-        <div className="absolute bottom-8 left-0 flex w-full justify-center gap-3">
-          <div className="flex gap-2">
-            <span className="h-3 w-3 rounded-full bg-primary ring-2 ring-primary ring-offset-2 ring-offset-[#141414]" />
-            <span className="h-3 w-3 rounded-full bg-white/30 transition-colors hover:bg-primary" />
-            <span className="h-3 w-3 rounded-full bg-white/30 transition-colors hover:bg-primary" />
+          <div className="relative z-10 flex w-full shrink-0 items-center justify-center md:w-5/12 lg:w-1/2">
+            <div className="relative flex h-36 w-full max-w-[220px] items-center justify-center sm:h-44 sm:max-w-[260px] md:h-64 md:max-w-[320px] lg:h-80 lg:max-w-[400px]">
+              {validImgUrl ? (
+                <HeroImage className="relative h-full w-full">
+                  <Image
+                    src={validImgUrl}
+                    alt={product.images[0]?.altText || product.name}
+                    fill
+                    sizes="(min-width: 1024px) 400px, (min-width: 768px) 320px, 220px"
+                    className="object-contain"
+                    priority
+                  />
+                </HeroImage>
+              ) : (
+                <div
+                  className="flex h-28 w-28 items-center justify-center rounded-full border border-white/15 bg-white/5 text-primary sm:h-36 sm:w-36 md:h-48 md:w-48"
+                  aria-hidden="true"
+                >
+                  {createElement(getCategoryIcon(fallbackIconLabel), {
+                    className: 'size-12 opacity-80 sm:size-16 md:size-20',
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>

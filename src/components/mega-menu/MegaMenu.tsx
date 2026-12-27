@@ -34,8 +34,8 @@ export const MegaMenu = ({ categoryTree }: MegaMenuProps) => {
                     <Link
                       href={`/collections/${category.slug}`}
                       className={cn(
-                        `group inline-flex h-14 w-max items-center justify-center bg-transparent`,
-                        `px-4 py-2 text-sm font-bold uppercase transition-colors text-white hover:text-primary`,
+                        `group inline-flex h-10 w-max items-center justify-center bg-transparent`,
+                        `px-3 font-heading text-xs font-bold uppercase tracking-wide transition-colors text-white hover:text-primary`,
                         `focus:bg-transparent focus:text-primary focus:outline-none`,
                       )}
                     >
@@ -47,7 +47,7 @@ export const MegaMenu = ({ categoryTree }: MegaMenuProps) => {
 
               return (
                 <NavigationMenuItem key={category.id}>
-                  <NavigationMenuTrigger className="bg-transparent text-white hover:bg-transparent hover:text-primary data-[state=open]:bg-transparent data-[state=open]:text-primary data-[active]:bg-transparent focus:bg-transparent text-sm font-bold uppercase h-14">
+                  <NavigationMenuTrigger className="h-10 bg-transparent px-3 font-heading text-xs font-bold uppercase tracking-wide text-white hover:bg-transparent hover:text-primary focus:bg-transparent data-[active]:bg-transparent data-[state=open]:bg-transparent data-[state=open]:text-primary">
                     {category.name}
                   </NavigationMenuTrigger>
                   <NavigationMenuContent>
@@ -67,7 +67,7 @@ export const MegaMenu = ({ categoryTree }: MegaMenuProps) => {
           <HeadlessMegaMenu.Overflow<CategoryTreeNode>>
             {(overflow) => (
               <NavigationMenuItem>
-                <NavigationMenuTrigger className="bg-transparent text-white hover:bg-transparent hover:text-primary data-[state=open]:bg-transparent data-[state=open]:text-primary focus:bg-transparent text-sm font-bold uppercase h-14">
+                <NavigationMenuTrigger className="h-10 bg-transparent px-3 font-heading text-xs font-bold uppercase tracking-wide text-white hover:bg-transparent hover:text-primary focus:bg-transparent data-[state=open]:bg-transparent data-[state=open]:text-primary">
                   More
                 </NavigationMenuTrigger>
                 <NavigationMenuContent>

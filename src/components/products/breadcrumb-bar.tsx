@@ -18,14 +18,13 @@ export const BreadcrumbBar: FC<BreadcrumbBarProps> = ({ segments }) => {
   return (
     // <!-- Breadcrumb -->
     <div className="bg-dana-light-gray py-3">
-      <div className="max-w-[1280px] mx-auto px-5">
+      <div className="mx-auto max-w-[1280px] px-4">
         <nav className="flex" aria-label="Breadcrumb">
-          <ol className="inline-flex items-center space-x-1 md:space-x-2 rtl:space-x-reverse text-sm">
-            <li className="inline-flex items-center">
+          <ol className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-1 text-sm md:gap-x-2 rtl:space-x-reverse">
+            <li className="inline-flex shrink-0 items-center">
               <Link
                 href="/"
-                className="inline-flex transition-colors items-center font-medium 
-                text-foreground hover:underline"
+                className="inline-flex items-center font-medium text-foreground transition-colors duration-150 hover:underline"
               >
                 Home
               </Link>
@@ -33,20 +32,23 @@ export const BreadcrumbBar: FC<BreadcrumbBarProps> = ({ segments }) => {
             {segments.map((segment, index) => {
               const isLast = index === segments.length - 1
               return (
-                <li key={index}>
-                  <div className="flex items-center">
+                <li key={index} className={isLast ? 'min-w-0 max-w-full' : 'shrink-0'}>
+                  <div className="flex min-w-0 items-center">
                     <FaChevronRight
-                      className="rtl:rotate-180 w-2 h-2 text-muted-foreground mx-1"
+                      className="mx-1 h-2 w-2 shrink-0 text-muted-foreground rtl:rotate-180"
                       aria-hidden="true"
                     />
                     {isLast ? (
-                      <span className="ms-1 font-bold text-foreground md:ms-2" aria-current="page">
+                      <span
+                        className="line-clamp-1 min-w-0 break-words font-bold text-foreground"
+                        aria-current="page"
+                      >
                         {segment.name}
                       </span>
                     ) : (
                       <Link
                         href={segment.href}
-                        className="transition-colors ms-1 font-medium text-muted-foreground hover:text-foreground hover:underline md:ms-2"
+                        className="font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground hover:underline"
                       >
                         {segment.name}
                       </Link>

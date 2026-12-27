@@ -23,8 +23,8 @@ export const HeaderSectionClient = ({
   categoryTree,
 }: HeaderSectionClientProps) => {
   return (
-    <div className="top-0 z-50 w-full bg-dana-dark text-dana-on-dark">
-      {/* Mobile Header */}
+    <header className="sticky top-0 z-40 w-full border-b border-dana-gray/80 bg-dana-dark text-dana-on-dark">
+      {/* Mobile / Tablet Header */}
       <HeaderSectionMobile
         headerData={headerData}
         categories={categories}
@@ -43,6 +43,6 @@ export const HeaderSectionClient = ({
         navItems={navItems}
         categoryTree={categoryTree}
       />
-    </div>
+    </header>
   )
 }

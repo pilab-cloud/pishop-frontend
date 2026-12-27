@@ -36,6 +36,11 @@ export interface PopularProductCategory {
 }
 
 function ProductTile({ product }: { product: Product }) {
+  const isOnSale = Boolean(
+    product.compareAtPrice?.amount &&
+      product.compareAtPrice.amount > (product.basePrice?.amount || 0),
+  )
+
   return (
     <Link
       href={`/product/${product.slug}`}
@@ -51,10 +56,19 @@ function ProductTile({ product }: { product: Product }) {
           />
         )}
       </div>
-      <h3 className="line-clamp-2 font-heading text-sm font-semibold text-foreground">{product.name}</h3>
-      <p className="mt-1 font-bold text-primary">
-        {formatCurrency(product.basePrice.amount, product.basePrice.currencyCode)}
-      </p>
+      <h3 className="line-clamp-2 font-heading text-sm font-semibold text-foreground">
+        {product.name}
+      </h3>
+      <div className="mt-1 flex flex-wrap items-baseline gap-2">
+        <p className={isOnSale ? 'font-bold text-destructive' : 'font-bold text-foreground'}>
+          {formatCurrency(product.basePrice.amount, product.basePrice.currencyCode)}
+        </p>
+        {isOnSale && product.compareAtPrice && (
+          <span className="text-xs text-muted-foreground line-through">
+            {formatCurrency(product.compareAtPrice.amount, product.compareAtPrice.currencyCode)}
+          </span>
+        )}
+      </div>
     </Link>
   )
 }
@@ -73,35 +87,39 @@ export function PopularProductClient({ categories }: { categories: PopularProduc
 
   return (
     <div>
-      {/* Category icon tabs — Dana style */}
-      <div className="mb-6 flex justify-end gap-2">
-        {categories.map((category, index) => {
-          const Icon = ICONS[category.icon] || Headphones
-          const isActive = index === activeIndex
-          return (
-            <button
-              key={category.label + index}
-              type="button"
-              onClick={() => selectCategory(index)}
-              aria-label={category.label}
-              aria-current={isActive}
-              className={`relative flex h-10 w-10 items-center justify-center transition-colors ${
-                isActive ? 'bg-primary text-foreground' : 'bg-muted text-muted-foreground hover:bg-muted'
-              }`}
-            >
-              {isActive && (
-                <motion.span
-                  layoutId="popular-product-active-tab"
-                  className="absolute inset-0 bg-primary"
-                  style={{ zIndex: -1 }}
-                  transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-                />
-              )}
-              <Icon className="h-4 w-4" />
-            </button>
-          )
-        })}
-      </div>
+      {/* Category icon tabs — only show when there is more than one category to switch */}
+      {categories.length > 1 && (
+        <div className="mb-6 flex flex-wrap justify-end gap-2">
+          {categories.map((category, index) => {
+            const Icon = ICONS[category.icon] || Headphones
+            const isActive = index === activeIndex
+            return (
+              <button
+                key={category.label + index}
+                type="button"
+                onClick={() => selectCategory(index)}
+                aria-label={category.label}
+                aria-current={isActive}
+                className={`relative flex h-10 w-10 items-center justify-center transition-colors ${
+                  isActive
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-muted text-muted-foreground hover:bg-muted'
+                }`}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="popular-product-active-tab"
+                    className="absolute inset-0 bg-primary"
+                    style={{ zIndex: -1 }}
+                    transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+                  />
+                )}
+                <Icon className="h-4 w-4" />
+              </button>
+            )
+          })}
+        </div>
+      )}
 
       {/* Product grid */}
       <div className="relative overflow-hidden">

@@ -63,9 +63,6 @@ function ProductSpecs({ product }: { product: Product }) {
 function LargeTile({ product, icon, color }: BestProposesTile) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.3 }}
       whileHover={{ y: -4 }}
       transition={{ type: 'spring', stiffness: 300, damping: 30 }}
       className="h-full"
@@ -86,7 +83,7 @@ function LargeTile({ product, icon, color }: BestProposesTile) {
           )}
         </div>
         <h3 className="font-heading font-semibold text-foreground">{product.name}</h3>
-        <p className="mt-1 font-bold text-primary">
+        <p className="mt-1 font-bold text-foreground">
           {formatCurrency(product.basePrice.amount, product.basePrice.currencyCode)}
         </p>
         <ProductSpecs product={product} />
@@ -95,13 +92,10 @@ function LargeTile({ product, icon, color }: BestProposesTile) {
   )
 }
 
-function SmallTile({ product, icon, color, index = 0 }: BestProposesTile & { index?: number }) {
+function SmallTile({ product, icon, color }: BestProposesTile & { index?: number }) {
   return (
     <motion.div
-      initial={{ opacity: 0, x: 24 }}
-      whileInView={{ opacity: 1, x: 0 }}
-      viewport={{ once: true, amount: 0.3 }}
-      transition={{ type: 'spring', stiffness: 300, damping: 30, delay: index * 0.1 }}
+      transition={{ type: 'spring', stiffness: 300, damping: 30 }}
       whileHover={{ y: -3 }}
     >
       <Link
@@ -121,7 +115,7 @@ function SmallTile({ product, icon, color, index = 0 }: BestProposesTile & { ind
         </div>
         <div className="min-w-0">
           <h3 className="truncate font-heading font-semibold text-foreground">{product.name}</h3>
-          <p className="mt-1 font-bold text-primary">
+          <p className="mt-1 font-bold text-foreground">
             {formatCurrency(product.basePrice.amount, product.basePrice.currencyCode)}
           </p>
         </div>
@@ -130,13 +124,10 @@ function SmallTile({ product, icon, color, index = 0 }: BestProposesTile & { ind
   )
 }
 
-function CarouselTile({ product, icon, color, index = 0 }: BestProposesTile & { index?: number }) {
+function CarouselTile({ product, icon, color }: BestProposesTile & { index?: number }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.3 }}
-      transition={{ type: 'spring', stiffness: 300, damping: 30, delay: index * 0.05 }}
+      transition={{ type: 'spring', stiffness: 300, damping: 30 }}
       whileHover={{ y: -4 }}
       className="flex-shrink-0 w-64"
     >
@@ -156,7 +147,7 @@ function CarouselTile({ product, icon, color, index = 0 }: BestProposesTile & { 
           )}
         </div>
         <h3 className="line-clamp-2 font-heading text-sm font-semibold text-foreground">{product.name}</h3>
-        <p className="mt-1 text-sm font-bold text-primary">
+        <p className="mt-1 text-sm font-bold text-foreground">
           {formatCurrency(product.basePrice.amount, product.basePrice.currencyCode)}
         </p>
       </Link>
@@ -219,9 +210,12 @@ export function BestProposesClient({
       </motion.div>
 
       {tabs && tabs.length > 0 && (
-        <div className="absolute -top-14 right-0 flex gap-6 text-sm font-semibold uppercase text-muted-foreground">
+        <div className="mb-4 flex flex-wrap gap-4 text-sm font-semibold uppercase text-muted-foreground md:absolute md:-top-12 md:right-0 md:mb-0">
           {tabs.map((label, i) => (
-            <span key={label} className={i === 0 ? 'border-b-2 border-primary pb-1 text-foreground' : ''}>
+            <span
+              key={label}
+              className={i === 0 ? 'border-b-2 border-primary pb-1 text-foreground' : ''}
+            >
               {label}
             </span>
           ))}

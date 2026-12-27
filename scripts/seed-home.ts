@@ -61,9 +61,8 @@ async function main() {
   const byKeyword = (keyword: string, n: number) =>
     products.filter((p) => `${p.slug} ${p.name}`.toLowerCase().includes(keyword)).slice(0, n)
 
-  const uploadMedia = async (fileName: string, altSuffix: string) => {
+  const uploadFile = async (filePath: string, fileName: string, mimetype: string, altSuffix: string) => {
     const alt = `${SEED_MARKER} ${altSuffix}`
-    const filePath = path.resolve(process.cwd(), 'public/assets/images/products', fileName)
     if (!fs.existsSync(filePath)) {
       console.warn(`  WARNING: ${filePath} not found, skipping`)
       return null
@@ -73,9 +72,14 @@ async function main() {
       collection: 'media',
       context: skipRevalidate,
       data: { alt },
-      file: { data, mimetype: 'image/jpeg', name: fileName, size: data.length },
+      file: { data, mimetype, name: fileName, size: data.length },
     })
     return doc.id
+  }
+
+  const uploadMedia = async (fileName: string, altSuffix: string) => {
+    const filePath = path.resolve(process.cwd(), 'public/assets/images/products', fileName)
+    return uploadFile(filePath, fileName, 'image/jpeg', altSuffix)
   }
 
   console.log('Uploading media...')
@@ -95,10 +99,15 @@ async function main() {
     uploadMedia('9.jpg', 'Brand logo 3'),
     uploadMedia('10.jpg', 'Brand logo 4'),
   ])
-  // Upload a logo for header/footer (reuse hero image 1 as placeholder)
-  const logoForGlobals = await uploadMedia('1.jpg', 'Site logo placeholder')
+  // Upload the official PiShop brand logo for header/footer
+  const logoForGlobals = await uploadFile(
+    path.resolve(process.cwd(), 'public/images/pishop-logo.png'),
+    'pishop-logo.png',
+    'image/png',
+    'PiShop logo',
+  )
   if (!logoForGlobals) {
-    throw new Error('Could not upload the site logo (public/assets/images/products/1.jpg missing).')
+    throw new Error('Could not upload the site logo (public/images/pishop-logo.png missing).')
   }
 
   // ─── HEADER GLOBAL ───
@@ -204,9 +213,9 @@ async function main() {
           blockType: 'heroSlider',
           title: 'Hero Slider',
           slides: [
-            { product: headphones[0], label: 'Headphones', img: heroImages[0] },
-            { product: watches[0], label: 'Watch', img: heroImages[1] },
-            { product: phones[0], label: 'Smartphone', img: heroImages[2] },
+            { product: headphones[0] ?? pool[0], label: 'Headphones', img: heroImages[0] },
+            { product: watches[0] ?? pool[1], label: 'Watch', img: heroImages[1] },
+            { product: phones[0] ?? pool[2], label: 'Smartphone', img: heroImages[2] },
           ]
             .filter((x) => x.product)
             .map((x) => ({ product: x.product!.id, badgeText: 'Best price:', overrideTitle: x.product!.name, backgroundImage: x.img })),

@@ -3,33 +3,37 @@
 import { Gallery as Headless } from '@pishop/headless/gallery'
 import { GridTileImage } from '@/components/grid/tile'
 import { useProduct, useUpdateURL } from '@/components/product/product-context'
-import { Instagram, Twitter } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, ImageOff, Share2 } from 'lucide-react'
 import Image from 'next/image'
-import { useMemo } from 'react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 export function Gallery({ images }: { images: { src: string; altText: string }[] }) {
+  const { t } = useTranslation('catalog')
   const { state, updateImage } = useProduct()
   const updateURL = useUpdateURL()
-  const imageIndex = state.image ? parseInt(state.image) : 0
+  const [copied, setCopied] = useState(false)
 
-  const shareUrl = typeof window !== 'undefined' ? window.location.href : ''
-  const shareTitle = 'Check out this product!'
+  const parsedIndex = state.image ? parseInt(state.image, 10) : 0
+  const imageIndex = Number.isFinite(parsedIndex)
+    ? Math.max(0, Math.min(parsedIndex, Math.max(images.length - 1, 0)))
+    : 0
+  const hasMultipleImages = images.length > 1
 
-  const shareLinks = useMemo(
-    () => ({
-      facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`,
-      twitter: `https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareTitle)}`,
-      instagram: '#',
-      google: `https://plus.google.com/share?url=${encodeURIComponent(shareUrl)}`,
-    }),
-    [shareUrl, shareTitle],
-  )
+  const setImageIndex = (index: number) => {
+    const next = (index + images.length) % images.length
+    updateURL(updateImage(next.toString()))
+  }
 
-  const handleShare = (platform: keyof typeof shareLinks) => {
-    if (platform === 'instagram') {
-      return
+  const handleCopyLink = async () => {
+    if (typeof window === 'undefined') return
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setCopied(false)
     }
-    window.open(shareLinks[platform], '_blank', 'width=600,height=400')
   }
 
   return (
@@ -39,79 +43,93 @@ export function Gallery({ images }: { images: { src: string; altText: string }[]
       onIndexChange={(index) => updateURL(updateImage(index.toString()))}
       className="flex flex-col"
     >
-      <div className="relative aspect-square w-full overflow-hidden bg-white">
+      <div className="relative aspect-[4/3] w-full overflow-hidden border border-border bg-background sm:aspect-square">
         <Headless.Main>
           {(currentImage) =>
-            currentImage ? (
-              <Image
-                className="h-full w-full object-contain"
-                fill
-                sizes="(min-width: 1024px) 50vw, 100vw"
-                alt={currentImage.altText}
-                src={currentImage.src}
-                priority={true}
-                itemProp="image"
-              />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center bg-muted">
-                <div className="text-center">
-                  <div className="mb-2 text-6xl text-muted-foreground">📷</div>
-                  <p className="text-sm text-muted-foreground">No image available</p>
+            currentImage && currentImage.src ? (
+              <div className="relative h-full w-full p-4 sm:p-6">
+                <div className="relative h-full w-full">
+                  <Image
+                    className="object-contain"
+                    fill
+                    sizes="(min-width: 1024px) 58vw, 100vw"
+                    alt={currentImage.altText}
+                    src={currentImage.src}
+                    priority={true}
+                    itemProp="image"
+                  />
                 </div>
+              </div>
+            ) : (
+              <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-muted text-muted-foreground">
+                <ImageOff className="size-10" aria-hidden="true" />
+                <p className="text-sm">{t('product.noImage')}</p>
               </div>
             )
           }
         </Headless.Main>
+
+        {hasMultipleImages && (
+          <>
+            <button
+              type="button"
+              onClick={() => setImageIndex(imageIndex - 1)}
+              aria-label={t('product.previousImage')}
+              className="absolute left-3 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors duration-150 hover:border-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            >
+              <ChevronLeft className="size-5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setImageIndex(imageIndex + 1)}
+              aria-label={t('product.nextImage')}
+              className="absolute right-3 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors duration-150 hover:border-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            >
+              <ChevronRight className="size-5" aria-hidden="true" />
+            </button>
+            <span className="absolute bottom-3 right-3 rounded-sm bg-dana-dark/80 px-2 py-0.5 font-heading text-xs font-bold text-white">
+              {imageIndex + 1} / {images.length}
+            </span>
+          </>
+        )}
       </div>
 
-      <Headless.Thumbnails
-        max={5}
-        buttonClassName="h-full w-full"
-        className="mt-6 flex items-center justify-center gap-2 overflow-auto [&>li]:h-20 [&>li]:w-20 [&>li]:flex-shrink-0"
-      >
-        {(image, { active }) => (
-          <GridTileImage
-            alt={image.altText}
-            src={image.src}
-            width={80}
-            height={80}
-            active={active}
-          />
-        )}
-      </Headless.Thumbnails>
+      {hasMultipleImages && (
+        <Headless.Thumbnails
+          max={8}
+          buttonClassName="h-full w-full"
+          className="mt-3 flex items-center gap-2 overflow-x-auto pb-1 [&>li]:size-16 [&>li]:shrink-0 sm:[&>li]:size-20"
+        >
+          {(image, { active }) => (
+            <GridTileImage
+              alt={image.altText}
+              src={image.src}
+              width={80}
+              height={80}
+              active={active}
+            />
+          )}
+        </Headless.Thumbnails>
+      )}
 
-      <div className="mt-6 flex items-center gap-4">
-        <span className="text-sm font-medium text-foreground">SHARE THIS:</span>
-        <div className="flex gap-3">
-          <button
-            onClick={() => handleShare('facebook')}
-            className="flex h-8 w-8 items-center justify-center rounded-sm border border-border bg-white text-foreground transition-colors hover:bg-muted"
-            aria-label="Share on Facebook"
-          >
-            <span className="text-sm font-bold">f</span>
-          </button>
-          <button
-            onClick={() => handleShare('twitter')}
-            className="flex h-8 w-8 items-center justify-center rounded-sm border border-border bg-white text-foreground transition-colors hover:bg-muted"
-            aria-label="Share on Twitter"
-          >
-            <Twitter className="h-4 w-4" />
-          </button>
-          <button
-            onClick={() => handleShare('instagram')}
-            className="flex h-8 w-8 items-center justify-center rounded-sm border border-border bg-dana-dark text-white transition-colors hover:bg-dana-gray"
-            aria-label="Share on Instagram"
-          >
-            <Instagram className="h-4 w-4" />
-          </button>
-          <button
-            onClick={() => handleShare('google')}
-            className="flex h-8 w-8 items-center justify-center rounded-sm border border-border bg-white text-foreground transition-colors hover:bg-muted"
-            aria-label="Share on Google"
-          >
-            <span className="text-sm font-bold">G</span>
-          </button>
-        </div>
+      <div className="mt-3 flex items-center justify-end">
+        <button
+          type="button"
+          onClick={() => void handleCopyLink()}
+          className="inline-flex h-9 items-center gap-2 rounded-none border border-border bg-background px-3 font-heading text-xs font-bold uppercase tracking-wide text-foreground transition-colors duration-150 hover:border-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+        >
+          {copied ? (
+            <>
+              <Check className="size-3.5 text-success" aria-hidden="true" />
+              <span>{t('product.linkCopied')}</span>
+            </>
+          ) : (
+            <>
+              <Share2 className="size-3.5" aria-hidden="true" />
+              <span>{t('product.copyLink')}</span>
+            </>
+          )}
+        </button>
       </div>
     </Headless.Root>
   )
