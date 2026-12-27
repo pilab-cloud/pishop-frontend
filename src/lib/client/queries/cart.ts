@@ -1371,6 +1371,21 @@ export const GET_PARCEL_BOXES = gql`
       }
       size
       isAvailable
+      providerId
+      operatorId
+      placeId
+      lat
+      lng
+      variant
+      load
+      findme
+      isOutdoor
+      cardPayment
+      cashPayment
+      paymentOptions
+      service
+      openHours
+      iconUrl
     }
   }
 `

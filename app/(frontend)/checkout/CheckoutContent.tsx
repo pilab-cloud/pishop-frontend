@@ -18,8 +18,11 @@ import {
   type CheckoutStep,
 } from '@/lib/checkout-state'
 import { CheckoutSession } from '@/lib/client/types'
+import { savedPointToFoxPostPoint } from '@/lib/foxpost'
+import { useAuthStore } from '@/store/auth-store'
 import { useCartStore } from '@/store/cart-store'
 import { useCheckoutStore } from '@/store/checkout-store'
+import { usePickupPointsStore } from '@/store/pickup-points-store'
 import { CreditCard, MapPin, Truck } from 'lucide-react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -52,6 +55,13 @@ export function CheckoutContent({ stripePublishableKey }: CheckoutContentProps =
     setInvoiceSameAsShipping,
     setFoxpostPoint,
   } = useCheckoutStore()
+  const { user, hydrated: authHydrated, hydrate: hydrateAuth } = useAuthStore()
+  const {
+    lastUsed,
+    hydrated: pickupHydrated,
+    hydrate: hydratePickupPoints,
+    recordLastUsed,
+  } = usePickupPointsStore()
 
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -63,6 +73,8 @@ export function CheckoutContent({ stripePublishableKey }: CheckoutContentProps =
   const lastSyncedShippingKeyRef = useRef<string>('')
   const lastSyncedMethodRef = useRef<string>('')
   const hydratedCartKeyRef = useRef<string | null>(null)
+  const prefilledContactRef = useRef(false)
+  const prefilledFoxpostRef = useRef(false)
 
   const [shippingMethodPrices, setShippingMethodPrices] = useState<
     Record<string, { amount: number; currencyCode: string }>
@@ -137,6 +149,62 @@ export function CheckoutContent({ stripePublishableKey }: CheckoutContentProps =
     hydrateCheckout(cartId, urlStepSlug)
   }, [cartId, isLoading, hydrateCheckout, urlStepSlug, orderRedirecting])
 
+  useEffect(() => {
+    if (!authHydrated) hydrateAuth()
+  }, [authHydrated, hydrateAuth])
+
+  useEffect(() => {
+    if (!authHydrated) return
+    void hydratePickupPoints(Boolean(user))
+  }, [authHydrated, user, hydratePickupPoints])
+
+  // Prefill empty contact fields for signed-in shoppers without overriding edits
+  useEffect(() => {
+    if (!hydrated || !authHydrated || !user || prefilledContactRef.current) return
+    prefilledContactRef.current = true
+    if (!formData.firstName.trim() && user.firstName) {
+      setField('firstName', user.firstName)
+    }
+    if (!formData.lastName.trim() && user.lastName) {
+      setField('lastName', user.lastName)
+    }
+    if (!formData.email.trim() && user.email) {
+      setField('email', user.email)
+    }
+  }, [hydrated, authHydrated, user, formData.firstName, formData.lastName, formData.email, setField])
+
+  // Preselect last-used FoxPost point once for signed-in shoppers (never affects guest flows)
+  useEffect(() => {
+    if (
+      !hydrated ||
+      !authHydrated ||
+      !pickupHydrated ||
+      !user ||
+      prefilledFoxpostRef.current
+    ) {
+      return
+    }
+    if (formData.shippingMethod !== 'foxpost') return
+    if (formData.shippingDestination?.trim()) {
+      prefilledFoxpostRef.current = true
+      return
+    }
+    if (lastUsed?.provider !== 'foxpost') return
+    prefilledFoxpostRef.current = true
+    setField('shippingDestination', lastUsed.operatorId)
+    setFoxpostPoint(savedPointToFoxPostPoint(lastUsed))
+  }, [
+    hydrated,
+    authHydrated,
+    pickupHydrated,
+    user,
+    formData.shippingMethod,
+    formData.shippingDestination,
+    lastUsed,
+    setField,
+    setFoxpostPoint,
+  ])
+
   // Keep ?step=info|shipping|payment in sync without triggering full route transitions
   useEffect(() => {
     if (
@@ -185,6 +253,12 @@ export function CheckoutContent({ stripePublishableKey }: CheckoutContentProps =
         const updatedSession = await client.processPayment(redirectCheckoutId)
         if (updatedSession.status === 'PAYMENT_SUCCEEDED') {
           const order = await client.createOrder(redirectCheckoutId)
+          const checkoutState = useCheckoutStore.getState()
+          if (checkoutState.formData.shippingMethod === 'foxpost' && checkoutState.foxpostPoint) {
+            void usePickupPointsStore
+              .getState()
+              .recordLastUsed(checkoutState.foxpostPoint, Boolean(useAuthStore.getState().user))
+          }
           setOrderRedirecting(true)
           clearCheckoutDraft(typeof window !== 'undefined' ? window.localStorage : null)
           clearPendingCheckoutRedirect(storage)
@@ -429,6 +503,9 @@ export function CheckoutContent({ stripePublishableKey }: CheckoutContentProps =
         buildCheckoutMetadata(),
       )
       setCheckoutSession(session)
+      if (formData.shippingMethod === 'foxpost' && foxpostPoint) {
+        void recordLastUsed(foxpostPoint, Boolean(user))
+      }
       const sessionCartTotals = session.cart?.totals
       if (
         sessionCartTotals &&
@@ -452,8 +529,12 @@ export function CheckoutContent({ stripePublishableKey }: CheckoutContentProps =
     buildCustomerData,
     buildShippingData,
     cart,
+    formData.shippingMethod,
+    foxpostPoint,
+    recordLastUsed,
     refresh,
     setStep,
+    user,
     validateAllInfo,
     validateShippingInfo,
   ])
@@ -535,6 +616,9 @@ export function CheckoutContent({ stripePublishableKey }: CheckoutContentProps =
 
       if (updatedSession.status === 'PAYMENT_SUCCEEDED') {
         const order = await client.createOrder(checkoutSession.id)
+        if (formData.shippingMethod === 'foxpost' && foxpostPoint) {
+          void recordLastUsed(foxpostPoint, Boolean(user))
+        }
         setOrderRedirecting(true)
         clearCheckoutDraft(typeof window !== 'undefined' ? window.localStorage : null)
         clearPendingCheckoutRedirect(typeof window !== 'undefined' ? window.sessionStorage : null)

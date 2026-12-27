@@ -769,6 +769,66 @@ export interface ParcelBox extends ShippingDestination {
   address: Address;
   size: string;
   isAvailable: boolean;
+  providerId?: string;
+  operatorId?: string;
+  placeId?: number;
+  lat?: number;
+  lng?: number;
+  variant?: string;
+  load?: string;
+  findme?: string;
+  isOutdoor?: boolean;
+  cardPayment?: boolean;
+  cashPayment?: boolean;
+  paymentOptions?: string[];
+  service?: string[];
+  openHours?: Record<string, string>;
+  iconUrl?: string;
+}
+
+export interface SavedPickupPoint {
+  provider: string;
+  operatorId: string;
+  placeId?: number | null;
+  name: string;
+  address: string;
+  city: string;
+  zip: string;
+  street?: string | null;
+  variant?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  isOutdoor?: boolean | null;
+  label?: string | null;
+  lastUsedAt?: string | null;
+  savedAt: string;
+}
+
+export interface SavedPickupPointInput {
+  provider: string;
+  operatorId: string;
+  placeId?: number;
+  name: string;
+  address: string;
+  city: string;
+  zip: string;
+  street?: string;
+  variant?: string;
+  lat?: number;
+  lng?: number;
+  isOutdoor?: boolean;
+  label?: string;
+}
+
+export interface SavedPickupPointsProfile {
+  favorites: SavedPickupPoint[];
+  lastUsed?: SavedPickupPoint | null;
+}
+
+export interface SavedPickupPointsResponse {
+  success: boolean;
+  profile?: SavedPickupPointsProfile | null;
+  errors?: GraphQLError[];
 }
 
 export interface ShippingDestinationInput {

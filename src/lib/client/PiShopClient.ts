@@ -36,6 +36,9 @@ import type {
   ShippingMethod,
   PickupPoint,
   ParcelBox,
+  SavedPickupPointInput,
+  SavedPickupPointsProfile,
+  SavedPickupPointsResponse,
   CategoriesResponse,
   CollectionsResponse,
   AuthPayload,
@@ -84,6 +87,12 @@ import {
 import { CREATE_ORDER, GET_ORDER, GET_ORDERS, GET_ORDER_BY_NUMBER } from './queries/orders'
 import { GET_COLLECTIONS_QUERY } from './queries/collection'
 import { LOGIN, REGISTER, LOGOUT } from './queries/auth'
+import {
+  GET_MY_PICKUP_POINTS,
+  SAVE_FAVORITE_PICKUP_POINT,
+  REMOVE_FAVORITE_PICKUP_POINT,
+  RECORD_LAST_USED_PICKUP_POINT,
+} from './queries/shipping'
 
 /**
  * Headless GraphQL client for PiShop e-commerce platform
@@ -947,6 +956,62 @@ export class PiShopClient {
     })
 
     return data?.parcelBoxes || []
+  }
+
+  async getMyPickupPoints(): Promise<SavedPickupPointsProfile> {
+    const { data } = await this.client.query<{ myPickupPoints: SavedPickupPointsProfile }>({
+      query: GET_MY_PICKUP_POINTS,
+      fetchPolicy: 'network-only',
+    })
+    return data?.myPickupPoints || { favorites: [], lastUsed: null }
+  }
+
+  async saveFavoritePickupPoint(input: SavedPickupPointInput): Promise<SavedPickupPointsResponse> {
+    const { data } = await this.client.mutate<{
+      saveFavoritePickupPoint: SavedPickupPointsResponse
+    }>({
+      mutation: SAVE_FAVORITE_PICKUP_POINT,
+      variables: { input },
+    })
+    return (
+      data?.saveFavoritePickupPoint || {
+        success: false,
+        errors: [{ code: 'UNKNOWN_ERROR', message: 'Failed to save favorite pickup point' }],
+      }
+    )
+  }
+
+  async removeFavoritePickupPoint(
+    provider: string,
+    operatorId: string,
+  ): Promise<SavedPickupPointsResponse> {
+    const { data } = await this.client.mutate<{
+      removeFavoritePickupPoint: SavedPickupPointsResponse
+    }>({
+      mutation: REMOVE_FAVORITE_PICKUP_POINT,
+      variables: { provider, operatorId },
+    })
+    return (
+      data?.removeFavoritePickupPoint || {
+        success: false,
+        errors: [{ code: 'UNKNOWN_ERROR', message: 'Failed to remove favorite pickup point' }],
+      }
+    )
+  }
+
+  async recordLastUsedPickupPoint(input: SavedPickupPointInput): Promise<SavedPickupPointsResponse> {
+    const { data } = await this.client.mutate<{
+      recordLastUsedPickupPoint: SavedPickupPointsResponse
+    }>({
+      mutation: RECORD_LAST_USED_PICKUP_POINT,
+      variables: { input },
+    })
+    return (
+      data?.recordLastUsedPickupPoint || {
+        success: false,
+        errors: [{ code: 'UNKNOWN_ERROR', message: 'Failed to record last used pickup point' }],
+      }
+    )
   }
 
   // ==================== Coupon/Discount Operations ====================
