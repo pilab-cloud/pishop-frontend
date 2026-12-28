@@ -1,68 +1,105 @@
 import type { Metadata } from 'next'
 
 import { ProductProvider } from '@/components/product/product-context'
-import { unstable_cache } from 'next/cache'
-import { notFound } from 'next/navigation'
-import { use } from 'react'
-import { Product as SchemaProduct, WithContext } from 'schema-dts'
-import { BaseProduct } from './base-product'
 import { ProductTabs, SectionTitle } from '@/components/product/product-tabs'
-import { ProductGrid } from '@/components/products/product-grid'
-import { MiniProductList } from '@/components/products/mini-product-list'
-
-const baseUrl = process.env.SITE_BASE_URL || 'https://shop.pilab.hu'
-
 import { BreadcrumbBar } from '@/components/products/breadcrumb-bar'
+import { MiniProductList } from '@/components/products/mini-product-list'
+import { ProductGrid } from '@/components/products/product-grid'
 import { client } from '@/lib/client'
 import type { Product as GraphQLProduct } from '@/lib/client/types'
 import { HIDDEN_PRODUCT_TAG } from '@/lib/constants'
+import { unstable_cache } from 'next/cache'
+import { notFound } from 'next/navigation'
+import { cache } from 'react'
+import { Product as SchemaProduct, WithContext } from 'schema-dts'
+import { BaseProduct } from './base-product'
 
-// Next.js 16 ISR with better control
-export const revalidate = 1800 // Revalidate every 30 minutes
+const baseUrl = process.env.SITE_BASE_URL || 'https://shop.pilab.hu'
 
-const getProductRecommendations = (id: string) =>
-  unstable_cache(
-    async (): Promise<GraphQLProduct[]> => {
-      try {
-        const products = await client.getProducts({ limit: 8 })
-        return products.filter((p) => p.id !== id).slice(0, 4)
-      } catch (error) {
-        console.error('Error fetching product recommendations:', error)
-        return []
-      }
-    },
-    ['product-recommendations', id],
-    {
-      revalidate: 3600, // Cache for 1 hour
-      tags: ['products'],
-    },
-  )()
+// ISR: cache full rendered HTML for 30 minutes and support instant on-demand
+// revalidation via POST /api/revalidate (by slug or `products` tag).
+// Exporting `generateStaticParams` (even empty) opts this dynamic segment into
+// Next.js's on-demand ISR Full Route Cache instead of per-request dynamic SSR.
+export const revalidate = 1800
+export const dynamicParams = true
 
-const getProduct = (slug: string) =>
-  unstable_cache(
-    async (): Promise<GraphQLProduct> => {
-      const product = await client.getProduct(slug)
-      if (!product) return notFound()
+export async function generateStaticParams(): Promise<Array<{ slug: string }>> {
+  return []
+}
 
-      return product
-    },
-    ['product', slug],
-    {
-      revalidate: 1800, // Cache for 30 minutes
-      tags: ['products'],
-    },
-  )()
+function trimProductForCard(product: GraphQLProduct): GraphQLProduct {
+  return {
+    ...product,
+    images: product.images?.length ? [product.images[0]] : [],
+  }
+}
+
+/**
+ * Single globally cached shelf pool shared across all product pages.
+ * Previously both `RelatedSection` and `MiniLists` keyed `unstable_cache` by
+ * `product.id` and ran two separate `GetProducts` queries per unique product.
+ */
+const getCatalogShelfProducts = unstable_cache(
+  async (): Promise<GraphQLProduct[]> => {
+    try {
+      const products = await client.getProductCards({ limit: 13 })
+      return products.map(trimProductForCard)
+    } catch (error) {
+      console.error('Error fetching catalog shelf products:', error)
+      return []
+    }
+  },
+  ['catalog-shelf-products'],
+  {
+    revalidate: 1800,
+    tags: ['products', 'catalog-shelf'],
+  },
+)
+
+class ProductNotFoundError extends Error {
+  constructor(slug: string) {
+    super(`Product not found: ${slug}`)
+    this.name = 'ProductNotFoundError'
+  }
+}
+
+/**
+ * Per-request memoized (`React.cache`) + cross-request cached (`unstable_cache`)
+ * product lookup tagged both globally (`products`) and per slug (`product:<slug>`).
+ * Missing/errored lookups throw inside `unstable_cache` so 404s are never cached.
+ */
+const getProduct = cache(async (slug: string): Promise<GraphQLProduct | null> => {
+  try {
+    return await unstable_cache(
+      async (): Promise<GraphQLProduct> => {
+        const product = await client.getProduct(slug)
+        if (!product) {
+          throw new ProductNotFoundError(slug)
+        }
+        return product
+      },
+      ['product', slug],
+      {
+        revalidate: 1800,
+        tags: ['products', `product:${slug}`],
+      },
+    )()
+  } catch (error) {
+    if (error instanceof ProductNotFoundError) {
+      return null
+    }
+    throw error
+  }
+})
 
 export async function generateMetadata(props: {
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const params = await props.params
-
   const product = await getProduct(params.slug)
 
-  if (!product) return notFound()
+  if (!product) notFound()
 
-  // Check if the product has a tag that indicates it should not be indexed
   const tagFieldContainsHiddenTag = (tags: string[] | undefined) => {
     if (tags && Array.isArray(tags)) {
       return tags.includes(HIDDEN_PRODUCT_TAG)
@@ -111,11 +148,13 @@ export async function generateMetadata(props: {
   }
 }
 
-export default function ProductPage(props: { params: Promise<{ slug: string }> }) {
-  const params = use(props.params)
-  const product = use(getProduct(params.slug))
+export default async function ProductPage(props: { params: Promise<{ slug: string }> }) {
+  const { slug } = await props.params
 
-  if (!product) return notFound()
+  // Run product fetch and global shelf fetch concurrently (no waterfall on cold miss).
+  const [product, shelfPool] = await Promise.all([getProduct(slug), getCatalogShelfProducts()])
+
+  if (!product) notFound()
 
   const isInStock = product.inventory
     ? (product.inventory.quantity && product.inventory.quantity > 0) ||
@@ -128,14 +167,14 @@ export default function ProductPage(props: { params: Promise<{ slug: string }> }
     name: product.name,
     description: product.shortDescription || product.description,
     image: product.images?.[0]?.url,
-    url: `https://shop.pilab.hu/product/${product.slug}`,
+    url: `${baseUrl}/product/${product.slug}`,
     offers: [
       {
         '@type': 'Offer',
         availability: isInStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
         priceCurrency: product.basePrice.currencyCode,
         price: product.basePrice.amount.toString(),
-        url: `https://shop.pilab.hu/product/${product.slug}`,
+        url: `${baseUrl}/product/${product.slug}`,
         priceValidUntil: '2027-12-31',
       },
     ],
@@ -148,91 +187,64 @@ export default function ProductPage(props: { params: Promise<{ slug: string }> }
 
   const breadcrumbSegments: Array<{ name: string; href: string }> = []
 
-  // Build breadcrumb segments: category hierarchy or collection, then product
   if (product.category) {
-    // Add parent category if it exists
     if (product.category.parent) {
       breadcrumbSegments.push({
         name: product.category.parent.name,
         href: `/collections/${product.category.parent.slug}`,
       })
     }
-    // Add category
     breadcrumbSegments.push({
       name: product.category.name,
       href: `/collections/${product.category.slug}`,
     })
   } else if (product.collections && product.collections.length > 0) {
-    // Use first collection if no category
     breadcrumbSegments.push({
       name: product.collections[0].name,
       href: `/collections/${product.collections[0].slug}`,
     })
   }
 
-  // Add product name as final segment
   breadcrumbSegments.push({
     name: product.name,
     href: `/product/${product.slug}`,
   })
 
+  const otherProducts = shelfPool.filter((p) => p.id !== product.id)
+  const relatedProducts = otherProducts.slice(0, 4)
+  const miniShelf = otherProducts.slice(0, 9)
+
   return (
-    <ProductProvider>
-      <>
-        <BreadcrumbBar segments={breadcrumbSegments} />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(productJsonLd),
-          }}
-          type="application/ld+json"
-        />
-        <div className="mx-auto max-w-[1280px] px-4">
+    <>
+      <BreadcrumbBar segments={breadcrumbSegments} />
+      <script
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(productJsonLd),
+        }}
+        type="application/ld+json"
+      />
+      <div className="mx-auto max-w-[1280px] px-4">
+        <ProductProvider>
           <BaseProduct product={product} />
+        </ProductProvider>
 
-          <ProductTabs product={product} />
-          <RelatedSection productId={product.id} />
-        </div>
-        <MiniLists productId={product.id} />
-      </>
-    </ProductProvider>
-  )
-}
+        <ProductTabs product={product} />
 
-function RelatedSection({ productId }: { productId: string }) {
-  const related = use(getProductRecommendations(productId))
-  if (!related.length) return null
+        {relatedProducts.length > 0 && (
+          <section className="pb-12">
+            <SectionTitle label="Related Products" />
+            <ProductGrid products={relatedProducts} />
+          </section>
+        )}
+      </div>
 
-  return (
-    <section className="pb-12">
-      <SectionTitle label="Related Products" />
-      <ProductGrid products={related} />
-    </section>
-  )
-}
-
-const getShelf = (id: string) =>
-  unstable_cache(
-    async (): Promise<GraphQLProduct[]> => {
-      try {
-        const products = await client.getProducts({ limit: 12 })
-        return products.filter((p) => p.id !== id).slice(0, 9)
-      } catch {
-        return []
-      }
-    },
-    ['product-shelf', id],
-    { revalidate: 3600, tags: ['products'] },
-  )()
-
-function MiniLists({ productId }: { productId: string }) {
-  const shelf = use(getShelf(productId))
-  if (shelf.length < 3) return null
-
-  return (
-    <MiniProductList
-      featureProducts={shelf.slice(0, 3)}
-      topReviewProducts={shelf.slice(3, 6)}
-      popularProducts={shelf.slice(6, 9)}
-    />
+      {miniShelf.length >= 3 && (
+        <MiniProductList
+          featureProducts={miniShelf.slice(0, 3)}
+          topReviewProducts={miniShelf.slice(3, 6)}
+          popularProducts={miniShelf.slice(6, 9)}
+        />
+      )}
+    </>
   )
 }

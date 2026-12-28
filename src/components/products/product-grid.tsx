@@ -14,8 +14,10 @@ export type ProductTileProps = {
 
 const ProductTile: React.FC<ProductTileProps> = ({ product }) => {
   const [hover, setHover] = useState(false)
+  const [hasHovered, setHasHovered] = useState(false)
 
   const handleMouseEnter = () => {
+    if (!hasHovered) setHasHovered(true)
     setHover(true)
   }
 
@@ -26,7 +28,7 @@ const ProductTile: React.FC<ProductTileProps> = ({ product }) => {
   return (
     <ProductCard.Root
       product={product}
-      onMouseMove={handleMouseEnter}
+      onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       className={`
         relative
@@ -58,7 +60,7 @@ const ProductTile: React.FC<ProductTileProps> = ({ product }) => {
 
       <div className="absolute bottom-0 left-0 right-0">
         <div className="flex flex-row justify-center">
-          <ProductButtons product={product} show={hover} handle={product.slug} />
+          {hasHovered && <ProductButtons product={product} show={hover} handle={product.slug} />}
         </div>
       </div>
     </ProductCard.Root>
@@ -79,7 +81,7 @@ export const ProductGrid: React.FC<ProductGridProps> = ({ products }) => {
       }}
     >
       {products.map((product, index) => (
-        <ProductTile key={index} product={product} />
+        <ProductTile key={product.id || index} product={product} />
       ))}
     </div>
   )

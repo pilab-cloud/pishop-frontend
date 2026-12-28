@@ -13,14 +13,13 @@ const getCategoryTreeForHeader = unstable_cache(
 )
 
 export const HeaderSection = async () => {
-  const headerData = (await getCachedGlobal('header', 1)()) as Header
-
-  let categoryTree: CategoryTreeNode[] = []
-  try {
-    categoryTree = await getCategoryTreeForHeader()
-  } catch (error) {
-    console.error('Failed to fetch category tree in HeaderSection:', error)
-  }
+  const [headerData, categoryTree] = await Promise.all([
+    getCachedGlobal('header', 1)() as Promise<Header>,
+    getCategoryTreeForHeader().catch((error): CategoryTreeNode[] => {
+      console.error('Failed to fetch category tree in HeaderSection:', error)
+      return []
+    }),
+  ])
 
   const categories = categoryTree.map((node) => ({
     slug: node.category.slug,

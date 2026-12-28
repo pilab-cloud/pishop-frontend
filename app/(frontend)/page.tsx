@@ -8,6 +8,10 @@ import { unstable_cache } from 'next/cache'
 import { getPayload } from 'payload'
 import { cache } from 'react'
 
+// Prevent `next build` from attempting a MongoDB connection to prerender the
+// CMS-backed homepage in CI environments where MongoDB is unavailable.
+export const dynamic = 'force-dynamic'
+
 const getPublishedPageBySlug = unstable_cache(
   async (slug: string): Promise<Page | null> => {
     const payload = await getPayload({ config })

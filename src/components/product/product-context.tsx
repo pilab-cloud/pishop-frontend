@@ -1,7 +1,15 @@
 'use client'
 
-import { useRouter, useSearchParams } from 'next/navigation'
-import React, { createContext, startTransition, useContext, useMemo, useOptimistic } from 'react'
+import { useRouter } from 'next/navigation'
+import React, {
+  createContext,
+  startTransition,
+  useContext,
+  useEffect,
+  useMemo,
+  useOptimistic,
+  useState,
+} from 'react'
 
 type ProductState = {
   [key: string]: string
@@ -17,23 +25,33 @@ type ProductContextType = {
 
 const ProductContext = createContext<ProductContextType | undefined>(undefined)
 
+function readSearchParams(): ProductState {
+  if (typeof window === 'undefined') return {}
+  const params: ProductState = {}
+  for (const [key, value] of new URLSearchParams(window.location.search).entries()) {
+    params[key] = value
+  }
+  return params
+}
+
 /**
  * Provides the product context to the children components.
+ * Reads URL query params on the client without `useSearchParams()` so product
+ * pages can be statically generated and ISR-cached with full HTML.
  * @returns ProductProvider
  */
 export function ProductProvider({ children }: { children: React.ReactNode }) {
-  const searchParams = useSearchParams()
+  const [urlState, setUrlState] = useState<ProductState>({})
 
-  const getInitialState = () => {
-    const params: ProductState = {}
-    for (const [key, value] of searchParams.entries()) {
-      params[key] = value
-    }
-    return params
-  }
+  useEffect(() => {
+    const sync = () => setUrlState(readSearchParams())
+    sync()
+    window.addEventListener('popstate', sync)
+    return () => window.removeEventListener('popstate', sync)
+  }, [])
 
   const [state, setOptimisticState] = useOptimistic(
-    getInitialState(),
+    urlState,
     (prevState: ProductState, update: ProductState) => ({
       ...prevState,
       ...update,
@@ -42,13 +60,19 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
 
   const updateOption = (name: string, value: string) => {
     const newState = { [name]: value }
-    startTransition(() => setOptimisticState(newState))
+    startTransition(() => {
+      setUrlState((prev) => ({ ...prev, ...newState }))
+      setOptimisticState(newState)
+    })
     return { ...state, ...newState }
   }
 
   const updateImage = (index: string) => {
     const newState = { image: index }
-    startTransition(() => setOptimisticState(newState))
+    startTransition(() => {
+      setUrlState((prev) => ({ ...prev, ...newState }))
+      setOptimisticState(newState)
+    })
     return { ...state, ...newState }
   }
 

@@ -15,6 +15,7 @@ import {
   countActiveFilters,
   getFilterCategories,
   parseCatalogQuery,
+  slimProductsForGrid,
   type RawSearchParams,
 } from '@/lib/catalog-filters'
 import { client, ProductSortBy, SortOrder, type ProductSearchInput } from '@/lib/client'
@@ -59,6 +60,7 @@ const SearchPageContent: React.FC<SearchPageProps> = async ({ searchParams }) =>
   ])
 
   const { products, filters, total, totalPages } = searchResult
+  const gridProducts = slimProductsForGrid(products)
   const activeFilterCount = countActiveFilters(state)
   const outOfRangePage = totalPages > 0 && state.page > totalPages
 
@@ -126,9 +128,9 @@ const SearchPageContent: React.FC<SearchPageProps> = async ({ searchParams }) =>
               categories={categories}
             />
 
-            {products.length > 0 ? (
+            {gridProducts.length > 0 ? (
               <>
-                <ProductGrid products={products} />
+                <ProductGrid products={gridProducts} />
                 <CatalogPagination basePath={basePath} state={state} totalPages={totalPages} />
               </>
             ) : outOfRangePage ? (

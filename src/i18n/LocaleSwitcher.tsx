@@ -15,7 +15,9 @@ export function LocaleSwitcher({ className }: { className?: string }) {
       value={i18n.language}
       onChange={(e) => {
         if (!isLocale(e.target.value)) return
-        document.cookie = `${LOCALE_COOKIE}=${e.target.value}; path=/; max-age=31536000; samesite=lax`
+        const nextLocale = e.target.value
+        document.cookie = `${LOCALE_COOKIE}=${nextLocale}; path=/; max-age=31536000; samesite=lax`
+        void i18n.changeLanguage(nextLocale)
         router.refresh()
       }}
     >

@@ -26,7 +26,7 @@ import clsx from 'clsx'
 import { Metadata, Viewport } from 'next'
 import { Providers } from './providers'
 import { I18nProvider } from '@/i18n/I18nProvider'
-import { getLocale } from '@/i18n/server'
+import { defaultLocale } from '@/i18n/config'
 import { WebMcpProvider } from '@/components/agent/WebMcpProvider'
 
 const gaId = process.env.NEXT_PUBLIC_GA_ID
@@ -60,8 +60,8 @@ export const viewport: Viewport = {
   ],
 }
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const locale = await getLocale()
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = defaultLocale
   return (
     <html
       suppressHydrationWarning

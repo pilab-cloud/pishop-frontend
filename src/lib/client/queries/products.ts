@@ -37,6 +37,31 @@ export const GET_PRODUCTS = gql`
   }
 `
 
+export const GET_PRODUCT_CARDS = gql`
+  query GetProductCards($pagination: PaginationInput, $filter: ProductFilterInput) {
+    products(pagination: $pagination, filter: $filter) {
+      id
+      sku
+      name
+      slug
+      shortDescription
+      basePrice {
+        amount
+        currencyCode
+      }
+      compareAtPrice {
+        amount
+        currencyCode
+      }
+      isActive
+      images {
+        url
+        altText
+      }
+    }
+  }
+`
+
 export const GET_PRODUCT = gql`
   query GetProduct($slug: String, $id: ID, $variantSlug: String) {
     product(slug: $slug, id: $id, variantSlug: $variantSlug) {
@@ -59,14 +84,6 @@ export const GET_PRODUCT = gql`
         currencyCode
       }
       compareAtPrice {
-        amount
-        currencyCode
-      }
-      costPrice {
-        amount
-        currencyCode
-      }
-      purchasePrice {
         amount
         currencyCode
       }
@@ -106,10 +123,6 @@ export const GET_PRODUCT = gql`
           amount
           currencyCode
         }
-        costPrice {
-          amount
-          currencyCode
-        }
         isActive
         weight
         dimensions {
@@ -146,45 +159,13 @@ export const GET_PRODUCT = gql`
         id
         name
         slug
-        description
-        image {
-          id
-          url
-          altText
-          width
-          height
-        }
-        seo {
-          title
-          description
-          keywords
-        }
         isActive
-        sortOrder
-        createdAt
-        updatedAt
       }
       collections {
         id
         name
         slug
-        description
-        image {
-          id
-          url
-          altText
-          width
-          height
-        }
-        seo {
-          title
-          description
-          keywords
-        }
         isActive
-        sortOrder
-        createdAt
-        updatedAt
       }
       tags
       seo {
@@ -453,7 +434,6 @@ export const SEARCH_PRODUCTS = gql`
         sku
         name
         slug
-        description
         shortDescription
         basePrice {
           amount
@@ -465,20 +445,9 @@ export const SEARCH_PRODUCTS = gql`
         }
         isActive
         images {
-          id
           url
           altText
-          width
-          height
         }
-        inventory {
-          trackQuantity
-          quantity
-          allowBackorder
-        }
-        tags
-        createdAt
-        updatedAt
       }
       pagination {
         page
