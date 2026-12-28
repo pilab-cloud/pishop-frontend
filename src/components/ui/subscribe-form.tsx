@@ -1,9 +1,10 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useEffect, useRef } from 'react'
 import { FancyTitle } from '../fancy-title'
 import { Input } from './input'
 import { subscribeToNewsletter, type NewsletterFormState } from '@/lib/actions/newsletter'
+import { track } from '@/lib/analytics'
 
 const initialState: NewsletterFormState = { success: false }
 
@@ -13,6 +14,19 @@ const initialState: NewsletterFormState = { success: false }
  */
 export const SubscribeForm = () => {
   const [state, formAction, pending] = useActionState(subscribeToNewsletter, initialState)
+  const prevStateRef = useRef<NewsletterFormState>(initialState)
+
+  useEffect(() => {
+    if (state !== prevStateRef.current) {
+      prevStateRef.current = state
+      if (state.success) {
+        track({
+          name: 'generate_lead',
+          params: { lead_type: 'newsletter', form_location: 'footer' },
+        })
+      }
+    }
+  }, [state])
 
   return (
     <form action={formAction} className="w-full bg-dana-darker text-dana-on-dark">

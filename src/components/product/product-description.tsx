@@ -7,6 +7,7 @@ import { QuantitySelector } from '@/components/product/quantity-selector'
 import { SizeSelector } from '@/components/product/size-selector'
 import { VariantSelector } from '@/components/product/variant-selector'
 import { Button } from '@/components/ui/button'
+import { productToGaItem, track } from '@/lib/analytics'
 import type { Product } from '@/lib/client'
 import {
   calculateDiscountPercent,
@@ -124,19 +125,20 @@ export const ProductDescription: FC<ProductDescriptionProps> = ({ product }) => 
   }
 
   const handleToggleWishlist = () => {
+    const wasInWishlist = inWishlist
     useWishlistStore.getState().toggle(product.id)
+    track({
+      name: wasInWishlist ? 'remove_from_wishlist' : 'add_to_wishlist',
+      params: {
+        currency: product.basePrice?.currencyCode ?? 'HUF',
+        value: product.basePrice?.amount ?? 0,
+        items: [productToGaItem(product, { quantity: 1 })],
+      },
+    })
   }
 
   return (
-    <div
-      className="border-t border-border pt-6 lg:sticky lg:top-6 lg:border lg:bg-background lg:p-7"
-      itemScope
-      itemType="https://schema.org/Product"
-    >
-      <div itemProp="brand" itemScope itemType="https://schema.org/Brand">
-        <meta itemProp="name" content="Pilab" />
-      </div>
-
+    <div className="border-t border-border pt-6 lg:sticky lg:top-6 lg:border lg:bg-background lg:p-7">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-heading text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           {subtitle && <span>{subtitle}</span>}
@@ -157,10 +159,7 @@ export const ProductDescription: FC<ProductDescriptionProps> = ({ product }) => 
         </span>
       </div>
 
-      <h1
-        className="font-heading text-xl font-bold leading-snug tracking-tight text-foreground sm:text-2xl"
-        itemProp="name"
-      >
+      <h1 className="font-heading text-xl font-bold leading-snug tracking-tight text-foreground sm:text-2xl">
         {product.name}
       </h1>
 
@@ -191,7 +190,7 @@ export const ProductDescription: FC<ProductDescriptionProps> = ({ product }) => 
       </div>
 
       {shortSummary && (
-        <p className="mt-4 text-sm leading-relaxed text-muted-foreground" itemProp="description">
+        <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
           {shortSummary}
         </p>
       )}

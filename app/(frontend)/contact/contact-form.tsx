@@ -5,7 +5,8 @@ import {
   FloatingLabelInput,
   FloatingTextarea,
 } from "@/components/ui/floating-label-input";
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
+import { track } from "@/lib/analytics";
 import { submitContactMessage, type ContactFormState } from "./actions";
 
 const initialState: ContactFormState = {
@@ -18,6 +19,19 @@ export function ContactForm() {
     submitContactMessage,
     initialState,
   );
+  const prevStateRef = useRef<ContactFormState>(initialState);
+
+  useEffect(() => {
+    if (state !== prevStateRef.current) {
+      prevStateRef.current = state;
+      if (state.success) {
+        track({
+          name: "generate_lead",
+          params: { lead_type: "contact", form_location: "contact_page" },
+        });
+      }
+    }
+  }, [state]);
 
   const errors = state.errors || {};
 

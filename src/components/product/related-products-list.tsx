@@ -1,3 +1,4 @@
+import { TrackItemList } from '@/components/consent/TrackItemList'
 import { Product } from '@/lib/client'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -13,6 +14,7 @@ export const RelatedProductsList = ({ products }: RelatedProductsListProps) => {
 
   return (
     <div className="mt-8">
+      <TrackItemList listId="related-products" listName="Related Products" products={products} />
       <h2 className="mb-4 text-2xl font-bold">Related Items</h2>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
         {products.map((product) => (

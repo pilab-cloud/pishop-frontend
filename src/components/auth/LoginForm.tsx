@@ -11,6 +11,7 @@ import { Checkbox } from '../ui/checkbox'
 import { FloatingLabelInput } from '../ui/floating-label-input'
 import { Label } from '../ui/label'
 
+import { track } from '@/lib/analytics'
 import type { AuthUser } from '@/lib/client'
 import { SocialButton } from './SocialButton'
 import { loginSchema, type LoginFormData } from './auth-schemas'
@@ -35,6 +36,7 @@ export const LoginForm = ({ onSuccess }: LoginFormProps) => {
   const onSubmit = async (data: LoginFormData) => {
     const result = await handleLogin(data)
     if (result.success && result.user) {
+      track({ name: 'login', params: { method: 'email' } })
       onSuccess?.(result.user)
     } else {
       form.setError('root', { message: result.message || 'Login failed' })

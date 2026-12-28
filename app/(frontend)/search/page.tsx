@@ -5,6 +5,8 @@ import React, { Suspense } from 'react'
 import { ActiveFilterChips } from '@/components/products/active-filter-chips'
 import { BreadcrumbBar } from '@/components/products/breadcrumb-bar'
 import { CatalogPagination } from '@/components/products/catalog-pagination'
+import { TrackItemList } from '@/components/consent/TrackItemList'
+import { TrackSearch } from '@/components/consent/TrackSearch'
 import { MobileFilterDrawer } from '@/components/products/mobile-filter-drawer'
 import { ProductFilters } from '@/components/products/product-filters'
 import { ProductGrid } from '@/components/products/product-grid'
@@ -71,6 +73,12 @@ const SearchPageContent: React.FC<SearchPageProps> = async ({ searchParams }) =>
 
   return (
     <>
+      <TrackSearch searchTerm={state.q} category={state.category} resultsCount={total} />
+      <TrackItemList
+        listId="search-results"
+        listName={state.q ? `Search: ${state.q}` : 'Search Results'}
+        products={gridProducts}
+      />
       <BreadcrumbBar
         segments={[
           { name: t('search.title'), href: basePath },
@@ -130,7 +138,11 @@ const SearchPageContent: React.FC<SearchPageProps> = async ({ searchParams }) =>
 
             {gridProducts.length > 0 ? (
               <>
-                <ProductGrid products={gridProducts} />
+                <ProductGrid
+                  products={gridProducts}
+                  listId="search-results"
+                  listName={state.q ? `Search: ${state.q}` : 'Search Results'}
+                />
                 <CatalogPagination basePath={basePath} state={state} totalPages={totalPages} />
               </>
             ) : outOfRangePage ? (

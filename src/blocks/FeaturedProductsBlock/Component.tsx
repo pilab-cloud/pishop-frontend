@@ -1,6 +1,7 @@
 import React, { cache } from 'react'
 
 import { TopSalesSection } from '@/components/products/top-sales-seection'
+import { TrackItemList } from '@/components/consent/TrackItemList'
 import { FeaturedProductsProps } from '@/payload-types'
 import { client, Product } from '@/lib/client'
 import { unstable_cache } from 'next/cache'
@@ -68,15 +69,22 @@ export const FeaturedProductsBlock: React.FC<Props> = async (props) => {
     : undefined
 
   return (
-    <TopSalesSection
-      products={productTiles}
-      title={title || undefined}
-      subtitle={subtitle || undefined}
-      layout={displaySettings?.layout || 'grid'}
-      columns={displaySettings?.columns || '3'}
-      showPrice={displaySettings?.showPrice ?? true}
-      showBadges={displaySettings?.showBadges ?? true}
-      callToAction={cta}
-    />
+    <>
+      <TrackItemList
+        listId={collection ? `featured-${collection}` : 'featured-products'}
+        listName={title || 'Featured Products'}
+        products={productTiles.map((tile) => tile.product)}
+      />
+      <TopSalesSection
+        products={productTiles}
+        title={title || undefined}
+        subtitle={subtitle || undefined}
+        layout={displaySettings?.layout || 'grid'}
+        columns={displaySettings?.columns || '3'}
+        showPrice={displaySettings?.showPrice ?? true}
+        showBadges={displaySettings?.showBadges ?? true}
+        callToAction={cta}
+      />
+    </>
   )
 }

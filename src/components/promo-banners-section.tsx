@@ -1,6 +1,11 @@
+'use client'
+
 import Image from 'next/image'
 import Link from 'next/link'
+import { useEffect, useRef } from 'react'
 import { FaShoppingCart } from 'react-icons/fa'
+import { track } from '@/lib/analytics'
+import { useConsentStore } from '@/lib/consent'
 import type { Media } from '@/payload-types'
 import { getMediaUrl } from '@/utilities/getMediaUrl'
 
@@ -18,6 +23,28 @@ export type PromoBannersSectionProps = {
 }
 
 export const PromoBannersSection = ({ banners }: PromoBannersSectionProps) => {
+  const analytics = useConsentStore((s) => s.choice?.analytics === true)
+  const trackedRef = useRef(false)
+
+  useEffect(() => {
+    if (!analytics) {
+      trackedRef.current = false
+      return
+    }
+    if (!banners || banners.length === 0 || trackedRef.current) return
+    trackedRef.current = true
+    banners.forEach((banner, index) => {
+      track({
+        name: 'view_promotion',
+        params: {
+          promotion_id: `promo-banner-${index + 1}`,
+          promotion_name: banner.heading,
+          creative_slot: `promo_banner_${index + 1}`,
+        },
+      })
+    })
+  }, [analytics, banners])
+
   if (!banners || banners.length === 0) return null
 
   return (
@@ -33,6 +60,16 @@ export const PromoBannersSection = ({ banners }: PromoBannersSectionProps) => {
               <Link
                 key={index}
                 href={href}
+                onClick={() =>
+                  track({
+                    name: 'select_promotion',
+                    params: {
+                      promotion_id: `promo-banner-${index + 1}`,
+                      promotion_name: banner.heading,
+                      creative_slot: `promo_banner_${index + 1}`,
+                    },
+                  })
+                }
                 className="group relative flex min-h-48 items-center overflow-hidden bg-muted transition-shadow hover:shadow-popover"
               >
                 {/* Product image — right-aligned */}

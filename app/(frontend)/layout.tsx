@@ -28,10 +28,11 @@ import { Providers } from './providers'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import { defaultLocale } from '@/i18n/config'
 import { WebMcpProvider } from '@/components/agent/WebMcpProvider'
-
-const gaId = process.env.NEXT_PUBLIC_GA_ID
+import { getSiteBaseUrl } from '@/config/store.config'
+import { resolveGaId } from '@/lib/analytics-config'
 
 export const metadata: Metadata = {
+  metadataBase: new URL(getSiteBaseUrl()),
   title: {
     default: 'ShopPi - 2nd hand tech marketplace | Buy and sell second hand tech products',
     template: '%s | ShopPi - 2nd hand tech marketplace',
@@ -62,6 +63,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = defaultLocale
+  const gaId = resolveGaId()
   return (
     <html
       suppressHydrationWarning

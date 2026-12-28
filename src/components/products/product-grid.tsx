@@ -1,6 +1,7 @@
 'use client'
 
 import { Product } from '@/lib/client'
+import { productToGaItem, track } from '@/lib/analytics'
 import { ProductCard } from '@pishop/headless/product-card'
 import Image from 'next/image'
 import { useState } from 'react'
@@ -10,9 +11,12 @@ export type GridVariant = 'primary' | 'secondary' | 'tertiary'
 
 export type ProductTileProps = {
   product: Product
+  index?: number
+  listId?: string
+  listName?: string
 }
 
-const ProductTile: React.FC<ProductTileProps> = ({ product }) => {
+const ProductTile: React.FC<ProductTileProps> = ({ product, index, listId, listName }) => {
   const [hover, setHover] = useState(false)
   const [hasHovered, setHasHovered] = useState(false)
 
@@ -25,11 +29,25 @@ const ProductTile: React.FC<ProductTileProps> = ({ product }) => {
     setHover(false)
   }
 
+  const handleCardClick = (event: React.MouseEvent) => {
+    const target = event.target as HTMLElement | null
+    if (!target?.closest('a')) return
+    track({
+      name: 'select_item',
+      params: {
+        ...(listId ? { item_list_id: listId } : {}),
+        ...(listName ? { item_list_name: listName } : {}),
+        items: [productToGaItem(product, { index, listId, listName })],
+      },
+    })
+  }
+
   return (
     <ProductCard.Root
       product={product}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
+      onClick={handleCardClick}
       className={`
         relative
         border-border  bg-white
@@ -60,7 +78,16 @@ const ProductTile: React.FC<ProductTileProps> = ({ product }) => {
 
       <div className="absolute bottom-0 left-0 right-0">
         <div className="flex flex-row justify-center">
-          {hasHovered && <ProductButtons product={product} show={hover} handle={product.slug} />}
+          {hasHovered && (
+            <ProductButtons
+              product={product}
+              show={hover}
+              handle={product.slug}
+              index={index}
+              listId={listId}
+              listName={listName}
+            />
+          )}
         </div>
       </div>
     </ProductCard.Root>
@@ -70,9 +97,11 @@ const ProductTile: React.FC<ProductTileProps> = ({ product }) => {
 type ProductGridProps = {
   products: Product[]
   variant?: GridVariant
+  listId?: string
+  listName?: string
 }
 
-export const ProductGrid: React.FC<ProductGridProps> = ({ products }) => {
+export const ProductGrid: React.FC<ProductGridProps> = ({ products, listId, listName }) => {
   return (
     <div
       className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
@@ -81,7 +110,13 @@ export const ProductGrid: React.FC<ProductGridProps> = ({ products }) => {
       }}
     >
       {products.map((product, index) => (
-        <ProductTile key={product.id || index} product={product} />
+        <ProductTile
+          key={product.id || index}
+          product={product}
+          index={index}
+          listId={listId}
+          listName={listName}
+        />
       ))}
     </div>
   )

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { FancyTitle } from '@/components/fancy-title'
 import { Input } from '@/components/ui/input'
+import { track } from '@/lib/analytics'
 import type { Order } from '@/lib/client/types'
 import { Loader2, PackageSearch } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
@@ -43,7 +44,12 @@ export function OrderTrackingContent() {
         return
       }
 
-      setOrder(data.order as Order)
+      const foundOrder = data.order as Order
+      setOrder(foundOrder)
+      track({
+        name: 'select_content',
+        params: { content_type: 'order_tracking', content_id: foundOrder.orderNumber },
+      })
     } catch (err) {
       console.error('Failed to look up order:', err)
       setError('No order found matching that order number and email.')

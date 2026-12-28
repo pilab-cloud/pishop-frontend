@@ -5,9 +5,10 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { OrderSummaryCard } from '@/components/order/OrderSummaryCard'
 import { OrderStatusTimeline } from '@/components/order/OrderStatusTimeline'
-import { productItem, track } from '@/lib/analytics'
+import { orderToPurchasePayload, track } from '@/lib/analytics'
 import { client } from '@/lib/client'
 import type { Order } from '@/lib/client/types'
+import { useConsentStore } from '@/lib/consent'
 import { useCartStore } from '@/store/cart-store'
 import { useCheckoutStore } from '@/store/checkout-store'
 import { CheckCircle2 } from 'lucide-react'
@@ -57,23 +58,18 @@ export function OrderConfirmationContent() {
     }
   }, [orderId])
 
+  const analytics = useConsentStore((s) => s.choice?.analytics === true)
+
   useEffect(() => {
-    if (!order) return
+    if (!order || !analytics) return
     const key = `pishop-purchase-tracked-${order.id}`
     if (window.sessionStorage.getItem(key)) return
     window.sessionStorage.setItem(key, '1')
     track({
       name: 'purchase',
-      params: {
-        transaction_id: order.orderNumber,
-        currency: order.totals.currency,
-        value: order.totals.total.amount,
-        tax: order.totals.tax.amount,
-        shipping: order.totals.shipping.amount,
-        items: order.items.map((i) => productItem(i.product, i.quantity, i.variant?.name)),
-      },
+      params: orderToPurchasePayload(order),
     })
-  }, [order])
+  }, [order, analytics])
 
   const breadcrumb = (
     <BreadcrumbBar

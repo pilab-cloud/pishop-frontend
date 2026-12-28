@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 
 import { MobileFilterDrawer } from '@/components/products/mobile-filter-drawer'
 import type { FilterCategory } from '@/components/products/product-filters'
+import { track } from '@/lib/analytics'
 import {
   buildCatalogUrl,
   countActiveFilters,
@@ -54,6 +55,10 @@ export const CollectionToolbar = ({
   const activeFilterCount = countActiveFilters(state)
 
   const setSort = (value: string) => {
+    track({
+      name: 'sort_catalog',
+      params: { sort_by: value, list_id: resolvedBasePath },
+    })
     const url = buildCatalogUrl(resolvedBasePath, state, { sort: value, page: 1 })
     router.push(url, { scroll: false })
   }

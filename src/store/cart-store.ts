@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { cartItemToGaItem, productToGaItem, track } from '@/lib/analytics'
 import { client, Cart, Product } from '@/lib/client'
 
 interface CartState {
@@ -76,6 +77,26 @@ export const useCartStore = create<CartState>((set, get) => ({
     try {
       const { cart } = await client.addToCart(product.id, quantity, variantId)
       set({ cart, isLoading: false })
+      const matchedVariant = variantId
+        ? product.variants?.find((v) => v.id === variantId)
+        : undefined
+      const unitPrice = matchedVariant?.price?.amount ?? product.basePrice?.amount ?? 0
+      const currency =
+        matchedVariant?.price?.currencyCode ?? product.basePrice?.currencyCode ?? 'HUF'
+      track({
+        name: 'add_to_cart',
+        params: {
+          currency,
+          value: unitPrice * quantity,
+          items: [
+            productToGaItem(product, {
+              quantity,
+              variant: matchedVariant?.name,
+              priceOverride: unitPrice,
+            }),
+          ],
+        },
+      })
     } catch (error) {
       set({ error: 'Failed to add item to cart', isLoading: false })
       console.error(error)
@@ -83,10 +104,27 @@ export const useCartStore = create<CartState>((set, get) => ({
   },
 
   removeFromCart: async (itemId) => {
+    const existingItem = get().cart?.items.find((i) => i.id === itemId)
     set({ isLoading: true, error: null })
     try {
       const cart = await client.removeFromCart(itemId)
       set({ cart, isLoading: false })
+      if (existingItem) {
+        const unitPrice =
+          existingItem.unitPrice?.amount ?? existingItem.product.basePrice?.amount ?? 0
+        const currency =
+          existingItem.unitPrice?.currencyCode ??
+          existingItem.product.basePrice?.currencyCode ??
+          'HUF'
+        track({
+          name: 'remove_from_cart',
+          params: {
+            currency,
+            value: existingItem.totalPrice?.amount ?? unitPrice * existingItem.quantity,
+            items: [cartItemToGaItem(existingItem)],
+          },
+        })
+      }
     } catch (error) {
       set({ error: 'Failed to remove item from cart', isLoading: false })
       console.error(error)
@@ -98,10 +136,30 @@ export const useCartStore = create<CartState>((set, get) => ({
       get().removeFromCart(itemId)
       return
     }
+    const existingItem = get().cart?.items.find((i) => i.id === itemId)
     set({ isLoading: true, error: null })
     try {
       const { cart } = await client.updateCartItem(itemId, quantity)
       set({ cart, isLoading: false })
+      if (existingItem && existingItem.quantity !== quantity) {
+        const delta = quantity - existingItem.quantity
+        const absDelta = Math.abs(delta)
+        const unitPrice =
+          existingItem.unitPrice?.amount ?? existingItem.product.basePrice?.amount ?? 0
+        const currency =
+          existingItem.unitPrice?.currencyCode ??
+          existingItem.product.basePrice?.currencyCode ??
+          'HUF'
+        const gaItem = { ...cartItemToGaItem(existingItem), quantity: absDelta }
+        track({
+          name: delta > 0 ? 'add_to_cart' : 'remove_from_cart',
+          params: {
+            currency,
+            value: unitPrice * absDelta,
+            items: [gaItem],
+          },
+        })
+      }
     } catch (error) {
       set({ error: 'Failed to update item quantity', isLoading: false })
       console.error(error)

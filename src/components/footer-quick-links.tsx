@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useTranslation } from 'react-i18next'
+import { useConsentStore } from '@/lib/consent'
 import { FancyTitle } from './fancy-title'
 
 export const FooterQuickLinks = () => {
@@ -59,6 +60,15 @@ export const FooterQuickLinks = () => {
             </li>
             <li className="list-item">
               <Link href="/docs">{t('footer.support')}</Link>
+            </li>
+            <li className="list-item">
+              <button
+                type="button"
+                onClick={() => useConsentStore.getState().reset()}
+                className="text-left text-dana-on-dark transition-colors hover:text-primary"
+              >
+                {t('footer.cookiePreferences')}
+              </button>
             </li>
           </ul>
         </div>

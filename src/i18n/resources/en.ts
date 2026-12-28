@@ -186,6 +186,7 @@ const en = {
       returns: 'Returns/Exchange',
       faqs: 'FAQs',
       support: 'Product support',
+      cookiePreferences: 'Cookie preferences',
     },
     header: {
       guarantee: 'Guarantee',

@@ -6,6 +6,7 @@ import React, { cache, Suspense } from 'react'
 import { ErrorBoundary } from 'next/dist/client/components/error-boundary'
 
 import { FancyTitle } from '@/components/fancy-title'
+import { TrackItemList } from '@/components/consent/TrackItemList'
 import { ActiveFilterChips } from '@/components/products/active-filter-chips'
 import { BreadcrumbBar } from '@/components/products/breadcrumb-bar'
 import { CatalogPagination } from '@/components/products/catalog-pagination'
@@ -133,6 +134,11 @@ const CollectionPageContent: React.FC<CollectionPageProps> = async ({ params, se
 
   return (
     <>
+      <TrackItemList
+        listId={ref.collection.slug}
+        listName={ref.collection.name}
+        products={gridProducts}
+      />
       <BreadcrumbBar
         segments={[
           {
@@ -184,7 +190,12 @@ const CollectionPageContent: React.FC<CollectionPageProps> = async ({ params, se
 
             {gridProducts.length > 0 ? (
               <>
-                <ProductGrid products={gridProducts} variant="primary" />
+                <ProductGrid
+                  products={gridProducts}
+                  variant="primary"
+                  listId={ref.collection.slug}
+                  listName={ref.collection.name}
+                />
                 <CatalogPagination
                   basePath={basePath}
                   state={queryState}

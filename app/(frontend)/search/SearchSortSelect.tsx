@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
+import { track } from '@/lib/analytics'
 
 const SORT_OPTIONS = [
   { value: 'RELEVANCE', key: 'relevance' },
@@ -24,6 +25,10 @@ export const SearchSortSelect = ({
     <select
       defaultValue={sort}
       onChange={(e) => {
+        track({
+          name: 'sort_catalog',
+          params: { sort_by: e.target.value, list_id: '/search' },
+        })
         const params = new URLSearchParams(paramsWithoutSort)
         params.set('sort', e.target.value)
         router.push(`/search?${params.toString()}`)

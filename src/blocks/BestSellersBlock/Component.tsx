@@ -1,6 +1,7 @@
 import React from 'react'
 
 import type { BestSellersProps } from '@/payload-types'
+import { TrackItemList } from '@/components/consent/TrackItemList'
 import { getCachedProductsByIds } from '@/lib/server-catalog'
 import { BestSellersSection } from '@/components/products/best-sellers-section'
 
@@ -27,5 +28,14 @@ export const BestSellersBlock: React.FC<BestSellersProps> = async (props) => {
 
   if (products.length === 0) return null
 
-  return <BestSellersSection title={title || undefined} products={products} />
+  return (
+    <>
+      <TrackItemList
+        listId="best-sellers"
+        listName={title || 'Best Sellers'}
+        products={products}
+      />
+      <BestSellersSection title={title || undefined} products={products} />
+    </>
+  )
 }

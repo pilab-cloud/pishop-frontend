@@ -36,6 +36,7 @@ interface CheckoutPaymentFormProps {
   zeroTotal?: boolean
   paymentProcessing: boolean
   onBack: () => void
+  onPaymentInitiated?: (method: CheckoutPaymentMethodChoice | 'GIFT_CARD') => void
   onPlaceOrder: () => void | Promise<void>
 }
 
@@ -76,10 +77,16 @@ function StripeCardSection({
   customerEmail,
   paymentProcessing,
   onBack,
+  onPaymentInitiated,
   onPlaceOrder,
 }: Pick<
   CheckoutPaymentFormProps,
-  'checkoutSessionId' | 'customerEmail' | 'paymentProcessing' | 'onBack' | 'onPlaceOrder'
+  | 'checkoutSessionId'
+  | 'customerEmail'
+  | 'paymentProcessing'
+  | 'onBack'
+  | 'onPaymentInitiated'
+  | 'onPlaceOrder'
 >) {
   const { t } = useTranslation('checkout')
   const checkoutState = useCheckout()
@@ -101,6 +108,7 @@ function StripeCardSection({
 
     setStripeError(null)
     setConfirming(true)
+    onPaymentInitiated?.('CREDIT_CARD')
     const storage = typeof window !== 'undefined' ? window.sessionStorage : null
     try {
       if (checkoutSessionId) {
@@ -191,6 +199,7 @@ export const CheckoutPaymentForm = ({
   zeroTotal = false,
   paymentProcessing,
   onBack,
+  onPaymentInitiated,
   onPlaceOrder,
 }: CheckoutPaymentFormProps) => {
   const { t } = useTranslation('checkout')
@@ -244,7 +253,10 @@ export const CheckoutPaymentForm = ({
               </Button>
               <Button
                 type="button"
-                onClick={() => void onPlaceOrder()}
+                onClick={() => {
+                  onPaymentInitiated?.('GIFT_CARD')
+                  void onPlaceOrder()
+                }}
                 disabled={paymentProcessing}
                 className="w-full sm:w-auto h-11 px-6 whitespace-normal text-center"
               >
@@ -341,6 +353,7 @@ export const CheckoutPaymentForm = ({
                         customerEmail={customerEmail}
                         paymentProcessing={paymentProcessing}
                         onBack={onBack}
+                        onPaymentInitiated={onPaymentInitiated}
                         onPlaceOrder={onPlaceOrder}
                       />
                     </CheckoutElementsProvider>
@@ -433,6 +446,7 @@ export const CheckoutPaymentForm = ({
                       customerName={customerName}
                       paymentProcessing={paymentProcessing}
                       onBack={onBack}
+                      onPaymentInitiated={onPaymentInitiated}
                       onPlaceOrder={onPlaceOrder}
                     />
                   )}

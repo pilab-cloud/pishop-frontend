@@ -8,6 +8,8 @@ import Link from 'next/link'
 import { useTranslation } from 'react-i18next'
 import { FaCartPlus } from 'react-icons/fa'
 import type { Product } from '@/lib/client'
+import { productToGaItem, track } from '@/lib/analytics'
+import { useConsentStore } from '@/lib/consent'
 import { formatCurrency } from '@/lib/formatCurrrency'
 import {
   resolveHeroBadge,
@@ -49,6 +51,8 @@ export function HeroCarousel({ slides, menuItems }: HeroCarouselProps) {
     () => false,
   )
   const touchStartX = useRef<number | null>(null)
+  const viewedSlidesRef = useRef<Set<string>>(new Set())
+  const analytics = useConsentStore((s) => s.choice?.analytics === true)
 
   const select = useCallback((index: number) => {
     setActiveIndex(index)
@@ -73,11 +77,44 @@ export function HeroCarousel({ slides, menuItems }: HeroCarouselProps) {
     return () => window.clearInterval(timer)
   }, [paused, prefersReducedMotion, slides.length])
 
-  if (slides.length === 0) return null
-
-  const safeIndex = activeIndex % slides.length
+  const safeIndex = slides.length > 0 ? activeIndex % slides.length : 0
   const slide = slides[safeIndex] ?? slides[0]
+
+  useEffect(() => {
+    if (!analytics) {
+      viewedSlidesRef.current.clear()
+      return
+    }
+    if (!slide) return
+    const promoId = `hero-${slide.product.id}-${safeIndex}`
+    if (viewedSlidesRef.current.has(promoId)) return
+    viewedSlidesRef.current.add(promoId)
+    track({
+      name: 'view_promotion',
+      params: {
+        promotion_id: promoId,
+        promotion_name: slide.overrideTitle || slide.product.name,
+        creative_slot: `hero_slide_${safeIndex + 1}`,
+        items: [productToGaItem(slide.product)],
+      },
+    })
+  }, [analytics, safeIndex, slide])
+
+  if (slides.length === 0 || !slide) return null
+
   const { product } = slide
+
+  const trackHeroSelect = (cta: 'view_details' | 'buy_now') => {
+    track({
+      name: 'select_promotion',
+      params: {
+        promotion_id: `hero-${product.id}-${safeIndex}`,
+        promotion_name: slide.overrideTitle || product.name,
+        creative_slot: `hero_slide_${safeIndex + 1}_${cta}`,
+        items: [productToGaItem(product)],
+      },
+    })
+  }
 
   const rawPrice = product.basePrice?.amount
   const formattedPrice =
@@ -164,6 +201,7 @@ export function HeroCarousel({ slides, menuItems }: HeroCarouselProps) {
             <div className="mt-4 flex flex-row items-center justify-center gap-3 sm:gap-4 md:justify-start">
               <Link
                 href={`/product/${product.slug}`}
+                onClick={() => trackHeroSelect('view_details')}
                 className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-full bg-dana-gray px-5 font-heading text-xs font-bold uppercase tracking-wide text-white transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:h-12 sm:px-7 sm:text-sm"
               >
                 <span>{t('hero.viewDetails')}</span>
@@ -171,6 +209,7 @@ export function HeroCarousel({ slides, menuItems }: HeroCarouselProps) {
 
               <Link
                 href={`/product/${product.slug}`}
+                onClick={() => trackHeroSelect('buy_now')}
                 className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white/70 px-5 font-heading text-xs font-bold uppercase tracking-wide text-white transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:h-12 sm:px-7 sm:text-sm"
               >
                 <FaCartPlus className="size-4" aria-hidden="true" />

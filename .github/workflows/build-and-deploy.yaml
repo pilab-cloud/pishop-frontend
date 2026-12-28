@@ -124,6 +124,7 @@ jobs:
           # every CMS-backed route is dynamically rendered.
           DATABASE_URI: "mongodb://127.0.0.1:27017/pishop-build"
           NEXT_PUBLIC_GRAPHQL_URL: "https://shop.pilab.hu/storefront.graphql"
+          NEXT_PUBLIC_GA_ID: ${{ vars.NEXT_PUBLIC_GA_ID || 'G-YSDRZQCND8' }}
         run: pnpm build
 
       - name: ⬆️ Push the version commit and the new tag

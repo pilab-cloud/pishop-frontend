@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Minus, Plus, ShoppingCart, Trash2, X } from 'lucide-react'
 import Link from 'next/link'
 
@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import Image from 'next/image'
+import { cartToGaPayload, track } from '@/lib/analytics'
+import { useConsentStore } from '@/lib/consent'
 import { formatCurrency } from '@/lib/formatCurrrency'
 import { useCartStore } from '@/store/cart-store'
 import { client } from '@/lib/client'
@@ -31,9 +33,17 @@ function CouponForm() {
     setBusy(true)
     try {
       await client.applyCoupon(code.trim())
+      track({
+        name: 'apply_coupon',
+        params: { coupon: code.trim(), success: true, location: 'cart' },
+      })
       setCode('')
       await refresh()
     } catch (err) {
+      track({
+        name: 'apply_coupon',
+        params: { coupon: code.trim(), success: false, location: 'cart' },
+      })
       setCouponError(err instanceof Error ? err.message : 'Failed to apply coupon')
     } finally {
       setBusy(false)
@@ -98,6 +108,22 @@ function CouponForm() {
 export function CartContent() {
   const { cart, isLoading, error, removeFromCart, updateItemQuantity, refresh, reset } =
     useCartStore()
+  const analytics = useConsentStore((s) => s.choice?.analytics === true)
+  const trackedCartIdRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!analytics) {
+      trackedCartIdRef.current = null
+      return
+    }
+    if (!cart || cart.items.length === 0) return
+    if (trackedCartIdRef.current === cart.id) return
+    trackedCartIdRef.current = cart.id
+    track({
+      name: 'view_cart',
+      params: cartToGaPayload(cart),
+    })
+  }, [analytics, cart])
 
   const items = cart?.items || []
   const total = cart?.totals?.total || { amount: 0, currencyCode: 'HUF' }

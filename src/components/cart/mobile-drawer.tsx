@@ -7,10 +7,11 @@ import { Minus, Plus, ShoppingBag, ShoppingCart, Trash2, X } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { memo, useEffect, useMemo, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 
 import LoadingDots from '@/components/loading-dots'
 import { Button } from '@/components/ui/button'
+import { cartToGaPayload, track } from '@/lib/analytics'
 import { cn } from '@/lib/utils'
 import { useCartStore } from '@/store/cart-store'
 import { CartItem as CartItemType } from '@/lib/client'
@@ -116,10 +117,24 @@ export function MobileCartDrawer({ isOpen, onClose }: MobileCartDrawerProps) {
   const { t } = useTranslation('cart')
   const { cart, isLoading, init } = useCartStore()
   const router = useRouter()
+  const trackedOpenRef = useRef(false)
 
   useEffect(() => {
     init()
   }, [init])
+
+  useEffect(() => {
+    if (!isOpen) {
+      trackedOpenRef.current = false
+      return
+    }
+    if (trackedOpenRef.current || !cart || cart.items.length === 0) return
+    trackedOpenRef.current = true
+    track({
+      name: 'view_cart',
+      params: cartToGaPayload(cart),
+    })
+  }, [isOpen, cart])
 
   // Close drawer on ESC key press
   useEffect(() => {

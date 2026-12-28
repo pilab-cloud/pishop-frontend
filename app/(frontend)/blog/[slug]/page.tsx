@@ -10,6 +10,7 @@ import config from '@/payload.config'
 import type { Post } from '@/payload-types'
 import RichText from '@/components/RichText'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
+import { TrackContentView } from '@/components/consent/TrackContentView'
 import { BreadcrumbBar } from '@/components/products/breadcrumb-bar'
 import { FancyTitle } from '@/components/fancy-title'
 
@@ -100,6 +101,7 @@ export default async function BlogPostPage({ params }: PostPageProps) {
 
   return (
     <>
+      <TrackContentView contentType="blog_post" contentId={post.slug || String(post.id)} />
       <LivePreviewListener />
       <BreadcrumbBar
         segments={[

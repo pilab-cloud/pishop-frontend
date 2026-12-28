@@ -43,6 +43,8 @@ spec:
           env:
             - name: NEXT_PUBLIC_API_BASE
               value: "http://pishop-api-service:8083/api"
+            - name: GA_ID
+              value: "G-YSDRZQCND8"
           imagePullPolicy: Always
           volumeMounts:
             - name: cache-volume

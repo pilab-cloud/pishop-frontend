@@ -28,6 +28,7 @@ interface RevolutPaySectionProps {
   customerName?: string
   paymentProcessing: boolean
   onBack: () => void
+  onPaymentInitiated?: (method: 'REVOLUT_PAY') => void
   onPlaceOrder: () => void | Promise<void>
 }
 
@@ -42,15 +43,21 @@ export function RevolutPaySection({
   customerName,
   paymentProcessing,
   onBack,
+  onPaymentInitiated,
   onPlaceOrder,
 }: RevolutPaySectionProps) {
   const { t, i18n } = useTranslation('checkout')
   const containerRef = useRef<HTMLDivElement | null>(null)
   const onPlaceOrderRef = useRef(onPlaceOrder)
+  const onPaymentInitiatedRef = useRef(onPaymentInitiated)
 
   useEffect(() => {
     onPlaceOrderRef.current = onPlaceOrder
   }, [onPlaceOrder])
+
+  useEffect(() => {
+    onPaymentInitiatedRef.current = onPaymentInitiated
+  }, [onPaymentInitiated])
 
   const [mounting, setMounting] = useState(true)
   const [revolutError, setRevolutError] = useState<string | null>(null)
@@ -93,6 +100,7 @@ export function RevolutPaySection({
           currency: (currencyCode || 'HUF').toUpperCase(),
           totalAmount: toRevolutMinorAmount(totalAmount, currencyCode),
           createOrder: async () => {
+            onPaymentInitiatedRef.current?.('REVOLUT_PAY')
             if (checkoutSessionId && typeof window !== 'undefined') {
               savePendingCheckoutRedirect(window.sessionStorage, {
                 checkoutSessionId,

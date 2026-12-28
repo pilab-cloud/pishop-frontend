@@ -6,6 +6,7 @@ import { FC, useCallback, useMemo } from 'react'
 import { FaArrowsAltH, FaCartPlus, FaEye, FaHeart, FaRegHeart } from 'react-icons/fa'
 
 import type { Product } from '@/lib/client'
+import { productToGaItem, track } from '@/lib/analytics'
 import { cn } from '@/lib/utils'
 import { useCartStore } from '@/store/cart-store'
 import { useWishlistStore } from '@/store/wishlist-store'
@@ -17,6 +18,9 @@ type ProductButtonsProps = {
   show: boolean
   product?: Product
   handle?: string
+  index?: number
+  listId?: string
+  listName?: string
   notForSale?: boolean
   noWishlist?: boolean
   noCompare?: boolean
@@ -27,6 +31,9 @@ export const ProductButtons: FC<ProductButtonsProps> = ({
   show = false,
   product,
   handle,
+  index,
+  listId,
+  listName,
   notForSale = false,
   noWishlist = false,
   noCompare = false,
@@ -75,6 +82,16 @@ export const ProductButtons: FC<ProductButtonsProps> = ({
 
   const handleNavigateTo = (location?: string) => () => {
     if (!location) return
+    if (product) {
+      track({
+        name: 'select_item',
+        params: {
+          ...(listId ? { item_list_id: listId } : {}),
+          ...(listName ? { item_list_name: listName } : {}),
+          items: [productToGaItem(product, { index, listId, listName })],
+        },
+      })
+    }
 
     router.push(location)
   }
@@ -147,7 +164,19 @@ export const ProductButtons: FC<ProductButtonsProps> = ({
                 <WishlistToggle
                   asChild
                   active={inWishlist}
-                  onActiveChange={() => product && useWishlistStore.getState().toggle(product.id)}
+                  onActiveChange={() => {
+                    if (!product) return
+                    const wasInWishlist = inWishlist
+                    useWishlistStore.getState().toggle(product.id)
+                    track({
+                      name: wasInWishlist ? 'remove_from_wishlist' : 'add_to_wishlist',
+                      params: {
+                        currency: product.basePrice?.currencyCode ?? 'HUF',
+                        value: product.basePrice?.amount ?? 0,
+                        items: [productToGaItem(product, { quantity: 1, index, listId, listName })],
+                      },
+                    })
+                  }}
                   aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
                   disabled={noWishlist || !product}
                 >

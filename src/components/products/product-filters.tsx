@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { track } from '@/lib/analytics'
 import {
   buildCatalogUrl,
   clearAllCatalogFilters,
@@ -75,7 +76,20 @@ export function ProductFilters({
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({})
   const [expandedOptions, setExpandedOptions] = useState<Record<string, boolean>>({})
 
-  const navigate = (nextState: CatalogQueryState) => {
+  const navigate = (
+    nextState: CatalogQueryState,
+    filterMeta?: { filterType: string; filterValue: string },
+  ) => {
+    if (filterMeta) {
+      track({
+        name: 'filter_catalog',
+        params: {
+          filter_type: filterMeta.filterType,
+          filter_value: filterMeta.filterValue,
+          list_id: basePath,
+        },
+      })
+    }
     const url = buildCatalogUrl(basePath, nextState)
     startTransition(() => {
       router.push(url, { scroll: false })
@@ -101,7 +115,10 @@ export function ProductFilters({
     const formData = new FormData(event.currentTarget)
     const minPrice = parseOptionalNumber(formData.get('minPrice'))
     const maxPrice = parseOptionalNumber(formData.get('maxPrice'))
-    navigate({ ...state, minPrice, maxPrice, page: 1 })
+    navigate(
+      { ...state, minPrice, maxPrice, page: 1 },
+      { filterType: 'price', filterValue: `${minPrice ?? ''}-${maxPrice ?? ''}` },
+    )
   }
 
   const handleRangeSubmit = (propKey: string, event: React.FormEvent<HTMLFormElement>) => {
@@ -109,7 +126,10 @@ export function ProductFilters({
     const formData = new FormData(event.currentTarget)
     const min = parseOptionalNumber(formData.get('min'))
     const max = parseOptionalNumber(formData.get('max'))
-    navigate(setRangeParam(state, propKey, min, max))
+    navigate(setRangeParam(state, propKey, min, max), {
+      filterType: `spec:${propKey}`,
+      filterValue: `${min ?? ''}-${max ?? ''}`,
+    })
   }
 
   const priceMinPlaceholder =
@@ -144,7 +164,12 @@ export function ProductFilters({
                   id={`${idPrefix}-category-all`}
                   name={`${idPrefix}-category`}
                   checked={!state.category}
-                  onChange={() => navigate({ ...state, category: undefined, page: 1 })}
+                  onChange={() =>
+                    navigate(
+                      { ...state, category: undefined, page: 1 },
+                      { filterType: 'category', filterValue: 'all' },
+                    )
+                  }
                   className="accent-primary"
                 />
                 <Label htmlFor={`${idPrefix}-category-all`} className="cursor-pointer font-normal">
@@ -158,7 +183,12 @@ export function ProductFilters({
                     id={`${idPrefix}-category-${item.slug}`}
                     name={`${idPrefix}-category`}
                     checked={state.category === item.slug}
-                    onChange={() => navigate({ ...state, category: item.slug, page: 1 })}
+                    onChange={() =>
+                      navigate(
+                        { ...state, category: item.slug, page: 1 },
+                        { filterType: 'category', filterValue: item.slug },
+                      )
+                    }
                     className="accent-primary"
                   />
                   <Label
@@ -221,7 +251,10 @@ export function ProductFilters({
             id={`${idPrefix}-in-stock`}
             checked={state.inStock}
             onCheckedChange={(checked) =>
-              navigate({ ...state, inStock: checked === true, page: 1 })
+              navigate(
+                { ...state, inStock: checked === true, page: 1 },
+                { filterType: 'in_stock', filterValue: String(checked === true) },
+              )
             }
           />
           <Label htmlFor={`${idPrefix}-in-stock`} className="cursor-pointer font-normal">
@@ -246,7 +279,10 @@ export function ProductFilters({
                       id={checkboxId}
                       checked={checked}
                       onCheckedChange={() =>
-                        navigate(toggleMultiValueParam(state, 'brand', brand.name))
+                        navigate(toggleMultiValueParam(state, 'brand', brand.name), {
+                          filterType: 'brand',
+                          filterValue: brand.name,
+                        })
                       }
                     />
                     <Label
@@ -375,7 +411,10 @@ export function ProductFilters({
                         id={`${idPrefix}-pf-${facet.key}-true`}
                         checked={activeValues.includes('true')}
                         onCheckedChange={() =>
-                          navigate(toggleMultiValueParam(state, `pf_${facet.key}`, 'true'))
+                          navigate(toggleMultiValueParam(state, `pf_${facet.key}`, 'true'), {
+                            filterType: `spec:${facet.key}`,
+                            filterValue: 'true',
+                          })
                         }
                       />
                       <Label
@@ -410,6 +449,10 @@ export function ProductFilters({
                               onCheckedChange={() =>
                                 navigate(
                                   toggleMultiValueParam(state, `pf_${facet.key}`, opt.value),
+                                  {
+                                    filterType: `spec:${facet.key}`,
+                                    filterValue: opt.value,
+                                  },
                                 )
                               }
                             />
@@ -457,7 +500,12 @@ export function ProductFilters({
           variant="outline"
           className="w-full"
           disabled={isPending}
-          onClick={() => navigate(clearAllCatalogFilters(state))}
+          onClick={() =>
+            navigate(clearAllCatalogFilters(state), {
+              filterType: 'clear_all',
+              filterValue: 'all',
+            })
+          }
         >
           {t('filters.clear')}
         </Button>

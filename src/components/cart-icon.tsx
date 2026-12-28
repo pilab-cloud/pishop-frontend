@@ -1,7 +1,9 @@
 'use client'
 
+import { cartToGaPayload, track } from '@/lib/analytics'
 import { useCartStore } from '@/store/cart-store'
 import { ShoppingCart } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CartPopover } from './cart-popover'
 import { MobileCartDrawer } from './cart/mobile-drawer'
@@ -15,6 +17,7 @@ interface CartIconProps {
 export const CartIcon = ({ variant = 'desktop' }: CartIconProps = {}) => {
   const { t } = useTranslation('layout')
   const { cart, isMobileDrawerOpen, setIsMobileDrawerOpen } = useCartStore()
+  const [popoverOpen, setPopoverOpen] = useState(false)
   const itemCount = cart?.totals.itemCount || 0
 
   const handleClick = () => {
@@ -70,9 +73,21 @@ export const CartIcon = ({ variant = 'desktop' }: CartIconProps = {}) => {
     </button>
   )
 
+  const handlePopoverOpenChange = (open: boolean) => {
+    setPopoverOpen(open)
+    if (open && cart && cart.items.length > 0) {
+      track({
+        name: 'view_cart',
+        params: cartToGaPayload(cart),
+      })
+    }
+  }
+
   return (
     <AnimatedPopover
       trigger={trigger}
+      open={popoverOpen}
+      onOpenChange={handlePopoverOpenChange}
       sideOffset={4}
       className="w-80 rounded-none border border-border p-0 shadow-popover"
     >

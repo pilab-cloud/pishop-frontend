@@ -18,6 +18,7 @@ import { FormProvider, useForm } from "react-hook-form";
 import { FloatingLabelInput } from "@/components/ui/floating-label-input";
 import { handleFullSignup } from "@/components/auth/auth-handlers";
 import { fullSignupSchema, type FullSignupFormData } from "@/components/auth/auth-schemas";
+import { track } from "@/lib/analytics";
 import { useAuthStore } from "@/store/auth-store";
 import { User, Mail, Lock } from "lucide-react";
 
@@ -47,6 +48,7 @@ const SignupForm = () => {
     setFormError(null);
     const result = await handleFullSignup(data);
     if (result.success && result.user) {
+      track({ name: "sign_up", params: { method: "email" } });
       useAuthStore.getState().setUser(result.user);
       router.push("/");
     } else {

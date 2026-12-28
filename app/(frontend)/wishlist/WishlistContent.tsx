@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Heart, Loader2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { TrackItemList } from '@/components/consent/TrackItemList'
 import { ProductGrid } from '@/components/products/product-grid'
 import { client, type Product } from '@/lib/client'
 import { useWishlistStore } from '@/store/wishlist-store'
@@ -104,5 +105,10 @@ function WishlistResults({ ids }: { ids: string[] }) {
     )
   }
 
-  return <ProductGrid products={products} variant="secondary" />
+  return (
+    <>
+      <TrackItemList listId="wishlist" listName="Wishlist" products={products} />
+      <ProductGrid products={products} variant="secondary" listId="wishlist" listName="Wishlist" />
+    </>
+  )
 }

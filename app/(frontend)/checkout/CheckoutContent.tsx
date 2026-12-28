@@ -2,7 +2,9 @@
 
 import { BreadcrumbBar } from '@/components/products/breadcrumb-bar'
 import { Card, CardContent } from '@/components/ui/card'
+import { cartToGaPayload, track } from '@/lib/analytics'
 import { client } from '@/lib/client'
+import { useConsentStore } from '@/lib/consent'
 import {
   buildCheckoutReturnBaseUrl,
   clearPendingCheckoutRedirect,
@@ -95,6 +97,9 @@ export function CheckoutContent({
   const prefilledContactRef = useRef(false)
   const prefilledFoxpostRef = useRef(false)
   const prefilledAddressesRef = useRef(false)
+  const trackedBeginCheckoutCartRef = useRef<string | null>(null)
+  const trackedPaymentInfoKeyRef = useRef<string | null>(null)
+  const analytics = useConsentStore((s) => s.choice?.analytics === true)
 
   const [shippingMethodPrices, setShippingMethodPrices] = useState<
     Record<string, { amount: number; currencyCode: string }>
@@ -163,6 +168,22 @@ export function CheckoutContent({
 
   // Hydrate persisted checkout draft once cart status is known (and again if cartId changes)
   const cartId = cart?.id ?? null
+  useEffect(() => {
+    if (!analytics) {
+      trackedBeginCheckoutCartRef.current = null
+      return
+    }
+    if (!hydrated || !cart || cart.items.length === 0 || completingRedirect || orderRedirecting) {
+      return
+    }
+    if (trackedBeginCheckoutCartRef.current === cart.id) return
+    trackedBeginCheckoutCartRef.current = cart.id
+    track({
+      name: 'begin_checkout',
+      params: cartToGaPayload(cart),
+    })
+  }, [analytics, hydrated, cart, completingRedirect, orderRedirecting])
+
   useEffect(() => {
     if (orderRedirecting) return
     if (isLoading && !cartId) return
@@ -668,6 +689,13 @@ export function CheckoutContent({
         selectedPaymentMethod,
       )
       setCheckoutSession(session)
+      track({
+        name: 'add_shipping_info',
+        params: {
+          ...cartToGaPayload(cart),
+          shipping_tier: formData.shippingMethod || 'unknown',
+        },
+      })
       if (formData.shippingMethod === 'foxpost' && foxpostPoint) {
         void recordLastUsed(foxpostPoint, Boolean(user))
       }
@@ -809,6 +837,23 @@ export function CheckoutContent({
     ],
   )
 
+  const handlePaymentInitiated = useCallback(
+    (method: CheckoutPaymentMethodChoice | 'GIFT_CARD') => {
+      if (!cart || cart.items.length === 0) return
+      const key = `${cart.id}:${method}`
+      if (trackedPaymentInfoKeyRef.current === key) return
+      trackedPaymentInfoKeyRef.current = key
+      track({
+        name: 'add_payment_info',
+        params: {
+          ...cartToGaPayload(cart),
+          payment_type: method,
+        },
+      })
+    },
+    [cart],
+  )
+
   const handleStepSelect = (targetStep: CheckoutStep) => {
     if (targetStep === 1 || targetStep === 2) {
       setFormErrors({})
@@ -874,6 +919,10 @@ export function CheckoutContent({
 
     try {
       await client.applyCoupon(couponCode.trim())
+      track({
+        name: 'apply_coupon',
+        params: { coupon: couponCode.trim(), success: true, location: 'checkout' },
+      })
       refresh()
       setCouponCode('')
       if (checkoutSession) {
@@ -892,6 +941,10 @@ export function CheckoutContent({
         }
       }
     } catch (err) {
+      track({
+        name: 'apply_coupon',
+        params: { coupon: couponCode.trim(), success: false, location: 'checkout' },
+      })
       console.error('Error applying coupon:', err)
       setCouponError(err instanceof Error ? err.message : 'Invalid or expired coupon code')
     } finally {
@@ -1143,6 +1196,7 @@ export function CheckoutContent({
                     setFormErrors({})
                     setStep(2)
                   }}
+                  onPaymentInitiated={handlePaymentInitiated}
                   onPlaceOrder={handlePlaceOrder}
                 />
               )}

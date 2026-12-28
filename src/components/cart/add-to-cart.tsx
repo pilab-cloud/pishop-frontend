@@ -1,7 +1,6 @@
 'use client'
 
 import { AddToCart as HeadlessAddToCart, useAddToCart } from '@pishop/headless/add-to-cart'
-import { productItem, track } from '@/lib/analytics'
 import { Product } from '@/lib/client'
 import { useCartStore } from '@/store/cart-store'
 import clsx from 'clsx'
@@ -22,14 +21,6 @@ export function AddToCart({ product }: { product: Product }) {
       isLoading={isLoading}
       error={error}
       onSuccess={(p) => {
-        track({
-          name: 'add_to_cart',
-          params: {
-            currency: p.basePrice?.currencyCode ?? 'HUF',
-            value: p.basePrice?.amount ?? 0,
-            items: [productItem(p)],
-          },
-        })
         toast.success(t('toast.added', { name: p.name }), { duration: 3000 })
       }}
       onError={() => toast.error(t('toast.addFailed'), { duration: 4000 })}

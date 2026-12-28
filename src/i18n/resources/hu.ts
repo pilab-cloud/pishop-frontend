@@ -188,6 +188,7 @@ const hu: Resources = {
       returns: 'Visszaküldés/Csere',
       faqs: 'GYIK',
       support: 'Terméktámogatás',
+      cookiePreferences: 'Süti beállítások',
     },
     header: {
       guarantee: 'Garancia',
