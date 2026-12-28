@@ -204,6 +204,8 @@ test('buildProductMetadata sets canonical, OG, Twitter, clean description, and a
   assert.equal(metadata.openGraph?.locale, 'hu_HU')
   assert.equal('type' in (metadata.openGraph ?? {}), false)
   assert.equal((metadata.twitter as { card?: string })?.card, 'summary_large_image')
+  assert.equal((metadata.robots as Record<string, unknown>)?.['max-image-preview'], 'large')
+  assert.equal((metadata.robots as Record<string, unknown>)?.['max-snippet'], -1)
 })
 
 test('buildProductJsonLd falls back to dynamic og.png when product has no valid images', () => {

@@ -41,6 +41,17 @@ test('parseRevalidatePayload maps product slugs to per-slug tag and path', () =>
     '/product/laptop-lenovo-thinkpad-x1-carbon-g10-16gb-15241051',
   ])
   assert.equal(res.plan.allProducts, false)
+  assert.equal(res.plan.skipIndexNow, false)
+})
+
+test('parseRevalidatePayload honors skipIndexNow flag', () => {
+  const res = parseRevalidatePayload({
+    slug: 'thinkpad-x1',
+    skipIndexNow: true,
+  })
+  assert.equal(res.ok, true)
+  if (!res.ok) return
+  assert.equal(res.plan.skipIndexNow, true)
 })
 
 test('parseRevalidatePayload handles allProducts and deduplicates', () => {

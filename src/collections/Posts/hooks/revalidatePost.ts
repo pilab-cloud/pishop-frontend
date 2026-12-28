@@ -2,6 +2,7 @@ import type { CollectionAfterChangeHook, CollectionAfterDeleteHook } from 'paylo
 
 import { revalidatePath, revalidateTag } from 'next/cache'
 
+import { submitToIndexNow } from '@/lib/indexnow'
 import type { Post } from '../../../payload-types'
 
 export const revalidatePost: CollectionAfterChangeHook<Post> = ({
@@ -10,6 +11,8 @@ export const revalidatePost: CollectionAfterChangeHook<Post> = ({
   req: { payload, context },
 }) => {
   if (!context.disableRevalidate) {
+    const indexNowPaths: string[] = []
+
     if (doc._status === 'published') {
       const path = `/blog/${doc.slug}`
 
@@ -18,10 +21,14 @@ export const revalidatePost: CollectionAfterChangeHook<Post> = ({
       revalidatePath(path)
       revalidateTag('posts', 'default')
       revalidateTag('posts-sitemap', 'default')
+      indexNowPaths.push(path, '/blog')
     }
 
-    // If the post was previously published, we need to revalidate the old path
-    if (previousDoc?._status === 'published' && doc._status !== 'published') {
+    // If the post was previously published and unpublished or renamed, revalidate the old path
+    if (
+      previousDoc?._status === 'published' &&
+      (doc._status !== 'published' || previousDoc.slug !== doc.slug)
+    ) {
       const oldPath = `/blog/${previousDoc.slug}`
 
       payload.logger.info(`Revalidating old post at path: ${oldPath}`)
@@ -29,6 +36,11 @@ export const revalidatePost: CollectionAfterChangeHook<Post> = ({
       revalidatePath(oldPath)
       revalidateTag('posts', 'default')
       revalidateTag('posts-sitemap', 'default')
+      indexNowPaths.push(oldPath, '/blog')
+    }
+
+    if (indexNowPaths.length > 0) {
+      void submitToIndexNow(indexNowPaths)
     }
   }
   return doc
@@ -41,6 +53,9 @@ export const revalidateDelete: CollectionAfterDeleteHook<Post> = ({ doc, req: { 
     revalidatePath(path)
     revalidateTag('posts', 'default')
     revalidateTag('posts-sitemap', 'default')
+    if (doc?.slug) {
+      void submitToIndexNow([path, '/blog'])
+    }
   }
 
   return doc

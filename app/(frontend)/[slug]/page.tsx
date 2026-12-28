@@ -65,8 +65,11 @@ export const generateMetadata = async ({
   }
 
   return {
-    title: doc.meta?.title,
+    title: doc.meta?.title || doc.title,
     description: doc.meta?.description,
+    alternates: {
+      canonical: doc.slug === 'home' ? '/' : `/${doc.slug}`,
+    },
     // icons: doc.meta?.image,
   }
 }

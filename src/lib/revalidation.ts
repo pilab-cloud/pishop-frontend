@@ -7,6 +7,7 @@ export type RevalidatePlan = {
   tags: string[]
   paths: string[]
   allProducts: boolean
+  skipIndexNow: boolean
 }
 
 export type ParseRevalidateResult =
@@ -144,12 +145,15 @@ export function parseRevalidatePayload(raw: unknown): ParseRevalidateResult {
     }
   }
 
+  const skipIndexNow = body.skipIndexNow === true
+
   return {
     ok: true,
     plan: {
       tags: [...tags],
       paths: [...paths],
       allProducts,
+      skipIndexNow,
     },
   }
 }

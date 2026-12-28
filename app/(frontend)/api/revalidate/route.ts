@@ -1,5 +1,6 @@
 import { revalidatePath, revalidateTag } from 'next/cache'
 import { NextRequest, NextResponse } from 'next/server'
+import { submitToIndexNow } from '@/lib/indexnow'
 import {
   extractRevalidateSecret,
   parseRevalidatePayload,
@@ -42,7 +43,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: parsed.error }, { status: 400 })
   }
 
-  const { tags, paths, allProducts } = parsed.plan
+  const { tags, paths, allProducts, skipIndexNow } = parsed.plan
   const effectiveTags = new Set(tags)
 
   if (allProducts || tags.some((tag) => tag === 'products' || tag.startsWith('product:'))) {
@@ -66,11 +67,31 @@ export async function POST(request: NextRequest) {
     revalidatePath('/product/[slug]', 'page')
   }
 
+  const indexNow =
+    !skipIndexNow && paths.length > 0
+      ? await submitToIndexNow(paths)
+      : {
+          ok: true,
+          enabled: false,
+          submittedCount: 0,
+          totalUrls: 0,
+          skippedReason: skipIndexNow
+            ? 'Skipped by request (skipIndexNow=true)'
+            : 'No specific paths provided',
+          batches: [],
+        }
+
   return NextResponse.json({
     revalidated: true,
     tags,
     paths,
     allProducts,
+    indexNow: {
+      ok: indexNow.ok,
+      enabled: indexNow.enabled,
+      submittedCount: indexNow.submittedCount,
+      ...(indexNow.skippedReason ? { skippedReason: indexNow.skippedReason } : {}),
+    },
     timestamp: new Date().toISOString(),
   })
 }

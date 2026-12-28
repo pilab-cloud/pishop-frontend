@@ -28,30 +28,46 @@ import { Providers } from './providers'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import { defaultLocale } from '@/i18n/config'
 import { WebMcpProvider } from '@/components/agent/WebMcpProvider'
-import { getSiteBaseUrl } from '@/config/store.config'
+import { getSiteBaseUrl, storeConfig } from '@/config/store.config'
 import { resolveGaId } from '@/lib/analytics-config'
+import { resolveBingSiteVerification } from '@/lib/bing-config'
 
-export const metadata: Metadata = {
-  metadataBase: new URL(getSiteBaseUrl()),
-  title: {
-    default: 'ShopPi - 2nd hand tech marketplace | Buy and sell second hand tech products',
-    template: '%s | ShopPi - 2nd hand tech marketplace',
-  },
-  description:
-    'ShopPi is a 2nd hand tech marketplace where you can buy and sell second hand tech stuffs.',
-  icons: {
-    icon: '/favicon.ico',
-    apple: '/apple-touch-icon.png',
-    other: {
-      rel: 'icon',
-      url: '/favicon.ico',
+export function generateMetadata(): Metadata {
+  const bingVerification = resolveBingSiteVerification()
+
+  return {
+    metadataBase: new URL(getSiteBaseUrl()),
+    title: {
+      default: `${storeConfig.name} - 2nd hand tech marketplace | Buy and sell second hand tech products`,
+      template: `%s | ${storeConfig.name} - 2nd hand tech marketplace`,
     },
-  },
-  category: 'technology',
-  robots: {
-    index: true,
-    follow: true,
-  },
+    description: `${storeConfig.name} is a 2nd hand tech marketplace where you can buy and sell second hand tech stuffs.`,
+    icons: {
+      icon: '/favicon.ico',
+      apple: '/apple-touch-icon.png',
+      other: {
+        rel: 'icon',
+        url: '/favicon.ico',
+      },
+    },
+    category: 'technology',
+    robots: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+      'max-video-preview': -1,
+    },
+    ...(bingVerification
+      ? {
+          verification: {
+            other: {
+              'msvalidate.01': [bingVerification],
+            },
+          },
+        }
+      : {}),
+  }
 }
 
 export const viewport: Viewport = {

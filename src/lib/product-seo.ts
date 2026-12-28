@@ -670,6 +670,13 @@ export function buildProductMetadata(
     robots: {
       index: indexable,
       follow: indexable,
+      ...(indexable
+        ? {
+            'max-image-preview': 'large' as const,
+            'max-snippet': -1,
+            'max-video-preview': -1,
+          }
+        : {}),
       googleBot: {
         index: indexable,
         follow: indexable,

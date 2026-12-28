@@ -1,5 +1,7 @@
 import { RenderBlocks } from '@/blocks/RenderBlocks'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
+import { getSiteBaseUrl, storeConfig } from '@/config/store.config'
+import { safeJsonLd } from '@/lib/product-seo'
 import type { Page } from '@/payload-types'
 import config from '@payload-config'
 import { Metadata } from 'next'
@@ -46,23 +48,54 @@ const getPageBySlug = cache(async (slug: string, draft: boolean): Promise<Page |
 export const generateMetadata = async (): Promise<Metadata> => {
   const { isEnabled: draft } = await draftMode()
   const doc = await getPageBySlug('home', draft)
-
-  if (!doc) {
-    return {
-      title: 'Home',
-      description: 'Home page',
-    }
-  }
+  const title = doc?.meta?.title || `${storeConfig.name} - 2nd hand tech marketplace`
+  const description =
+    doc?.meta?.description ||
+    `${storeConfig.name} is a 2nd hand tech marketplace where you can buy and sell second hand tech products.`
 
   return {
-    title: doc.meta?.title || 'Home',
-    description: doc.meta?.description || '',
+    title,
+    description,
+    alternates: {
+      canonical: '/',
+    },
+    openGraph: {
+      title,
+      description,
+      url: '/',
+      siteName: storeConfig.name,
+      type: 'website',
+    },
   }
 }
 
 export default async function Home() {
   const { isEnabled: draft } = await draftMode()
   const page = await getPageBySlug('home', draft)
+  const baseUrl = getSiteBaseUrl()
+  const sameAs = Object.values(storeConfig.socialLinks).filter(Boolean)
+
+  const websiteJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: storeConfig.name,
+    url: `${baseUrl}/`,
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${baseUrl}/search?q={search_term_string}`,
+      'query-input': 'required name=search_term_string',
+    },
+  }
+
+  const organizationJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: storeConfig.name,
+    legalName: storeConfig.companyName,
+    url: `${baseUrl}/`,
+    logo: `${baseUrl}/android-chrome-512x512.png`,
+    ...(sameAs.length > 0 ? { sameAs } : {}),
+  }
 
   if (!page) {
     // Fallback if home page is not created in CMS yet
@@ -78,6 +111,14 @@ export default async function Home() {
 
   return (
     <>
+      <script
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(websiteJsonLd) }}
+        type="application/ld+json"
+      />
+      <script
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(organizationJsonLd) }}
+        type="application/ld+json"
+      />
       <LivePreviewListener />
       <RenderBlocks blocks={page.elements} />
     </>
