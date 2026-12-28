@@ -5,7 +5,6 @@ import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import { FaShoppingCart } from 'react-icons/fa'
 import { track } from '@/lib/analytics'
-import { useConsentStore } from '@/lib/consent'
 import type { Media } from '@/payload-types'
 import { getMediaUrl } from '@/utilities/getMediaUrl'
 
@@ -23,14 +22,9 @@ export type PromoBannersSectionProps = {
 }
 
 export const PromoBannersSection = ({ banners }: PromoBannersSectionProps) => {
-  const analytics = useConsentStore((s) => s.choice?.analytics === true)
   const trackedRef = useRef(false)
 
   useEffect(() => {
-    if (!analytics) {
-      trackedRef.current = false
-      return
-    }
     if (!banners || banners.length === 0 || trackedRef.current) return
     trackedRef.current = true
     banners.forEach((banner, index) => {
@@ -43,7 +37,7 @@ export const PromoBannersSection = ({ banners }: PromoBannersSectionProps) => {
         },
       })
     })
-  }, [analytics, banners])
+  }, [banners])
 
   if (!banners || banners.length === 0) return null
 

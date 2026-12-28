@@ -4,7 +4,6 @@ import { BreadcrumbBar } from '@/components/products/breadcrumb-bar'
 import { Card, CardContent } from '@/components/ui/card'
 import { cartToGaPayload, track } from '@/lib/analytics'
 import { client } from '@/lib/client'
-import { useConsentStore } from '@/lib/consent'
 import {
   buildCheckoutReturnBaseUrl,
   clearPendingCheckoutRedirect,
@@ -99,7 +98,6 @@ export function CheckoutContent({
   const prefilledAddressesRef = useRef(false)
   const trackedBeginCheckoutCartRef = useRef<string | null>(null)
   const trackedPaymentInfoKeyRef = useRef<string | null>(null)
-  const analytics = useConsentStore((s) => s.choice?.analytics === true)
 
   const [shippingMethodPrices, setShippingMethodPrices] = useState<
     Record<string, { amount: number; currencyCode: string }>
@@ -169,10 +167,6 @@ export function CheckoutContent({
   // Hydrate persisted checkout draft once cart status is known (and again if cartId changes)
   const cartId = cart?.id ?? null
   useEffect(() => {
-    if (!analytics) {
-      trackedBeginCheckoutCartRef.current = null
-      return
-    }
     if (!hydrated || !cart || cart.items.length === 0 || completingRedirect || orderRedirecting) {
       return
     }
@@ -182,7 +176,7 @@ export function CheckoutContent({
       name: 'begin_checkout',
       params: cartToGaPayload(cart),
     })
-  }, [analytics, hydrated, cart, completingRedirect, orderRedirecting])
+  }, [hydrated, cart, completingRedirect, orderRedirecting])
 
   useEffect(() => {
     if (orderRedirecting) return

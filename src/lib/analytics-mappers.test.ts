@@ -136,3 +136,24 @@ test('isAnalyticsDebugEnabled detects env flag and query param', () => {
   assert.equal(isAnalyticsDebugEnabled({}, '?foo=bar&ga_debug=true'), true)
   assert.equal(isAnalyticsDebugEnabled({}, '?foo=bar'), false)
 })
+
+test('orderToPurchasePayload falls back to order.id when orderNumber is blank and uppercases currency', () => {
+  const payload = orderToPurchasePayload({
+    id: 'ord-fallback-99',
+    orderNumber: '   ',
+    totals: {
+      currency: 'huf',
+      total: { amount: 15000, currencyCode: 'huf' },
+    },
+    items: [
+      {
+        product: { id: 'p1', name: 'Cable', basePrice: { amount: 15000, currencyCode: 'huf' } },
+        quantity: 1,
+        unitPrice: { amount: 15000, currencyCode: 'huf' },
+      },
+    ],
+  })
+  assert.equal(payload.transaction_id, 'ord-fallback-99')
+  assert.equal(payload.currency, 'HUF')
+  assert.equal(payload.value, 15000)
+})

@@ -27,22 +27,24 @@ function RoutePageViewTracker() {
   useEffect(() => {
     if (!pathname) return
     if (lastPathRef.current === pagePath) return
-    lastPathRef.current = pagePath
 
-    const frame = window.requestAnimationFrame(() => {
+    const timer = window.setTimeout(() => {
+      const currentPath = `${window.location.pathname}${window.location.search}`
+      if (lastPathRef.current === currentPath) return
+      lastPathRef.current = currentPath
       setUserProperties({ locale })
       track({
         name: 'page_view',
         params: {
-          page_path: pagePath,
+          page_path: currentPath,
           page_location: window.location.href,
           page_title: document.title,
           locale,
         },
       })
-    })
+    }, 150)
 
-    return () => window.cancelAnimationFrame(frame)
+    return () => window.clearTimeout(timer)
   }, [locale, pagePath, pathname])
 
   return null

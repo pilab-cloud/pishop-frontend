@@ -175,17 +175,21 @@ export function cartToGaPayload(cart: CartLike): {
   coupon?: string
   items: GAItem[]
 } {
-  const currency =
+  const currency = (
     cart.totals?.total?.currencyCode ||
     cart.items[0]?.unitPrice?.currencyCode ||
     cart.items[0]?.product.basePrice?.currencyCode ||
     'HUF'
+  ).toUpperCase()
   const items = cart.items.map((item, index) => cartItemToGaItem(item, { index }))
   const computedValue = items.reduce(
     (sum, item) => sum + (item.price ?? 0) * (item.quantity ?? 1),
     0,
   )
-  const value = cart.totals?.total?.amount ?? computedValue
+  const value =
+    typeof cart.totals?.total?.amount === 'number' && Number.isFinite(cart.totals.total.amount)
+      ? cart.totals.total.amount
+      : computedValue
   const coupon = joinCoupons(cart.appliedCoupons)
 
   return {
@@ -205,14 +209,26 @@ export function orderToPurchasePayload(order: OrderLike): {
   coupon?: string
   items: GAItem[]
 } {
-  const currency = order.totals.currency || order.totals.total.currencyCode || 'HUF'
+  const currency = (
+    order.totals.currency ||
+    order.totals.total.currencyCode ||
+    'HUF'
+  ).toUpperCase()
   const coupon = joinCoupons(order.appliedCoupons)
   const items = order.items.map((item, index) => orderItemToGaItem(item, { index }))
+  const computedValue = items.reduce(
+    (sum, item) => sum + (item.price ?? 0) * (item.quantity ?? 1),
+    0,
+  )
+  const value =
+    typeof order.totals.total?.amount === 'number' && Number.isFinite(order.totals.total.amount)
+      ? order.totals.total.amount
+      : computedValue
 
   return {
-    transaction_id: order.orderNumber,
+    transaction_id: order.orderNumber?.trim() || order.id,
     currency,
-    value: order.totals.total.amount,
+    value,
     ...(typeof order.totals.tax?.amount === 'number' ? { tax: order.totals.tax.amount } : {}),
     ...(typeof order.totals.shipping?.amount === 'number'
       ? { shipping: order.totals.shipping.amount }

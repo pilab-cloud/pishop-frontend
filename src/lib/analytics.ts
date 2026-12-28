@@ -139,13 +139,38 @@ export function setAnalyticsEnabled(enabled: boolean) {
 }
 
 /**
+ * Synchronously pushes a GA4 Consent Mode v2 update into gtag/dataLayer so
+ * subsequent events in the same tick immediately inherit the new consent state.
+ */
+export function syncGtagConsent(choice: { analytics: boolean; marketing: boolean } | null) {
+  if (typeof window === 'undefined' || !choice) return
+  if (typeof window.gtag !== 'function') return
+  const analyticsState = choice.analytics ? 'granted' : 'denied'
+  const adState = choice.marketing ? 'granted' : 'denied'
+  window.gtag('consent', 'update', {
+    analytics_storage: analyticsState,
+    ad_storage: adState,
+    ad_user_data: adState,
+    ad_personalization: adState,
+  })
+}
+
+function sendEvent(event: AnalyticsEvent) {
+  if (typeof window === 'undefined' || typeof window.gtag !== 'function') return
+  window.gtag('event', event.name, {
+    ...event.params,
+    transport_type: 'beacon',
+  })
+}
+
+/**
  * Emits a GA4 event via window.gtag (Consent Mode v2 handles cookieless vs
  * full tracking based on consent state). Queues early events until gtag loads.
  */
 export function track(event: AnalyticsEvent) {
   if (typeof window === 'undefined' || !analyticsEnabled) return
   if (typeof window.gtag === 'function') {
-    window.gtag('event', event.name, event.params)
+    sendEvent(event)
     return
   }
   if (pendingEvents.length < MAX_PENDING_EVENTS) {
@@ -173,7 +198,7 @@ export function flushPendingEvents(): boolean {
   while (pendingEvents.length > 0) {
     const next = pendingEvents.shift()
     if (next) {
-      window.gtag('event', next.name, next.params)
+      sendEvent(next)
     }
   }
   return true

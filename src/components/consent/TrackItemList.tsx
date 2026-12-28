@@ -2,12 +2,11 @@
 
 import { productToGaItem, track } from '@/lib/analytics'
 import type { ProductLike } from '@/lib/analytics-mappers'
-import { useConsentStore } from '@/lib/consent'
 import { useEffect, useRef } from 'react'
 
 const MAX_LIST_ITEMS = 24
 
-/** Fires GA4 view_item_list once per unique list + item set when analytics consent is active. */
+/** Fires GA4 view_item_list once per unique list + item set. */
 export function TrackItemList({
   listId,
   listName,
@@ -17,17 +16,12 @@ export function TrackItemList({
   listName: string
   products: ProductLike[]
 }) {
-  const analytics = useConsentStore((s) => s.choice?.analytics === true)
   const trackedKeyRef = useRef<string | null>(null)
 
   const capped = products.slice(0, MAX_LIST_ITEMS)
   const itemKey = `${listId}:${capped.map((p) => p.id).join(',')}`
 
   useEffect(() => {
-    if (!analytics) {
-      trackedKeyRef.current = null
-      return
-    }
     if (capped.length === 0) return
     if (trackedKeyRef.current === itemKey) return
     trackedKeyRef.current = itemKey
@@ -43,7 +37,7 @@ export function TrackItemList({
       },
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [analytics, itemKey, listId, listName])
+  }, [itemKey, listId, listName])
 
   return null
 }

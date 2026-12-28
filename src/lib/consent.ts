@@ -2,6 +2,7 @@
 
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { syncGtagConsent } from '@/lib/analytics'
 
 export type ConsentCategory = 'analytics' | 'marketing'
 export type ConsentChoice = Record<ConsentCategory, boolean>
@@ -23,9 +24,20 @@ export const useConsentStore = create<ConsentState>()(
       choice: null,
       hydrated: false,
       setHydrated: (hydrated) => set({ hydrated }),
-      acceptAll: () => set({ choice: { analytics: true, marketing: true } }),
-      rejectAll: () => set({ choice: { analytics: false, marketing: false } }),
-      save: (choice) => set({ choice }),
+      acceptAll: () => {
+        const next: ConsentChoice = { analytics: true, marketing: true }
+        syncGtagConsent(next)
+        set({ choice: next })
+      },
+      rejectAll: () => {
+        const next: ConsentChoice = { analytics: false, marketing: false }
+        syncGtagConsent(next)
+        set({ choice: next })
+      },
+      save: (choice) => {
+        syncGtagConsent(choice)
+        set({ choice })
+      },
       reset: () => set({ choice: null }),
     }),
     {

@@ -9,7 +9,6 @@ import { useTranslation } from 'react-i18next'
 import { FaCartPlus } from 'react-icons/fa'
 import type { Product } from '@/lib/client'
 import { productToGaItem, track } from '@/lib/analytics'
-import { useConsentStore } from '@/lib/consent'
 import { formatCurrency } from '@/lib/formatCurrrency'
 import {
   resolveHeroBadge,
@@ -52,7 +51,6 @@ export function HeroCarousel({ slides, menuItems }: HeroCarouselProps) {
   )
   const touchStartX = useRef<number | null>(null)
   const viewedSlidesRef = useRef<Set<string>>(new Set())
-  const analytics = useConsentStore((s) => s.choice?.analytics === true)
 
   const select = useCallback((index: number) => {
     setActiveIndex(index)
@@ -81,10 +79,6 @@ export function HeroCarousel({ slides, menuItems }: HeroCarouselProps) {
   const slide = slides[safeIndex] ?? slides[0]
 
   useEffect(() => {
-    if (!analytics) {
-      viewedSlidesRef.current.clear()
-      return
-    }
     if (!slide) return
     const promoId = `hero-${slide.product.id}-${safeIndex}`
     if (viewedSlidesRef.current.has(promoId)) return
@@ -98,7 +92,7 @@ export function HeroCarousel({ slides, menuItems }: HeroCarouselProps) {
         items: [productToGaItem(slide.product)],
       },
     })
-  }, [analytics, safeIndex, slide])
+  }, [safeIndex, slide])
 
   if (slides.length === 0 || !slide) return null
 

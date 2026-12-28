@@ -76,6 +76,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className={clsx('bg-background font-sans antialiased')}>
         <I18nProvider locale={locale}>
+          <ConsentGatedAnalytics gaId={gaId} />
           <WebMcpProvider locale={locale} />
           <AppErrorBoundary>
             <Providers themeProps={{ forcedTheme: 'light' }}>
@@ -99,7 +100,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </CartProvider>
             </Providers>
           </AppErrorBoundary>
-          <ConsentGatedAnalytics gaId={gaId} />
           <ConsentBanner />
         </I18nProvider>
       </body>

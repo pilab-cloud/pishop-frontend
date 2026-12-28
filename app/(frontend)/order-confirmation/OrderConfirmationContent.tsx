@@ -8,7 +8,6 @@ import { OrderStatusTimeline } from '@/components/order/OrderStatusTimeline'
 import { orderToPurchasePayload, track } from '@/lib/analytics'
 import { client } from '@/lib/client'
 import type { Order } from '@/lib/client/types'
-import { useConsentStore } from '@/lib/consent'
 import { useCartStore } from '@/store/cart-store'
 import { useCheckoutStore } from '@/store/checkout-store'
 import { CheckCircle2 } from 'lucide-react'
@@ -58,10 +57,8 @@ export function OrderConfirmationContent() {
     }
   }, [orderId])
 
-  const analytics = useConsentStore((s) => s.choice?.analytics === true)
-
   useEffect(() => {
-    if (!order || !analytics) return
+    if (!order) return
     const key = `pishop-purchase-tracked-${order.id}`
     if (window.sessionStorage.getItem(key)) return
     window.sessionStorage.setItem(key, '1')
@@ -69,7 +66,7 @@ export function OrderConfirmationContent() {
       name: 'purchase',
       params: orderToPurchasePayload(order),
     })
-  }, [order, analytics])
+  }, [order])
 
   const breadcrumb = (
     <BreadcrumbBar

@@ -10,7 +10,6 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/componen
 import { Input } from '@/components/ui/input'
 import Image from 'next/image'
 import { cartToGaPayload, track } from '@/lib/analytics'
-import { useConsentStore } from '@/lib/consent'
 import { formatCurrency } from '@/lib/formatCurrrency'
 import { useCartStore } from '@/store/cart-store'
 import { client } from '@/lib/client'
@@ -108,14 +107,9 @@ function CouponForm() {
 export function CartContent() {
   const { cart, isLoading, error, removeFromCart, updateItemQuantity, refresh, reset } =
     useCartStore()
-  const analytics = useConsentStore((s) => s.choice?.analytics === true)
   const trackedCartIdRef = useRef<string | null>(null)
 
   useEffect(() => {
-    if (!analytics) {
-      trackedCartIdRef.current = null
-      return
-    }
     if (!cart || cart.items.length === 0) return
     if (trackedCartIdRef.current === cart.id) return
     trackedCartIdRef.current = cart.id
@@ -123,7 +117,7 @@ export function CartContent() {
       name: 'view_cart',
       params: cartToGaPayload(cart),
     })
-  }, [analytics, cart])
+  }, [cart])
 
   const items = cart?.items || []
   const total = cart?.totals?.total || { amount: 0, currencyCode: 'HUF' }
