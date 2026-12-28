@@ -19,6 +19,7 @@ import {
 } from '@/lib/checkout-state'
 import { CheckoutSession } from '@/lib/client/types'
 import { savedPointToFoxPostPoint } from '@/lib/foxpost'
+import type { CheckoutPaymentMethodChoice, RevolutMode } from '@/lib/revolut'
 import { useAuthStore } from '@/store/auth-store'
 import { useCartStore } from '@/store/cart-store'
 import { useCheckoutStore } from '@/store/checkout-store'
@@ -38,9 +39,15 @@ import { FancyTitle } from '@/components/fancy-title'
 
 interface CheckoutContentProps {
   stripePublishableKey?: string
+  revolutPublicKey?: string
+  revolutMode?: RevolutMode
 }
 
-export function CheckoutContent({ stripePublishableKey }: CheckoutContentProps = {}) {
+export function CheckoutContent({
+  stripePublishableKey,
+  revolutPublicKey,
+  revolutMode = 'sandbox',
+}: CheckoutContentProps = {}) {
   const { t } = useTranslation('checkout')
   const { cart, isLoading, init, refresh, setShippingMethod } = useCartStore()
   const {
@@ -67,6 +74,7 @@ export function CheckoutContent({ stripePublishableKey }: CheckoutContentProps =
   const searchParams = useSearchParams()
   const completeCheckoutId = searchParams.get('complete_checkout')
   const stripeSessionId = searchParams.get('stripe_session_id')
+  const revolutStatus = searchParams.get('revolut_status')
   const urlStepSlug = searchParams.get('step')
   const handledRedirectRef = useRef<string | null>(null)
   const lastAutoRestoreKeyRef = useRef<string | null>(null)
@@ -80,10 +88,13 @@ export function CheckoutContent({ stripePublishableKey }: CheckoutContentProps =
     Record<string, { amount: number; currencyCode: string }>
   >({})
   const [checkoutSession, setCheckoutSession] = useState<CheckoutSession | null>(null)
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<CheckoutPaymentMethodChoice>(
+    !stripePublishableKey && revolutPublicKey ? 'REVOLUT_PAY' : 'CREDIT_CARD',
+  )
   const [loadingSession, setLoadingSession] = useState(false)
   const [paymentProcessing, setPaymentProcessing] = useState(false)
   const [completingRedirect, setCompletingRedirect] = useState(
-    Boolean(completeCheckoutId || stripeSessionId),
+    Boolean((completeCheckoutId && revolutStatus !== 'cancel' && revolutStatus !== 'failure') || stripeSessionId),
   )
   const [orderRedirecting, setOrderRedirecting] = useState(false)
   const [couponCode, setCouponCode] = useState('')
@@ -228,6 +239,20 @@ export function CheckoutContent({ stripePublishableKey }: CheckoutContentProps =
     let cancelled = false
     const storage = typeof window !== 'undefined' ? window.sessionStorage : null
     const redirectCheckoutId = resolveRedirectCheckoutId(searchParams, storage)
+    if (revolutStatus === 'cancel' || revolutStatus === 'failure') {
+      clearPendingCheckoutRedirect(storage)
+      void Promise.resolve().then(() => {
+        if (cancelled) return
+        setCompletingRedirect(false)
+        setSelectedPaymentMethod('REVOLUT_PAY')
+        setCheckoutError(
+          revolutStatus === 'cancel' ? t('payment.revolutCancelled') : t('payment.revolutFailed'),
+        )
+      })
+      return () => {
+        cancelled = true
+      }
+    }
     if (!redirectCheckoutId) {
       if (stripeSessionId) {
         void Promise.resolve().then(() => {
@@ -283,7 +308,7 @@ export function CheckoutContent({ stripePublishableKey }: CheckoutContentProps =
     return () => {
       cancelled = true
     }
-  }, [completeCheckoutId, stripeSessionId, searchParams, router])
+  }, [completeCheckoutId, stripeSessionId, revolutStatus, searchParams, router, t])
 
   useEffect(() => {
     if (!hydrated || !cartId || !formData.shippingMethod) return
@@ -501,6 +526,7 @@ export function CheckoutContent({ stripePublishableKey }: CheckoutContentProps =
         buildCustomerData(),
         buildShippingData(),
         buildCheckoutMetadata(),
+        selectedPaymentMethod,
       )
       setCheckoutSession(session)
       if (formData.shippingMethod === 'foxpost' && foxpostPoint) {
@@ -533,6 +559,7 @@ export function CheckoutContent({ stripePublishableKey }: CheckoutContentProps =
     foxpostPoint,
     recordLastUsed,
     refresh,
+    selectedPaymentMethod,
     setStep,
     user,
     validateAllInfo,
@@ -566,6 +593,7 @@ export function CheckoutContent({ stripePublishableKey }: CheckoutContentProps =
           buildCustomerData(),
           buildShippingData(),
           buildCheckoutMetadata(),
+          selectedPaymentMethod,
         )
         setCheckoutSession(session)
       } catch (err) {
@@ -590,7 +618,55 @@ export function CheckoutContent({ stripePublishableKey }: CheckoutContentProps =
     buildCustomerData,
     buildShippingData,
     buildCheckoutMetadata,
+    selectedPaymentMethod,
   ])
+
+  const handleSelectPaymentMethod = useCallback(
+    async (method: CheckoutPaymentMethodChoice) => {
+      if (method === selectedPaymentMethod) return
+      setSelectedPaymentMethod(method)
+      setCheckoutError(null)
+      if (!cart) return
+      if (method === 'REVOLUT_PAY' && !revolutPublicKey) return
+      if (method === 'CREDIT_CARD' && !stripePublishableKey) return
+      if (
+        checkoutSession?.payment?.clientSecret &&
+        checkoutSession.payment.selectedMethod?.type === method
+      ) {
+        return
+      }
+
+      setLoadingSession(true)
+      try {
+        const updatedSession = await client.createCheckout(
+          cart.id,
+          buildCustomerData(),
+          buildShippingData(),
+          buildCheckoutMetadata(),
+          method,
+        )
+        setCheckoutSession(updatedSession)
+      } catch (err) {
+        console.error('Error switching checkout payment method:', err)
+        setCheckoutSession(null)
+        setCheckoutError(
+          err instanceof Error ? err.message : 'Failed to initialize selected payment method.',
+        )
+      } finally {
+        setLoadingSession(false)
+      }
+    },
+    [
+      selectedPaymentMethod,
+      cart,
+      revolutPublicKey,
+      stripePublishableKey,
+      checkoutSession,
+      buildCustomerData,
+      buildShippingData,
+      buildCheckoutMetadata,
+    ],
+  )
 
   const handleStepSelect = (targetStep: CheckoutStep) => {
     if (targetStep === 1 || targetStep === 2) {
@@ -666,6 +742,7 @@ export function CheckoutContent({ stripePublishableKey }: CheckoutContentProps =
             buildCustomerData(),
             buildShippingData(),
             buildCheckoutMetadata(),
+            selectedPaymentMethod,
           )
           setCheckoutSession(updatedSession)
         } catch (err) {
@@ -697,6 +774,7 @@ export function CheckoutContent({ stripePublishableKey }: CheckoutContentProps =
             buildCustomerData(),
             buildShippingData(),
             buildCheckoutMetadata(),
+            selectedPaymentMethod,
           )
           setCheckoutSession(updatedSession)
         } catch (err) {
@@ -880,10 +958,23 @@ export function CheckoutContent({ stripePublishableKey }: CheckoutContentProps =
                 <CheckoutPaymentForm
                   clientSecret={checkoutSession?.payment?.clientSecret ?? null}
                   checkoutSessionId={checkoutSession?.id ?? null}
+                  selectedPaymentMethod={selectedPaymentMethod}
+                  onSelectPaymentMethod={(method) => void handleSelectPaymentMethod(method)}
                   customerEmail={
                     checkoutSession?.customer?.email || formData.email.trim() || undefined
                   }
+                  customerName={
+                    `${formData.firstName.trim()} ${formData.lastName.trim()}`.trim() || undefined
+                  }
+                  totalAmount={checkoutSession?.totals?.total?.amount ?? cart.totals?.total?.amount ?? 0}
+                  currencyCode={
+                    checkoutSession?.totals?.total?.currencyCode ??
+                    cart.totals?.total?.currencyCode ??
+                    'HUF'
+                  }
                   stripePublishableKey={stripePublishableKey}
+                  revolutPublicKey={revolutPublicKey}
+                  revolutMode={revolutMode}
                   loadingSession={loadingSession}
                   zeroTotal={(checkoutSession?.totals?.total?.amount ?? -1) === 0}
                   paymentProcessing={paymentProcessing || loadingSession}

@@ -105,6 +105,9 @@ importers:
       '@react-spring/web':
         specifier: ^10.0.3
         version: 10.0.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@revolut/checkout':
+        specifier: ^1.1.25
+        version: 1.1.25
       '@stripe/react-stripe-js':
         specifier: ^6.8.2
         version: 6.8.2(@stripe/stripe-js@9.14.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2912,6 +2915,9 @@ packages:
 
   '@repeaterjs/repeater@3.0.6':
     resolution: {integrity: sha512-Javneu5lsuhwNCryN+pXH93VPQ8g0dBX7wItHFgYiwQmzE1sVdg5tWHiOgHywzL2W21XQopa7IwIEnNbmeUJYA==}
+
+  '@revolut/checkout@1.1.25':
+    resolution: {integrity: sha512-SInbH+dzLqOdsooBVfvKhRfJs4EPTIlzVYcPq17Plrh8htSKHV74k5wIth80Pa0C2nIDqBGSRsTh4pIUoGBTBw==}
 
   '@rtsao/scc@1.1.0':
     resolution: {integrity: sha512-zt6OdqaDoOnJ1ZYsCYGt9YmWzDXl4vQdKTyJev62gFhRGKdx7mcT54V9KIjg+d2wi9EXsPvAPKe7i7WjfVWB8g==}
@@ -10101,6 +10107,8 @@ snapshots:
       react: 19.3.1
 
   '@repeaterjs/repeater@3.0.6': {}
+
+  '@revolut/checkout@1.1.25': {}
 
   '@rtsao/scc@1.1.0': {}
 

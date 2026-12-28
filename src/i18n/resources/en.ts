@@ -136,6 +136,11 @@ const en = {
       noPaymentRequired: 'No payment required',
       coveredByGiftCard: 'Your gift card covers the full order total.',
       revolutDescription: 'Fast and secure payment with Revolut',
+      revolutNotConfigured:
+        'Revolut Pay is not yet configured for this store. Please set the Revolut public key and Merchant API key to enable it.',
+      revolutFailed: 'Revolut Pay payment failed. Please try again or choose another method.',
+      revolutCancelled: 'Revolut Pay payment was cancelled. You can try again below.',
+      revolutSandboxBadge: 'Sandbox',
       paypalDescription: 'Pay with your PayPal account',
       comingSoon: 'Coming soon',
     },

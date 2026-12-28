@@ -8,6 +8,7 @@ import {
   clearPendingCheckoutRedirect,
   savePendingCheckoutRedirect,
 } from '@/lib/checkout-confirm'
+import type { CheckoutPaymentMethodChoice, RevolutMode } from '@/lib/revolut'
 import { STRIPE_CHECKOUT_APPEARANCE, getStripe } from '@/lib/stripe'
 import {
   CheckoutElementsProvider,
@@ -17,12 +18,20 @@ import {
 import { ArrowLeft, CheckCircle, Loader2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { RevolutPaySection } from './RevolutPaySection'
 
 interface CheckoutPaymentFormProps {
   clientSecret: string | null
   checkoutSessionId?: string | null
+  selectedPaymentMethod: CheckoutPaymentMethodChoice
+  onSelectPaymentMethod: (method: CheckoutPaymentMethodChoice) => void
   customerEmail?: string
+  customerName?: string
+  totalAmount?: number
+  currencyCode?: string
   stripePublishableKey?: string
+  revolutPublicKey?: string
+  revolutMode?: RevolutMode
   loadingSession?: boolean
   zeroTotal?: boolean
   paymentProcessing: boolean
@@ -169,8 +178,15 @@ function StripeCardSection({
 export const CheckoutPaymentForm = ({
   clientSecret,
   checkoutSessionId,
+  selectedPaymentMethod,
+  onSelectPaymentMethod,
   customerEmail,
+  customerName,
+  totalAmount = 0,
+  currencyCode = 'HUF',
   stripePublishableKey,
+  revolutPublicKey,
+  revolutMode = 'sandbox',
   loadingSession = false,
   zeroTotal = false,
   paymentProcessing,
@@ -184,7 +200,7 @@ export const CheckoutPaymentForm = ({
   )
   const checkoutOptions = useMemo(
     () =>
-      clientSecret
+      selectedPaymentMethod === 'CREDIT_CARD' && clientSecret
         ? {
             clientSecret,
             elementsOptions: {
@@ -192,8 +208,15 @@ export const CheckoutPaymentForm = ({
             },
           }
         : null,
-    [clientSecret],
+    [selectedPaymentMethod, clientSecret],
   )
+
+  const handleMethodChange = (value: string) => {
+    if (paymentProcessing || loadingSession) return
+    if (value === 'CREDIT_CARD' || value === 'REVOLUT_PAY') {
+      onSelectPaymentMethod(value)
+    }
+  }
 
   return (
     <div className="space-y-5">
@@ -202,115 +225,224 @@ export const CheckoutPaymentForm = ({
           <FancyTitle label={t('payment.method')} className="whitespace-normal" />
         </h3>
 
-        <div className="space-y-4">
-          <div className="flex items-start gap-3 pb-3 mb-4 border-b border-border">
-            <RadioGroup value="card" className="contents">
-              <RadioGroupItem value="card" aria-label={t('payment.card')} className="mt-0.5" />
-            </RadioGroup>
-            <div className="flex-1 min-w-0">
-              <div className="font-medium text-sm text-foreground">{t('payment.card')}</div>
-              <div className="text-xs sm:text-sm text-muted-foreground">
-                {t('payment.cardDescription')}
-              </div>
+        {zeroTotal ? (
+          <div className="space-y-4">
+            <div className="rounded-none border border-success/20 bg-success/10 p-3 sm:p-4">
+              <p className="font-medium text-success">{t('payment.noPaymentRequired')}</p>
+              <p className="text-sm text-success/80 mt-1">{t('payment.coveredByGiftCard')}</p>
+            </div>
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onBack}
+                disabled={paymentProcessing}
+                className="w-full sm:w-auto h-11 px-5 whitespace-normal text-center"
+              >
+                <ArrowLeft className="w-4 h-4 shrink-0" />
+                <span>{t('payment.backToShipping')}</span>
+              </Button>
+              <Button
+                type="button"
+                onClick={() => void onPlaceOrder()}
+                disabled={paymentProcessing}
+                className="w-full sm:w-auto h-11 px-6 whitespace-normal text-center"
+              >
+                {paymentProcessing ? (
+                  <>
+                    <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
+                    <span>{t('payment.processing')}</span>
+                  </>
+                ) : (
+                  <>
+                    <span>{t('payment.complete')}</span>
+                    <CheckCircle className="w-4 h-4 shrink-0" />
+                  </>
+                )}
+              </Button>
             </div>
           </div>
-
-          {zeroTotal ? (
-            <div className="space-y-4">
-              <div className="rounded-none border border-success/20 bg-success/10 p-3 sm:p-4">
-                <p className="font-medium text-success">{t('payment.noPaymentRequired')}</p>
-                <p className="text-sm text-success/80 mt-1">{t('payment.coveredByGiftCard')}</p>
-              </div>
-              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={onBack}
-                  disabled={paymentProcessing}
-                  className="w-full sm:w-auto h-11 px-5 whitespace-normal text-center"
-                >
-                  <ArrowLeft className="w-4 h-4 shrink-0" />
-                  <span>{t('payment.backToShipping')}</span>
-                </Button>
-                <Button
-                  type="button"
-                  onClick={() => void onPlaceOrder()}
-                  disabled={paymentProcessing}
-                  className="w-full sm:w-auto h-11 px-6 whitespace-normal text-center"
-                >
-                  {paymentProcessing ? (
-                    <>
-                      <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
-                      <span>{t('payment.processing')}</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>{t('payment.complete')}</span>
-                      <CheckCircle className="w-4 h-4 shrink-0" />
-                    </>
-                  )}
-                </Button>
-              </div>
-            </div>
-          ) : loadingSession ? (
-            <div className="space-y-4">
-              <div className="flex items-center justify-center py-8 text-muted-foreground text-sm">
-                <Loader2 className="w-4 h-4 mr-2 animate-spin shrink-0" />
-                <span>{t('payment.preparing')}</span>
-              </div>
-              <div className="flex justify-start">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={onBack}
-                  className="w-full sm:w-auto h-11 px-5 whitespace-normal text-center"
-                >
-                  <ArrowLeft className="w-4 h-4 shrink-0" />
-                  <span>{t('payment.backToShipping')}</span>
-                </Button>
-              </div>
-            </div>
-          ) : !stripePublishableKey || !clientSecret ? (
-            <div className="space-y-4">
-              <div className="rounded-none border border-destructive/30 bg-destructive/10 p-3 sm:p-4">
-                <p className="text-sm text-destructive">{t('payment.stripeNotConfigured')}</p>
-              </div>
-              <div className="flex justify-start">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={onBack}
-                  className="w-full sm:w-auto h-11 px-5 whitespace-normal text-center"
-                >
-                  <ArrowLeft className="w-4 h-4 shrink-0" />
-                  <span>{t('payment.backToShipping')}</span>
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <CheckoutElementsProvider
-              key={clientSecret}
-              stripe={stripePromise}
-              options={checkoutOptions!}
+        ) : (
+          <RadioGroup
+            value={selectedPaymentMethod}
+            onValueChange={handleMethodChange}
+            className="space-y-3"
+          >
+            {/* Stripe Credit / Debit Card */}
+            <div
+              className={`border p-4 transition-colors ${
+                selectedPaymentMethod === 'CREDIT_CARD'
+                  ? 'border-foreground bg-background'
+                  : 'border-border'
+              }`}
             >
-              <StripeCardSection
-                checkoutSessionId={checkoutSessionId}
-                customerEmail={customerEmail}
-                paymentProcessing={paymentProcessing}
-                onBack={onBack}
-                onPlaceOrder={onPlaceOrder}
-              />
-            </CheckoutElementsProvider>
-          )}
-        </div>
+              <label className="flex items-start gap-3 cursor-pointer">
+                <RadioGroupItem
+                  value="CREDIT_CARD"
+                  aria-label={t('payment.card')}
+                  className="mt-0.5"
+                  disabled={paymentProcessing || loadingSession}
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="font-medium text-sm text-foreground">{t('payment.card')}</div>
+                  <div className="text-xs sm:text-sm text-muted-foreground">
+                    {t('payment.cardDescription')}
+                  </div>
+                </div>
+              </label>
+
+              {selectedPaymentMethod === 'CREDIT_CARD' && (
+                <div className="mt-4 pt-4 border-t border-border">
+                  {loadingSession ? (
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-center py-8 text-muted-foreground text-sm">
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin shrink-0" />
+                        <span>{t('payment.preparing')}</span>
+                      </div>
+                      <div className="flex justify-start">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={onBack}
+                          className="w-full sm:w-auto h-11 px-5 whitespace-normal text-center"
+                        >
+                          <ArrowLeft className="w-4 h-4 shrink-0" />
+                          <span>{t('payment.backToShipping')}</span>
+                        </Button>
+                      </div>
+                    </div>
+                  ) : !stripePublishableKey || !clientSecret || !checkoutOptions ? (
+                    <div className="space-y-4">
+                      <div className="rounded-none border border-destructive/30 bg-destructive/10 p-3 sm:p-4">
+                        <p className="text-sm text-destructive">
+                          {t('payment.stripeNotConfigured')}
+                        </p>
+                      </div>
+                      <div className="flex justify-start">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={onBack}
+                          className="w-full sm:w-auto h-11 px-5 whitespace-normal text-center"
+                        >
+                          <ArrowLeft className="w-4 h-4 shrink-0" />
+                          <span>{t('payment.backToShipping')}</span>
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <CheckoutElementsProvider
+                      key={clientSecret}
+                      stripe={stripePromise}
+                      options={checkoutOptions}
+                    >
+                      <StripeCardSection
+                        checkoutSessionId={checkoutSessionId}
+                        customerEmail={customerEmail}
+                        paymentProcessing={paymentProcessing}
+                        onBack={onBack}
+                        onPlaceOrder={onPlaceOrder}
+                      />
+                    </CheckoutElementsProvider>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Revolut Pay */}
+            <div
+              className={`border p-4 transition-colors ${
+                selectedPaymentMethod === 'REVOLUT_PAY'
+                  ? 'border-foreground bg-background'
+                  : 'border-border'
+              }`}
+            >
+              <label className="flex items-center gap-3 cursor-pointer">
+                <RadioGroupItem
+                  value="REVOLUT_PAY"
+                  aria-label="Revolut Pay"
+                  disabled={paymentProcessing || loadingSession}
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="font-medium text-sm text-foreground flex flex-wrap items-center gap-2">
+                    <span>Revolut Pay</span>
+                    {revolutMode === 'sandbox' && (
+                      <span className="text-xs font-normal px-1.5 py-0.5 bg-muted text-muted-foreground">
+                        {t('payment.revolutSandboxBadge')}
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-xs sm:text-sm text-muted-foreground">
+                    {t('payment.revolutDescription')}
+                  </div>
+                </div>
+                <div className="size-8 shrink-0 rounded-full flex items-center justify-center bg-dana-dark text-dana-on-dark font-bold text-sm">
+                  R
+                </div>
+              </label>
+
+              {selectedPaymentMethod === 'REVOLUT_PAY' && (
+                <div className="mt-4 pt-4 border-t border-border">
+                  {loadingSession ? (
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-center py-8 text-muted-foreground text-sm">
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin shrink-0" />
+                        <span>{t('payment.preparing')}</span>
+                      </div>
+                      <div className="flex justify-start">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={onBack}
+                          className="w-full sm:w-auto h-11 px-5 whitespace-normal text-center"
+                        >
+                          <ArrowLeft className="w-4 h-4 shrink-0" />
+                          <span>{t('payment.backToShipping')}</span>
+                        </Button>
+                      </div>
+                    </div>
+                  ) : !revolutPublicKey || !clientSecret ? (
+                    <div className="space-y-4">
+                      <div className="rounded-none border border-destructive/30 bg-destructive/10 p-3 sm:p-4">
+                        <p className="text-sm text-destructive">
+                          {t('payment.revolutNotConfigured')}
+                        </p>
+                      </div>
+                      <div className="flex justify-start">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={onBack}
+                          className="w-full sm:w-auto h-11 px-5 whitespace-normal text-center"
+                        >
+                          <ArrowLeft className="w-4 h-4 shrink-0" />
+                          <span>{t('payment.backToShipping')}</span>
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <RevolutPaySection
+                      key={clientSecret}
+                      clientSecret={clientSecret}
+                      checkoutSessionId={checkoutSessionId}
+                      revolutPublicKey={revolutPublicKey}
+                      revolutMode={revolutMode}
+                      totalAmount={totalAmount}
+                      currencyCode={currencyCode}
+                      customerEmail={customerEmail}
+                      customerName={customerName}
+                      paymentProcessing={paymentProcessing}
+                      onBack={onBack}
+                      onPlaceOrder={onPlaceOrder}
+                    />
+                  )}
+                </div>
+              )}
+            </div>
+          </RadioGroup>
+        )}
 
         <div className="grid grid-cols-1 gap-2.5 pt-2">
-          <ComingSoonOption
-            label="Revolut Pay"
-            description={t('payment.revolutDescription')}
-            badge="R"
-            comingSoonLabel={t('payment.comingSoon')}
-          />
           <ComingSoonOption
             label="PayPal"
             description={t('payment.paypalDescription')}

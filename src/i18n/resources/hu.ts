@@ -137,6 +137,12 @@ const hu: Resources = {
       noPaymentRequired: 'Nem szükséges fizetés',
       coveredByGiftCard: 'Az ajándékkártyád fedezi a teljes rendelés összegét.',
       revolutDescription: 'Gyors és biztonságos fizetés Revoluttal',
+      revolutNotConfigured:
+        'A Revolut Pay még nincs konfigurálva ehhez az áruházhoz. A Revolut kulcsok beállítása után lesz elérhető.',
+      revolutFailed:
+        'A Revolut Pay fizetés sikertelen volt. Kérjük, próbáld újra vagy válassz másik fizetési módot.',
+      revolutCancelled: 'A Revolut Pay fizetés megszakadt. Az alábbi gombbal újra megpróbálhatod.',
+      revolutSandboxBadge: 'Teszt mód',
       paypalDescription: 'Fizetés PayPal-fiókkal',
       comingSoon: 'Hamarosan',
     },

@@ -49,6 +49,7 @@ import type {
 import type { PiShopClientConfig } from './config'
 import {
   GET_PRODUCTS,
+  GET_PRODUCT_CARDS,
   GET_PRODUCT,
   GET_CATEGORIES,
   GET_CATEGORY,
@@ -143,8 +144,11 @@ export class PiShopClient {
       this._cartId = null
     }
 
+    const isServer = typeof window === 'undefined'
+
     // Create Apollo Client
     this.client = new ApolloClient({
+      ssrMode: isServer,
       link: new HttpLink({
         uri: config.apiUrl,
         fetchOptions: {
@@ -189,7 +193,10 @@ export class PiShopClient {
       }),
       defaultOptions: {
         query: {
-          fetchPolicy: 'network-only',
+          // On the server this client is a module-level singleton shared across
+          // requests: `no-cache` avoids normalizing every SSR response into an
+          // unbounded shared InMemoryCache.
+          fetchPolicy: isServer ? 'no-cache' : 'network-only',
           errorPolicy: 'all',
         },
         mutate: {
@@ -247,6 +254,32 @@ export class PiShopClient {
       return result.data?.products || []
     } catch (error) {
       console.error('Error fetching products:', error)
+      return []
+    }
+  }
+
+  /**
+   * Fetch slim product card fields (no full description, inventory, or tags)
+   * for recommendations, shelves, and listing grids.
+   */
+  async getProductCards(
+    pagination?: PaginationInput,
+    filter?: ProductFilterInput,
+  ): Promise<Product[]> {
+    try {
+      const result = await this.client.query<{ products: Product[] }>({
+        query: GET_PRODUCT_CARDS,
+        variables: { pagination, filter },
+      })
+
+      if (result.error) {
+        console.error('GraphQL error in getProductCards:', result.error)
+        return []
+      }
+
+      return result.data?.products || []
+    } catch (error) {
+      console.error('Error fetching product cards:', error)
       return []
     }
   }
@@ -1189,6 +1222,7 @@ export class PiShopClient {
       address: Address
     },
     metadata?: Record<string, unknown>,
+    paymentMethod?: 'CREDIT_CARD' | 'REVOLUT_PAY',
   ): Promise<CheckoutSession> {
     const checkoutCartId = cartId || this._cartId
     if (!checkoutCartId) {
@@ -1202,6 +1236,7 @@ export class PiShopClient {
           cartId: checkoutCartId,
           customer,
           shipping,
+          ...(paymentMethod ? { paymentMethod } : {}),
           ...(metadata ? { metadata } : {}),
         },
       },
