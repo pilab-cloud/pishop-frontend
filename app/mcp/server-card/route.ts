@@ -4,7 +4,7 @@ export const dynamic = 'force-dynamic'
 
 export async function GET() {
   const baseUrl = getSiteBaseUrl()
-  const rawDescription = `Search products, collections, pricing, and store info for ${storeConfig.name}.`
+  const rawDescription = `Search catalog, check stock, manage carts, and create checkout sessions for ${storeConfig.name}.`
   const description = rawDescription.length > 100 ? rawDescription.slice(0, 97) + '...' : rawDescription
 
   const card = {

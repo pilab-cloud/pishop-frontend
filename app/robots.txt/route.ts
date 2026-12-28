@@ -1,4 +1,5 @@
 import { getSiteBaseUrl, storeConfig } from '@/config/store.config'
+import { validateIndexNowKey } from '@/lib/indexnow'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,6 +16,8 @@ const PRIVATE_PATHS = [
   '/wishlist',
   '/next/',
 ]
+
+const SEARCH_ENGINE_CRAWLERS = ['Bingbot', 'BingPreview']
 
 const AI_SEARCH_CRAWLERS = [
   'OAI-SearchBot',
@@ -38,11 +41,13 @@ const AI_TRAINING_CRAWLERS = [
   'Amazonbot',
 ]
 
-function buildDisallowLines(): string[] {
+function buildDisallowLines(includeQueryParamDisallows = true): string[] {
   const paths = new Set<string>(PRIVATE_PATHS)
-  paths.add('/*?*sort=')
-  paths.add('/*?*minPrice=')
-  paths.add('/*?*maxPrice=')
+  if (includeQueryParamDisallows) {
+    paths.add('/*?*sort=')
+    paths.add('/*?*minPrice=')
+    paths.add('/*?*maxPrice=')
+  }
   return Array.from(paths).map((p) => `Disallow: ${p}`)
 }
 
@@ -51,7 +56,22 @@ export async function GET() {
   const allowTraining = storeConfig.aiPolicy.allowTraining
   const trainSignal = allowTraining ? 'yes' : 'no'
   const trainUsage = allowTraining ? 'y' : 'n'
-  const disallowLines = buildDisallowLines()
+  const disallowLines = buildDisallowLines(true)
+  const agentDisallowLines = buildDisallowLines(false)
+  const indexNowKey = validateIndexNowKey(process.env.INDEXNOW_KEY)
+  const verificationAllowLines = [
+    'Allow: /BingSiteAuth.xml',
+    ...(indexNowKey ? [`Allow: /${indexNowKey}.txt`] : []),
+  ]
+  const agentProtocolAllowLines = [
+    'Allow: /.well-known/',
+    'Allow: /api/acp',
+    'Allow: /api/acp/',
+    'Allow: /mcp',
+    'Allow: /openapi.json',
+    'Allow: /llms.txt',
+    'Allow: /llms-full.txt',
+  ]
 
   const lines: string[] = [
     `# robots.txt for ${storeConfig.name} (${baseUrl})`,
@@ -61,10 +81,25 @@ export async function GET() {
     `Content-Signal: ai-train=${trainSignal}, search=yes, ai-input=yes`,
     `Content-Usage: train-ai=${trainUsage}, ai-use=y, search=y`,
     'Allow: /',
+    ...verificationAllowLines,
+    ...agentProtocolAllowLines,
     ...disallowLines,
     '',
-    '# AI Search & User-Triggered Retrieval Agents (allowed for live answers & shopping)',
+    '# Search Engine Crawlers (explicitly allowed for Bing & IndexNow verification)',
   ]
+
+  for (const bot of SEARCH_ENGINE_CRAWLERS) {
+    lines.push(
+      `User-agent: ${bot}`,
+      'Allow: /',
+      ...verificationAllowLines,
+      ...agentProtocolAllowLines,
+      ...disallowLines,
+      '',
+    )
+  }
+
+  lines.push('# AI Search & User-Triggered Retrieval Agents (allowed for live answers & shopping)')
 
   for (const bot of AI_SEARCH_CRAWLERS) {
     lines.push(
@@ -72,7 +107,8 @@ export async function GET() {
       `Content-Signal: ai-train=${trainSignal}, search=yes, ai-input=yes`,
       `Content-Usage: train-ai=${trainUsage}, ai-use=y, search=y`,
       'Allow: /',
-      ...disallowLines,
+      ...agentProtocolAllowLines,
+      ...agentDisallowLines,
       '',
     )
   }

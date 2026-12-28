@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { validateIndexNowKey } from '@/lib/indexnow'
 
 const SKIP_PREFIXES = [
   '/admin',
@@ -20,6 +21,8 @@ const SKIP_PREFIXES = [
 const AGENT_DISCOVERY_LINK_HEADER = [
   '</.well-known/api-catalog>; rel="api-catalog"',
   '</.well-known/ai-catalog.json>; rel="ai-catalog"',
+  '</.well-known/acp.json>; rel="acp-discovery"; type="application/json"',
+  '</.well-known/ucp>; rel="ucp-profile"; type="application/json"',
   '</openapi.json>; rel="service-desc"; type="application/openapi+json"',
   '</docs>; rel="service-doc"',
   '</llms.txt>; rel="describedby"; type="text/markdown"',
@@ -69,6 +72,16 @@ function appendVary(headers: Headers, value: string): void {
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
+
+  if (request.method === 'GET' || request.method === 'HEAD') {
+    const indexNowKey = validateIndexNowKey(process.env.INDEXNOW_KEY)
+    if (indexNowKey && pathname === `/${indexNowKey}.txt`) {
+      const keyUrl = request.nextUrl.clone()
+      keyUrl.pathname = '/api/indexnow-key'
+      keyUrl.search = ''
+      return NextResponse.rewrite(keyUrl)
+    }
+  }
 
   if (
     (request.method !== 'GET' && request.method !== 'HEAD') ||

@@ -1,4 +1,5 @@
 import { getSiteBaseUrl, storeConfig } from '@/config/store.config'
+import { searchCatalogProducts } from '@/lib/agent-readiness/commerce'
 import { client } from '@/lib/client'
 import { formatMoney } from '@/lib/money'
 import { gql } from '@apollo/client'
@@ -171,10 +172,7 @@ export async function GET(request: Request) {
       '',
     ]
     try {
-      const products = await client.getProducts(
-        { page: 1, limit: 12 },
-        { ...(q ? { tags: [q] } : {}), isActive: true },
-      )
+      const { products } = await searchCatalogProducts({ query: q, limit: 12 })
       for (const p of products) {
         lines.push(`- [${p.name}](${baseUrl}/product/${p.slug}) — ${formatMoney(p.basePrice, { locale })}`)
       }

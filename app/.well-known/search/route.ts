@@ -1,5 +1,5 @@
 import { getSiteBaseUrl, storeConfig } from '@/config/store.config'
-import { client } from '@/lib/client'
+import { listAgentCollections, searchCatalogProducts } from '@/lib/agent-readiness/commerce'
 import { formatMoney } from '@/lib/money'
 import config from '@payload-config'
 import { getPayload } from 'payload'
@@ -21,12 +21,9 @@ export async function GET(request: Request) {
   let totalHits = 0
 
   try {
-    const [products, collections] = await Promise.all([
-      client.getProducts(
-        { page: 1, limit: 15 },
-        { ...(query ? { tags: [query] } : {}), isActive: true },
-      ),
-      client.getCollections({ page: 1, limit: 25 }),
+    const [{ products }, collections] = await Promise.all([
+      searchCatalogProducts({ query, limit: 15 }),
+      listAgentCollections(25),
     ])
 
     if (products.length > 0) {

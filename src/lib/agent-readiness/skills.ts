@@ -81,27 +81,43 @@ Call \`get_product\` on \`POST ${baseUrl}/mcp\` with \`{ "slug": "<product-slug>
   {
     name: 'agentic-checkout',
     type: 'skill-md',
-    description: `Discover ${storeConfig.name} commerce protocol metadata (UCP, ACP, MPP, OpenAPI) for checkout and order flows.`,
+    description: `Execute cart and checkout flows via ACP, UCP, or MCP tools on ${storeConfig.name}.`,
     representativeQueries: [
-      'discover checkout protocol capabilities',
+      'add a product to cart and create a checkout session',
+      'discover ACP and UCP checkout endpoints',
       'check supported payment methods and currencies',
       'track an existing order status',
     ],
-    content: (baseUrl) => `# Agentic Checkout Discovery Skill (${storeConfig.name})
+    content: (baseUrl) => `# Agentic Cart & Checkout Skill (${storeConfig.name})
 
-Discover checkout, cart, order, and payment capabilities exposed by ${storeConfig.name}.
+Create shopping carts, manage items, and initiate checkout sessions via ACP/UCP REST endpoints or MCP tools.
 
 ## Discovery Documents
 
-- **OpenAPI 3.1 + MPP:** \`${baseUrl}/openapi.json\`
-- **UCP Business Profile:** \`${baseUrl}/.well-known/ucp\`
 - **ACP Discovery Document:** \`${baseUrl}/.well-known/acp.json\`
+- **UCP Business Profile:** \`${baseUrl}/.well-known/ucp\` (alias: \`${baseUrl}/.well-known/ucp.json\`)
+- **OpenAPI 3.1 + MPP:** \`${baseUrl}/openapi.json\`
 - **API Catalog (RFC 9727):** \`${baseUrl}/.well-known/api-catalog\`
 - **AI Catalog (ARD v0.9):** \`${baseUrl}/.well-known/ai-catalog.json\`
 
+## Live Cart & Checkout REST Endpoints (\`${baseUrl}/api/acp\`)
+
+- \`POST /api/acp/carts\` — create a cart (optionally with \`items: [{ slug | product_id, quantity }]\`)
+- \`GET /api/acp/carts/{id}\` — inspect cart items and totals
+- \`POST /api/acp/carts/{id}/items\` — add an item to a cart
+- \`PATCH / DELETE /api/acp/carts/{id}/items/{itemId}\` — update quantity or remove item
+- \`POST /api/acp/checkout_sessions\` (UCP alias: \`POST /api/acp/checkout-sessions\`) — create checkout session from \`cart_id\` or \`items\`
+- \`GET / POST / PATCH /api/acp/checkout_sessions/{id}\` — inspect or update buyer/shipping details
+- \`POST /api/acp/checkout_sessions/{id}/complete\` — finalize order or receive \`continue_url\` for interactive 3DS/Stripe/Revolut Pay handoff
+- \`POST /api/acp/checkout_sessions/{id}/cancel\` — cancel session
+
+## Live MCP Tools (\`POST ${baseUrl}/mcp\`)
+
+\`create_cart\`, \`get_cart\`, \`add_to_cart\`, \`update_cart_item\`, \`remove_from_cart\`, \`create_checkout_session\`, \`get_checkout_session\`, \`update_checkout_session\`, \`complete_checkout_session\`.
+
 ## Human Order Tracking
 
-Customers can track orders and submit return/replacement requests at \`${baseUrl}/account/orders\` (or \`${baseUrl}/en/account/orders\`).
+Customers can track orders and submit return/replacement requests at \`${baseUrl}/account/orders\`.
 `,
   },
 ]

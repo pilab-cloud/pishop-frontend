@@ -49,6 +49,31 @@ export async function GET() {
           },
         ],
       },
+      {
+        anchor: `${baseUrl}/api/acp`,
+        'service-desc': [
+          {
+            href: `${baseUrl}/.well-known/acp.json`,
+            type: 'application/json',
+          },
+          {
+            href: `${baseUrl}/.well-known/ucp`,
+            type: 'application/json',
+          },
+        ],
+        'service-doc': [
+          {
+            href: `${baseUrl}/openapi.json`,
+            type: 'application/openapi+json',
+          },
+        ],
+        status: [
+          {
+            href: `${baseUrl}/api/acp`,
+            type: 'application/json',
+          },
+        ],
+      },
     ],
   }
 

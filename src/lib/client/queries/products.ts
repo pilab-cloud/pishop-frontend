@@ -336,6 +336,11 @@ export const GET_CATEGORY_PRODUCTS = gql`
           currencyCode
         }
         isActive
+        inventory {
+          trackQuantity
+          quantity
+          allowBackorder
+        }
         images {
           id
           url
@@ -444,6 +449,11 @@ export const GET_COLLECTION_PRODUCTS = gql`
           currencyCode
         }
         isActive
+        inventory {
+          trackQuantity
+          quantity
+          allowBackorder
+        }
         images {
           id
           url
@@ -483,6 +493,11 @@ export const SEARCH_PRODUCTS = gql`
           currencyCode
         }
         isActive
+        inventory {
+          trackQuantity
+          quantity
+          allowBackorder
+        }
         images {
           url
           altText
