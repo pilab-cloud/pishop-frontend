@@ -340,6 +340,13 @@ export function CheckoutContent({
         setCheckoutError(
           revolutStatus === 'cancel' ? t('payment.revolutCancelled') : t('payment.revolutFailed'),
         )
+        track({
+          name: 'checkout_error',
+          params: {
+            checkout_step: 'payment',
+            error_type: revolutStatus === 'cancel' ? 'revolut_cancelled' : 'revolut_failed',
+          },
+        })
       })
       return () => {
         cancelled = true
@@ -383,12 +390,20 @@ export function CheckoutContent({
           return
         }
         setCheckoutError('Payment could not be confirmed. Please try again.')
+        track({
+          name: 'checkout_error',
+          params: { checkout_step: 'payment', error_type: 'redirect_payment_unconfirmed' },
+        })
         setCompletingRedirect(false)
       } catch (err) {
         console.error('Error finalizing redirected payment:', err)
         setCheckoutError(
           err instanceof Error ? err.message : 'An error occurred while finalizing your order.',
         )
+        track({
+          name: 'checkout_error',
+          params: { checkout_step: 'payment', error_type: 'redirect_finalize_failed' },
+        })
         setCompletingRedirect(false)
       } finally {
         clearPendingCheckoutRedirect(storage)
@@ -479,13 +494,27 @@ export function CheckoutContent({
   const validateAllInfo = useCallback(() => {
     const errors = translateErrors(validateInfoStep(formData))
     setFormErrors(errors)
-    return Object.keys(errors).length === 0
+    const keys = Object.keys(errors)
+    if (keys.length > 0) {
+      track({
+        name: 'checkout_error',
+        params: { checkout_step: 'info', error_type: `validation:${keys[0]}` },
+      })
+    }
+    return keys.length === 0
   }, [formData, translateErrors])
 
   const validateShippingInfo = useCallback(() => {
     const errors = translateErrors(validateShippingStep(formData))
     setFormErrors(errors)
-    return Object.keys(errors).length === 0
+    const keys = Object.keys(errors)
+    if (keys.length > 0) {
+      track({
+        name: 'checkout_error',
+        params: { checkout_step: 'shipping', error_type: `validation:${keys[0]}` },
+      })
+    }
+    return keys.length === 0
   }, [formData, translateErrors])
 
   const isParcelBoxMethod = useCallback(
@@ -709,6 +738,10 @@ export function CheckoutContent({
       setCheckoutError(
         err instanceof Error ? err.message : 'Failed to start payment. Please try again.',
       )
+      track({
+        name: 'checkout_error',
+        params: { checkout_step: 'shipping', error_type: 'session_create_failed' },
+      })
     } finally {
       setLoadingSession(false)
     }
@@ -882,12 +915,20 @@ export function CheckoutContent({
         return
       } else {
         setCheckoutError('Payment could not be confirmed. Please try again.')
+        track({
+          name: 'checkout_error',
+          params: { checkout_step: 'payment', error_type: 'payment_unconfirmed' },
+        })
       }
     } catch (err) {
       console.error('Error finalizing order:', err)
       setCheckoutError(
         err instanceof Error ? err.message : 'An error occurred while finalizing your order.',
       )
+      track({
+        name: 'checkout_error',
+        params: { checkout_step: 'payment', error_type: 'order_finalize_failed' },
+      })
     } finally {
       setPaymentProcessing(false)
     }

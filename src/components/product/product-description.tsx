@@ -21,7 +21,7 @@ import { useWishlistStore } from '@/store/wishlist-store'
 import { AlertCircle, ArrowRight, Heart, Lock, ShieldCheck, ShoppingCart, Truck } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { type FC, useState } from 'react'
+import { type FC, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -37,9 +37,34 @@ export const ProductDescription: FC<ProductDescriptionProps> = ({ product }) => 
   const inWishlist = wishlistIds.includes(product.id)
   const [quantity, setQuantity] = useState(1)
   const [pendingAction, setPendingAction] = useState<'cart' | 'buy' | null>(null)
+  const trackedOutOfStockIdRef = useRef<string | null>(null)
   const { state, updateOption } = useProduct()
   const updateURL = useUpdateURL()
   const router = useRouter()
+
+  const trackQuantity = product?.inventory?.trackQuantity ?? false
+  const stockQty = product?.inventory?.quantity ?? null
+  const allowBackorder = product?.inventory?.allowBackorder ?? false
+  const isOutOfStock =
+    Boolean(product) &&
+    (!product.isActive ||
+      (trackQuantity && stockQty !== null && stockQty <= 0 && !allowBackorder))
+
+  useEffect(() => {
+    if (!product || !isOutOfStock) return
+    if (trackedOutOfStockIdRef.current === product.id) return
+    trackedOutOfStockIdRef.current = product.id
+    track({
+      name: 'view_out_of_stock',
+      params: {
+        item_id: product.id,
+        item_name: product.name,
+        ...(product.category?.name ? { item_category: product.category.name } : {}),
+        currency: (product.basePrice?.currencyCode ?? 'HUF').toUpperCase(),
+        value: product.basePrice?.amount ?? 0,
+      },
+    })
+  }, [product, isOutOfStock])
 
   if (!product) return null
 
@@ -53,10 +78,6 @@ export const ProductDescription: FC<ProductDescriptionProps> = ({ product }) => 
   const warrantySpec = product.specifications?.find((spec) => spec.key === 'warranty')
   const warrantyYears = warrantySpec ? parseInt(warrantySpec.value, 10) : 0
 
-  const trackQuantity = product.inventory?.trackQuantity ?? false
-  const stockQty = product.inventory?.quantity ?? null
-  const allowBackorder = product.inventory?.allowBackorder ?? false
-  const isOutOfStock = !product.isActive || (trackQuantity && stockQty !== null && stockQty <= 0 && !allowBackorder)
   const maxQty = trackQuantity && stockQty !== null && stockQty > 0 && !allowBackorder ? stockQty : undefined
   const isBusy = pendingAction !== null
 
@@ -88,11 +109,19 @@ export const ProductDescription: FC<ProductDescriptionProps> = ({ product }) => 
   const handleSizeSelect = (value: string) => {
     const newState = updateOption('size', value)
     updateURL(newState)
+    track({
+      name: 'select_variant',
+      params: { item_id: product.id, option_name: 'size', option_value: value },
+    })
   }
 
   const handleColorSelect = (value: string) => {
     const newState = updateOption('color', value)
     updateURL(newState)
+    track({
+      name: 'select_variant',
+      params: { item_id: product.id, option_name: 'color', option_value: value },
+    })
   }
 
   const handleAddToCart = async () => {
@@ -113,6 +142,14 @@ export const ProductDescription: FC<ProductDescriptionProps> = ({ product }) => 
   const handleBuyNow = async () => {
     if (isOutOfStock || isBusy) return
     setPendingAction('buy')
+    track({
+      name: 'buy_now',
+      params: {
+        currency: (product.basePrice?.currencyCode ?? 'HUF').toUpperCase(),
+        value: (product.basePrice?.amount ?? 0) * quantity,
+        items: [productToGaItem(product, { quantity })],
+      },
+    })
     try {
       await addToCart(product, quantity)
       if (useCartStore.getState().error) {
@@ -278,6 +315,15 @@ export const ProductDescription: FC<ProductDescriptionProps> = ({ product }) => 
                     product.category?.slug
                       ? `/collections/${product.category.slug}`
                       : '/collections/all'
+                  }
+                  onClick={() =>
+                    track({
+                      name: 'select_content',
+                      params: {
+                        content_type: 'out_of_stock_browse_similar',
+                        content_id: product.category?.slug || 'all',
+                      },
+                    })
                   }
                   className="mt-2.5 inline-flex items-center gap-1.5 font-heading text-xs font-bold uppercase tracking-wide text-foreground underline underline-offset-4 transition-colors hover:text-primary"
                 >

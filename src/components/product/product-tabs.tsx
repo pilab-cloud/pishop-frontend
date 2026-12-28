@@ -2,6 +2,7 @@
 
 import { FancyTitle } from '@/components/fancy-title'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { track } from '@/lib/analytics'
 import type { Product } from '@/lib/client'
 import { formatCurrency } from '@/lib/formatCurrrency'
 import {
@@ -61,8 +62,19 @@ export const ProductTabs: FC<{ product: Product }> = ({ product }) => {
   const descriptionBlocks = parseStructuredDescription(fullDescription)
   const showLeadSummary = Boolean(shortSummary && fullDescription && shortSummary !== fullDescription)
 
+  const handleTabChange = (tabName: string) => {
+    track({
+      name: 'view_product_tab',
+      params: {
+        item_id: product.id,
+        item_name: product.name,
+        tab_name: tabName,
+      },
+    })
+  }
+
   return (
-    <Tabs defaultValue="overview" className="py-8 sm:py-10">
+    <Tabs defaultValue="overview" onValueChange={handleTabChange} className="py-8 sm:py-10">
       <TabsList className="flex h-auto w-full justify-start gap-6 overflow-x-auto rounded-none border-b border-border bg-transparent p-0">
         <TabsTrigger value="overview" className={triggerClass}>
           {t('product.overview')}

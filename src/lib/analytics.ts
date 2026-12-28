@@ -120,6 +120,65 @@ export type AnalyticsEvent =
       name: 'apply_coupon'
       params: { coupon: string; success: boolean; location: 'cart' | 'checkout' }
     }
+  | {
+      name: 'view_product_image'
+      params: {
+        item_id: string
+        item_name?: string
+        image_index: number
+        image_count: number
+        interaction_type: 'arrow' | 'thumbnail'
+      }
+    }
+  | {
+      name: 'view_product_tab'
+      params: {
+        item_id: string
+        item_name?: string
+        tab_name: string
+      }
+    }
+  | {
+      name: 'share'
+      params: {
+        method: string
+        content_type: string
+        item_id: string
+      }
+    }
+  | {
+      name: 'view_out_of_stock'
+      params: {
+        item_id: string
+        item_name: string
+        item_category?: string
+        currency: string
+        value: number
+      }
+    }
+  | {
+      name: 'buy_now'
+      params: {
+        currency: string
+        value: number
+        items: GAItem[]
+      }
+    }
+  | {
+      name: 'select_variant'
+      params: {
+        item_id: string
+        option_name: string
+        option_value: string
+      }
+    }
+  | {
+      name: 'checkout_error'
+      params: {
+        checkout_step: string
+        error_type: string
+      }
+    }
 
 declare global {
   interface Window {

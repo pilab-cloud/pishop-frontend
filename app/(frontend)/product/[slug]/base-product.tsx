@@ -9,6 +9,8 @@ export const BaseProduct = ({ product }: { product: Product }) => {
       <TrackViewItem product={product} />
       <div className="min-w-0 lg:col-span-7">
         <Gallery
+          productId={product.id}
+          productName={product.name}
           images={
             product.images?.map((image) => ({
               src: image.url || '',

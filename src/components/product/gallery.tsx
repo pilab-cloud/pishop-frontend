@@ -3,12 +3,21 @@
 import { Gallery as Headless } from '@pishop/headless/gallery'
 import { GridTileImage } from '@/components/grid/tile'
 import { useProduct, useUpdateURL } from '@/components/product/product-context'
+import { track } from '@/lib/analytics'
 import { Check, ChevronLeft, ChevronRight, ImageOff, Share2 } from 'lucide-react'
 import Image from 'next/image'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-export function Gallery({ images }: { images: { src: string; altText: string }[] }) {
+export function Gallery({
+  images,
+  productId,
+  productName,
+}: {
+  images: { src: string; altText: string }[]
+  productId?: string
+  productName?: string
+}) {
   const { t } = useTranslation('catalog')
   const { state, updateImage } = useProduct()
   const updateURL = useUpdateURL()
@@ -20,9 +29,24 @@ export function Gallery({ images }: { images: { src: string; altText: string }[]
     : 0
   const hasMultipleImages = images.length > 1
 
-  const setImageIndex = (index: number) => {
+  const emitImageView = (nextIndex: number, interactionType: 'arrow' | 'thumbnail') => {
+    if (!productId || images.length <= 1) return
+    track({
+      name: 'view_product_image',
+      params: {
+        item_id: productId,
+        ...(productName ? { item_name: productName } : {}),
+        image_index: nextIndex + 1,
+        image_count: images.length,
+        interaction_type: interactionType,
+      },
+    })
+  }
+
+  const setImageIndex = (index: number, interactionType: 'arrow' | 'thumbnail' = 'arrow') => {
     const next = (index + images.length) % images.length
     updateURL(updateImage(next.toString()))
+    emitImageView(next, interactionType)
   }
 
   const handleCopyLink = async () => {
@@ -30,6 +54,14 @@ export function Gallery({ images }: { images: { src: string; altText: string }[]
     try {
       await navigator.clipboard.writeText(window.location.href)
       setCopied(true)
+      track({
+        name: 'share',
+        params: {
+          method: 'copy_link',
+          content_type: 'product',
+          item_id: productId || window.location.pathname,
+        },
+      })
       window.setTimeout(() => setCopied(false), 2000)
     } catch {
       setCopied(false)
@@ -40,7 +72,10 @@ export function Gallery({ images }: { images: { src: string; altText: string }[]
     <Headless.Root
       images={images}
       index={imageIndex}
-      onIndexChange={(index) => updateURL(updateImage(index.toString()))}
+      onIndexChange={(index) => {
+        updateURL(updateImage(index.toString()))
+        emitImageView(index, 'thumbnail')
+      }}
       className="flex flex-col"
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden border border-border bg-background sm:aspect-square">
