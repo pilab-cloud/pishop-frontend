@@ -3,14 +3,22 @@
 import { Button } from '@/components/ui/button'
 import { useConsentStore } from '@/lib/consent'
 import Link from 'next/link'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
 export function ConsentBanner() {
   const { t } = useTranslation('consent')
   const hydrated = useConsentStore((s) => s.hydrated)
+  const setHydrated = useConsentStore((s) => s.setHydrated)
   const choice = useConsentStore((s) => s.choice)
   const acceptAll = useConsentStore((s) => s.acceptAll)
   const rejectAll = useConsentStore((s) => s.rejectAll)
+
+  useEffect(() => {
+    if (!hydrated && useConsentStore.persist.hasHydrated()) {
+      setHydrated(true)
+    }
+  }, [hydrated, setHydrated])
 
   if (!hydrated || choice) return null
 

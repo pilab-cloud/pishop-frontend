@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import {
   clearPendingEvents,
   flushPendingEvents,
+  setAnalyticsEnabled,
   setUserProperties,
   track,
 } from '@/lib/analytics'
@@ -17,7 +18,6 @@ function RoutePageViewTracker() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const { i18n } = useTranslation()
-  const analytics = useConsentStore((s) => s.choice?.analytics === true)
   const lastPathRef = useRef<string | null>(null)
 
   const search = searchParams?.toString() || ''
@@ -25,7 +25,7 @@ function RoutePageViewTracker() {
   const locale = i18n.language || 'hu'
 
   useEffect(() => {
-    if (!analytics || !pathname) return
+    if (!pathname) return
     if (lastPathRef.current === pagePath) return
     lastPathRef.current = pagePath
 
@@ -43,28 +43,27 @@ function RoutePageViewTracker() {
     })
 
     return () => window.cancelAnimationFrame(frame)
-  }, [analytics, locale, pagePath, pathname])
-
-  useEffect(() => {
-    if (!analytics) {
-      lastPathRef.current = null
-    }
-  }, [analytics])
+  }, [locale, pagePath, pathname])
 
   return null
 }
 
 /**
- * Loads GA4 only after the visitor has accepted analytics (strict opt-in;
- * nothing is fetched from Google before consent). Manages explicit App Router
- * page_view tracking, Consent Mode v2 signals, debug mode, and queued events.
+ * Loads GA4 with Google Consent Mode v2 (Advanced):
+ * - Defaults `analytics_storage`, `ad_storage`, `ad_user_data`, and
+ *   `ad_personalization` to `denied` so no cookies are written pre-consent
+ *   while allowing cookieless pings & GA4 tag verification.
+ * - Immediately upgrades consent via `gtag('consent', 'update', ...)` when the
+ *   visitor accepts (or on reload if previously accepted).
  */
 export function ConsentGatedAnalytics({ gaId }: { gaId?: string }) {
-  const analytics = useConsentStore((s) => s.choice?.analytics === true)
-  const marketing = useConsentStore((s) => s.choice?.marketing === true)
+  const choice = useConsentStore((s) => s.choice)
+  const analytics = choice?.analytics === true
+  const marketing = choice?.marketing === true
 
   useEffect(() => {
-    if (!gaId || !analytics) {
+    setAnalyticsEnabled(Boolean(gaId))
+    if (!gaId) {
       clearPendingEvents()
       return
     }
@@ -79,22 +78,23 @@ export function ConsentGatedAnalytics({ gaId }: { gaId?: string }) {
     }, 100)
 
     return () => window.clearInterval(timer)
-  }, [gaId, analytics])
+  }, [gaId])
 
   useEffect(() => {
-    if (!gaId || !analytics || typeof window === 'undefined' || typeof window.gtag !== 'function') {
+    if (!gaId || !choice || typeof window === 'undefined' || typeof window.gtag !== 'function') {
       return
     }
+    const analyticsState = analytics ? 'granted' : 'denied'
     const adState = marketing ? 'granted' : 'denied'
     window.gtag('consent', 'update', {
-      analytics_storage: 'granted',
+      analytics_storage: analyticsState,
       ad_storage: adState,
       ad_user_data: adState,
       ad_personalization: adState,
     })
-  }, [gaId, analytics, marketing])
+  }, [gaId, choice, analytics, marketing])
 
-  if (!gaId || !analytics) return null
+  if (!gaId) return null
 
   const debugMode =
     typeof window !== 'undefined'
@@ -104,7 +104,6 @@ export function ConsentGatedAnalytics({ gaId }: { gaId?: string }) {
         )
       : process.env.NEXT_PUBLIC_GA_DEBUG === 'true'
 
-  const adState = marketing ? 'granted' : 'denied'
   const configOptions = debugMode
     ? `{ send_page_view: false, debug_mode: true }`
     : `{ send_page_view: false }`
@@ -116,11 +115,23 @@ export function ConsentGatedAnalytics({ gaId }: { gaId?: string }) {
           window.dataLayer = window.dataLayer || [];
           function gtag(){window.dataLayer.push(arguments);}
           window.gtag = gtag;
+          var analyticsStorage = 'denied';
+          var adStorage = 'denied';
+          try {
+            var stored = window.localStorage.getItem('pishop-consent-v1');
+            if (stored) {
+              var parsed = JSON.parse(stored);
+              var c = parsed && parsed.state && parsed.state.choice;
+              if (c && c.analytics === true) analyticsStorage = 'granted';
+              if (c && c.marketing === true) adStorage = 'granted';
+            }
+          } catch (e) {}
           gtag('consent', 'default', {
-            analytics_storage: 'granted',
-            ad_storage: '${adState}',
-            ad_user_data: '${adState}',
-            ad_personalization: '${adState}'
+            analytics_storage: analyticsStorage,
+            ad_storage: adStorage,
+            ad_user_data: adStorage,
+            ad_personalization: adStorage,
+            wait_for_update: 500
           });
           gtag('js', new Date());
           gtag('config', '${gaId}', ${configOptions});

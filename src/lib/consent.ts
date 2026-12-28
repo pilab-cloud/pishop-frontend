@@ -10,6 +10,7 @@ type ConsentState = {
   /** null until the visitor has made a choice */
   choice: ConsentChoice | null
   hydrated: boolean
+  setHydrated: (hydrated: boolean) => void
   acceptAll: () => void
   rejectAll: () => void
   save: (choice: ConsentChoice) => void
@@ -21,6 +22,7 @@ export const useConsentStore = create<ConsentState>()(
     (set) => ({
       choice: null,
       hydrated: false,
+      setHydrated: (hydrated) => set({ hydrated }),
       acceptAll: () => set({ choice: { analytics: true, marketing: true } }),
       rejectAll: () => set({ choice: { analytics: false, marketing: false } }),
       save: (choice) => set({ choice }),
@@ -29,7 +31,9 @@ export const useConsentStore = create<ConsentState>()(
     {
       name: 'pishop-consent-v1',
       partialize: (s) => ({ choice: s.choice }),
-      onRehydrateStorage: () => () => useConsentStore.setState({ hydrated: true }),
+      onRehydrateStorage: () => (state) => {
+        state?.setHydrated(true)
+      },
     },
   ),
 )

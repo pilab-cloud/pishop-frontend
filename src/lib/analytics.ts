@@ -1,6 +1,5 @@
 'use client'
 
-import { hasConsent } from '@/lib/consent'
 import {
   cartItemToGaItem,
   cartToGaPayload,
@@ -131,10 +130,20 @@ declare global {
 
 const MAX_PENDING_EVENTS = 50
 const pendingEvents: AnalyticsEvent[] = []
+let analyticsEnabled = true
 
-/** No-op unless the visitor consented to analytics. Queues events until gtag initializes. */
+/** Enables or disables queuing when GA measurement ID is absent. */
+export function setAnalyticsEnabled(enabled: boolean) {
+  analyticsEnabled = enabled
+  if (!enabled) pendingEvents.length = 0
+}
+
+/**
+ * Emits a GA4 event via window.gtag (Consent Mode v2 handles cookieless vs
+ * full tracking based on consent state). Queues early events until gtag loads.
+ */
 export function track(event: AnalyticsEvent) {
-  if (typeof window === 'undefined' || !hasConsent('analytics')) return
+  if (typeof window === 'undefined' || !analyticsEnabled) return
   if (typeof window.gtag === 'function') {
     window.gtag('event', event.name, event.params)
     return
@@ -144,9 +153,9 @@ export function track(event: AnalyticsEvent) {
   }
 }
 
-/** Sets non-PII GA4 user properties when analytics consent is active. */
+/** Sets non-PII GA4 user properties when gtag is ready. */
 export function setUserProperties(properties: Record<string, string | number | boolean | undefined>) {
-  if (typeof window === 'undefined' || !hasConsent('analytics')) return
+  if (typeof window === 'undefined' || !analyticsEnabled) return
   if (typeof window.gtag !== 'function') return
   const cleaned: Record<string, string | number | boolean> = {}
   for (const [key, value] of Object.entries(properties)) {
@@ -157,9 +166,9 @@ export function setUserProperties(properties: Record<string, string | number | b
   }
 }
 
-/** Flushes queued post-consent events once window.gtag has been initialized. */
+/** Flushes queued events once window.gtag has been initialized. */
 export function flushPendingEvents(): boolean {
-  if (typeof window === 'undefined' || !hasConsent('analytics')) return false
+  if (typeof window === 'undefined' || !analyticsEnabled) return false
   if (typeof window.gtag !== 'function') return false
   while (pendingEvents.length > 0) {
     const next = pendingEvents.shift()
@@ -170,7 +179,7 @@ export function flushPendingEvents(): boolean {
   return true
 }
 
-/** Clears queued events (e.g. if consent is revoked or analytics is disabled). */
+/** Clears queued events. */
 export function clearPendingEvents() {
   pendingEvents.length = 0
 }
