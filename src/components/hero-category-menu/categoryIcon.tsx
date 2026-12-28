@@ -11,8 +11,8 @@ import {
 } from 'lucide-react'
 
 const KEYWORD_ICONS: Array<[RegExp, LucideIcon]> = [
-  [/head ?phone|earbud|earphone|audio/i, Headphones],
-  [/laptop|notebook|pc\b|computer/i, Laptop],
+  [/head ?phone|earbud|earphone|over-?ear|audio/i, Headphones],
+  [/laptop|notebook|ultrabook|workstation|chromebook|pc\b|computer/i, Laptop],
   [/phone|mobile|smartphone/i, Smartphone],
   [/watch|wearable/i, Watch],
   [/game|console|gaming/i, Gamepad2],

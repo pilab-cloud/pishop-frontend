@@ -1027,7 +1027,7 @@ export interface PopularProductProps {
   categories?:
     | {
         label: string;
-        icon: 'headphones' | 'watch' | 'smartphone' | 'gamepad' | 'laptop' | 'tv';
+        icon: 'headphones' | 'watch' | 'smartphone' | 'gamepad' | 'laptop' | 'tv' | 'camera';
         products?:
           | {
               /**

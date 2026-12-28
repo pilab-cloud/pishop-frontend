@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Gamepad2, Headphones, Laptop, Smartphone, Tv, Watch, type LucideIcon } from 'lucide-react'
+import { Camera, Gamepad2, Headphones, Laptop, Smartphone, Tv, Watch, type LucideIcon } from 'lucide-react'
 import type { Product } from '@/lib/client'
 import { formatCurrency } from '@/lib/formatCurrrency'
 
@@ -15,6 +15,7 @@ const ICONS: Record<string, LucideIcon> = {
   gamepad: Gamepad2,
   laptop: Laptop,
   tv: Tv,
+  camera: Camera,
 }
 
 const gridVariants = {

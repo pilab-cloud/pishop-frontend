@@ -41,6 +41,7 @@ export const PopularProductBlock: Block = {
             { label: 'Gamepad', value: 'gamepad' },
             { label: 'Laptop', value: 'laptop' },
             { label: 'TV / Monitor', value: 'tv' },
+            { label: 'Camera', value: 'camera' },
           ],
         },
         {
