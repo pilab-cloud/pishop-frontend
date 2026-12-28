@@ -14,7 +14,10 @@ import {
   buildProductsSitemapEntries,
   buildSitemapIndexEntries,
   computeProductShardCount,
+  getLatestLastMod,
+  getProductShardProbePage,
   MAX_PRODUCT_SITEMAP_SHARDS,
+  PRODUCTS_PER_SITEMAP,
   PRODUCTS_SITEMAP_PAGE_SIZE,
   PRODUCTS_SITEMAP_PAGES_PER_SHARD,
   SITEMAP_REVALIDATE_SECONDS,
@@ -111,20 +114,39 @@ const getCachedCollectionsEntries = unstable_cache(
   },
 )
 
+const PRODUCT_SITEMAP_FETCH_CONCURRENCY = 4
+
 const getCachedProductsShardEntries = unstable_cache(
   async (baseUrl: string, shard: number): Promise<SitemapUrlEntry[]> => {
     const startPage = (shard - 1) * PRODUCTS_SITEMAP_PAGES_PER_SHARD + 1
     const endPage = startPage + PRODUCTS_SITEMAP_PAGES_PER_SHARD - 1
     const collected: SitemapProductRecord[] = []
 
-    for (let page = startPage; page <= endPage; page++) {
-      const batch = await client.getProductSitemapBatch(
-        { page, limit: PRODUCTS_SITEMAP_PAGE_SIZE },
-        { isActive: true },
+    for (let page = startPage; page <= endPage; page += PRODUCT_SITEMAP_FETCH_CONCURRENCY) {
+      const waveEnd = Math.min(endPage, page + PRODUCT_SITEMAP_FETCH_CONCURRENCY - 1)
+      const wavePages = Array.from({ length: waveEnd - page + 1 }, (_, idx) => page + idx)
+      const batches = await Promise.all(
+        wavePages.map((p) =>
+          client.getProductSitemapBatch(
+            { page: p, limit: PRODUCTS_SITEMAP_PAGE_SIZE },
+            { isActive: true },
+          ),
+        ),
       )
-      if (!batch || batch.length === 0) break
-      collected.push(...batch)
-      if (batch.length < PRODUCTS_SITEMAP_PAGE_SIZE) break
+
+      let reachedEnd = false
+      for (const batch of batches) {
+        if (!batch || batch.length === 0) {
+          reachedEnd = true
+          break
+        }
+        collected.push(...batch)
+        if (batch.length < PRODUCTS_SITEMAP_PAGE_SIZE) {
+          reachedEnd = true
+          break
+        }
+      }
+      if (reachedEnd) break
     }
 
     const fallbackDate = new Date().toISOString()
@@ -140,14 +162,13 @@ const getCachedProductsShardEntries = unstable_cache(
 const getCachedProductShardCount = unstable_cache(
   async (): Promise<number> => {
     const indexedTotal = await client.getProductSitemapCount()
-    if (indexedTotal !== null && indexedTotal > 0) {
-      return computeProductShardCount(indexedTotal)
-    }
+    let shards =
+      indexedTotal !== null && indexedTotal > 0 ? computeProductShardCount(indexedTotal) : 1
 
-    // Fallback when search-service is unavailable: probe shard boundaries via product-service.
-    let shards = 1
+    // Probe forward beyond `shards` so catalogs exceeding Meilisearch's default
+    // 1,000-hit cap (or when search-service is unavailable) still emit every shard.
     while (shards < MAX_PRODUCT_SITEMAP_SHARDS) {
-      const probePage = shards * PRODUCTS_SITEMAP_PAGES_PER_SHARD + 1
+      const probePage = getProductShardProbePage(shards + 1, PRODUCTS_PER_SITEMAP)
       const probe = await client.getProductSitemapBatch(
         { page: probePage, limit: 1 },
         { isActive: true },
@@ -161,6 +182,23 @@ const getCachedProductShardCount = unstable_cache(
   {
     revalidate: SITEMAP_REVALIDATE_SECONDS,
     tags: [SITEMAP_TAGS.products, 'products'],
+  },
+)
+
+const getCachedProductsLatestTimestamp = unstable_cache(
+  async (): Promise<string | undefined> => {
+    const latestBatch = await client.getProductSitemapBatch(
+      { page: 1, limit: 10 },
+      { isActive: true },
+    )
+    return getLatestLastMod(
+      (latestBatch || []).map((item) => ({ lastmod: item.updatedAt ?? undefined })),
+    )
+  },
+  ['sitemap-products-latest-timestamp'],
+  {
+    revalidate: SITEMAP_REVALIDATE_SECONDS,
+    tags: [SITEMAP_TAGS.index, SITEMAP_TAGS.products, 'products'],
   },
 )
 
@@ -270,11 +308,17 @@ export async function loadSitemapIndex(): Promise<SitemapLoadResult<SitemapIndex
   let productShardCount = 1
   let pagesLastMod: string | undefined
   let postsLastMod: string | undefined
+  let collectionsLastMod: string | undefined
+  let productsLastMod: string | undefined
+  let includePosts = true
 
-  const [shardResult, cmsResult] = await Promise.allSettled([
-    getCachedProductShardCount(),
-    getCachedCmsLatestTimestamps(),
-  ])
+  const [shardResult, cmsResult, collectionsResult, productsLastModResult] =
+    await Promise.allSettled([
+      getCachedProductShardCount(),
+      getCachedCmsLatestTimestamps(),
+      getCachedCollectionsEntries(baseUrl),
+      getCachedProductsLatestTimestamp(),
+    ])
 
   if (shardResult.status === 'fulfilled') {
     productShardCount = shardResult.value
@@ -289,15 +333,27 @@ export async function loadSitemapIndex(): Promise<SitemapLoadResult<SitemapIndex
   if (cmsResult.status === 'fulfilled') {
     pagesLastMod = cmsResult.value.pagesLastMod
     postsLastMod = cmsResult.value.postsLastMod
+    includePosts = Boolean(postsLastMod)
   } else {
     cacheable = false
     console.warn('[sitemap-index] CMS unreachable for latest timestamps:', cmsResult.reason)
   }
 
+  if (collectionsResult.status === 'fulfilled') {
+    collectionsLastMod = getLatestLastMod(collectionsResult.value)
+  }
+
+  if (productsLastModResult.status === 'fulfilled') {
+    productsLastMod = productsLastModResult.value
+  }
+
   const entries = buildSitemapIndexEntries(baseUrl, {
     productShardCount,
+    includePosts,
     pagesLastMod,
     postsLastMod,
+    collectionsLastMod,
+    productsLastMod,
   })
 
   return { entries, cacheable }

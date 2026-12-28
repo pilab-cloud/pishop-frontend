@@ -10,6 +10,7 @@
  */
 import fs from 'fs'
 import path from 'path'
+import { fileURLToPath } from 'node:url'
 import { getPayload } from 'payload'
 import config from '../src/payload.config'
 
@@ -431,7 +432,7 @@ async function main() {
   process.exit(0)
 }
 
-if (import.meta.main) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((err) => {
     console.error(err)
     process.exit(1)

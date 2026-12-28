@@ -18,7 +18,8 @@ import {
 import { cn } from '@/lib/utils'
 import { useCartStore } from '@/store/cart-store'
 import { useWishlistStore } from '@/store/wishlist-store'
-import { Heart, Lock, ShieldCheck, ShoppingCart, Truck } from 'lucide-react'
+import { AlertCircle, ArrowRight, Heart, Lock, ShieldCheck, ShoppingCart, Truck } from 'lucide-react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { type FC, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -255,6 +256,43 @@ export const ProductDescription: FC<ProductDescriptionProps> = ({ product }) => 
       )}
 
       <div className="mt-6 space-y-3">
+        {isOutOfStock && (
+          <div
+            role="status"
+            className="border border-destructive/30 bg-destructive/5 p-4 text-sm text-foreground"
+          >
+            <div className="flex items-start gap-3">
+              <AlertCircle
+                className="mt-0.5 size-4 shrink-0 text-destructive"
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                  {t('product.unavailableTitle')}
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  {t('product.unavailableDesc')}
+                </p>
+                <Link
+                  href={
+                    product.category?.slug
+                      ? `/collections/${product.category.slug}`
+                      : '/collections/all'
+                  }
+                  className="mt-2.5 inline-flex items-center gap-1.5 font-heading text-xs font-bold uppercase tracking-wide text-foreground underline underline-offset-4 transition-colors hover:text-primary"
+                >
+                  <span>
+                    {product.category?.name
+                      ? t('product.browseSimilarIn', { category: product.category.name })
+                      : t('product.browseAvailable')}
+                  </span>
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
+
         <div className="flex items-center gap-3">
           <QuantitySelector
             value={quantity}

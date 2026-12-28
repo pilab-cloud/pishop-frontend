@@ -116,10 +116,13 @@ const CollectionPageContent: React.FC<CollectionPageProps> = async ({ params, se
 
   const basePath = `/collections/${slug}`
   const queryState = parseCatalogQuery(rawSearchParams)
-  const searchInput = catalogQueryToSearchInput(queryState, {
-    kind: ref.kind,
-    slug: ref.collection.slug,
-  }) as ProductSearchInput
+  const searchInput: ProductSearchInput = {
+    ...(catalogQueryToSearchInput(queryState, {
+      kind: ref.kind,
+      slug: ref.collection.slug,
+    }) as ProductSearchInput),
+    inStock: true,
+  }
 
   const showCategories = ref.kind !== 'category'
   const [{ t }, searchResult, categories] = await Promise.all([

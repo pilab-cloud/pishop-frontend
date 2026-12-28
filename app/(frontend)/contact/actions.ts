@@ -4,24 +4,28 @@ import { getPayload } from 'payload'
 import { z } from 'zod'
 
 import config from '@payload-config'
+import { getT } from '@/i18n/server'
 
 export interface ContactFormState {
   success: boolean
   message?: string
   errors?: Record<string, string[]>
+  submittedAt?: number
 }
-
-const contactSchema = z.object({
-  name: z.string().trim().min(2, 'Please tell us your name'),
-  email: z.string().trim().email('Please enter a valid email address'),
-  subject: z.string().trim().min(2, 'Please add a subject'),
-  message: z.string().trim().min(10, 'Please write at least 10 characters'),
-})
 
 export async function submitContactMessage(
   _prevState: ContactFormState,
   formData: FormData,
 ): Promise<ContactFormState> {
+  const { t } = await getT('contact')
+
+  const contactSchema = z.object({
+    name: z.string().trim().min(2, t('form.errors.nameMin')),
+    email: z.string().trim().email(t('form.errors.emailInvalid')),
+    subject: z.string().trim().min(2, t('form.errors.subjectMin')),
+    message: z.string().trim().min(10, t('form.errors.messageMin')),
+  })
+
   const parsed = contactSchema.safeParse({
     name: formData.get('name'),
     email: formData.get('email'),
@@ -33,7 +37,7 @@ export async function submitContactMessage(
     return {
       success: false,
       errors: parsed.error.flatten().fieldErrors,
-      message: 'Please fix the highlighted fields.',
+      message: t('form.errorFixFields'),
     }
   }
 
@@ -50,13 +54,14 @@ export async function submitContactMessage(
 
     return {
       success: true,
-      message: 'Thanks! We received your message and will get back to you shortly.',
+      message: t('form.successMessage'),
+      submittedAt: Date.now(),
     }
   } catch (error) {
     console.error('Failed to save contact message:', error)
     return {
       success: false,
-      message: 'Sorry, your message could not be sent right now. Please try again later.',
+      message: t('form.errorGeneric'),
     }
   }
 }

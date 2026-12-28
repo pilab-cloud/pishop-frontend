@@ -1,6 +1,9 @@
 import { RenderBlocks } from '@/blocks/RenderBlocks'
+import { HomeCategoryShowcase } from '@/components/home-category-showcase'
+import { HomeTrustStrip } from '@/components/home-trust-strip'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
 import { getSiteBaseUrl, storeConfig } from '@/config/store.config'
+import { getT } from '@/i18n/server'
 import { safeJsonLd } from '@/lib/product-seo'
 import type { Page } from '@/payload-types'
 import config from '@payload-config'
@@ -46,12 +49,10 @@ const getPageBySlug = cache(async (slug: string, draft: boolean): Promise<Page |
 })
 
 export const generateMetadata = async (): Promise<Metadata> => {
-  const { isEnabled: draft } = await draftMode()
+  const [{ isEnabled: draft }, { t }] = await Promise.all([draftMode(), getT('home')])
   const doc = await getPageBySlug('home', draft)
-  const title = doc?.meta?.title || `${storeConfig.name} - 2nd hand tech marketplace`
-  const description =
-    doc?.meta?.description ||
-    `${storeConfig.name} is a 2nd hand tech marketplace where you can buy and sell second hand tech products.`
+  const title = doc?.meta?.title || t('metaTitle', { name: storeConfig.name })
+  const description = doc?.meta?.description || t('metaDescription', { name: storeConfig.name })
 
   return {
     title,
@@ -97,17 +98,11 @@ export default async function Home() {
     ...(sameAs.length > 0 ? { sameAs } : {}),
   }
 
-  if (!page) {
-    // Fallback if home page is not created in CMS yet
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] py-20 px-4">
-        <h1 className="text-3xl font-bold text-foreground mb-4">Homepage Setup Required</h1>
-        <p className="text-muted-foreground mb-8 max-w-lg text-center">
-          The homepage is now driven by the CMS. Please log in to the admin panel and create a new Page with the slug &quot;home&quot; to configure this view.
-        </p>
-      </div>
-    )
-  }
+  const elements = page?.elements || []
+  const firstHeroIndex = elements.findIndex((b) => b.blockType === 'heroSlider')
+  const heroBlocks = firstHeroIndex >= 0 ? [elements[firstHeroIndex]] : []
+  const restBlocks =
+    firstHeroIndex >= 0 ? elements.filter((_, idx) => idx !== firstHeroIndex) : elements
 
   return (
     <>
@@ -120,7 +115,10 @@ export default async function Home() {
         type="application/ld+json"
       />
       <LivePreviewListener />
-      <RenderBlocks blocks={page.elements} />
+      {heroBlocks.length > 0 && <RenderBlocks blocks={heroBlocks} />}
+      <HomeTrustStrip />
+      <HomeCategoryShowcase />
+      {restBlocks.length > 0 && <RenderBlocks blocks={restBlocks} />}
     </>
   )
 }

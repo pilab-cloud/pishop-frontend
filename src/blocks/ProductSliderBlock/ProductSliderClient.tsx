@@ -5,8 +5,10 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { Product } from '@/lib/client'
 import { formatCurrency } from '@/lib/formatCurrrency'
+import { calculateDiscountPercent } from '@/lib/product-format'
 
 const COLUMN_WIDTHS: Record<string, string> = {
   '3': 'w-[75vw] max-w-[280px] sm:w-[calc(50%-8px)] sm:max-w-none lg:w-[calc(33.333%-11px)]',
@@ -21,10 +23,11 @@ function SliderProductTile({
   product: Product
   showPrice: boolean
 }) {
-  const isOnSale = Boolean(
-    product.compareAtPrice?.amount &&
-      product.compareAtPrice.amount > (product.basePrice?.amount || 0),
+  const discount = calculateDiscountPercent(
+    product.basePrice?.amount || 0,
+    product.compareAtPrice?.amount,
   )
+  const isOnSale = discount !== null
 
   return (
     <motion.div
@@ -33,23 +36,29 @@ function SliderProductTile({
     >
       <Link
         href={`/product/${product.slug}`}
-        className="group flex flex-col bg-white p-4 transition-shadow hover:shadow-popover"
+        className="group relative flex flex-col border border-border bg-white p-4 transition-all hover:border-cta hover:shadow-popover"
       >
+        {discount !== null && (
+          <span className="absolute left-3 top-3 z-10 bg-destructive px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">
+            -{discount}%
+          </span>
+        )}
         <div className="relative mb-3 aspect-square overflow-hidden bg-muted">
           {product.images?.[0] && (
             <Image
               src={product.images[0].url}
               alt={product.images[0].altText || product.name}
               fill
+              sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 72vw"
               className="object-contain p-4 transition-transform duration-300 group-hover:scale-105"
             />
           )}
         </div>
-        <h3 className="line-clamp-2 font-heading text-sm font-semibold text-foreground">
+        <h3 className="line-clamp-2 min-h-[2.5rem] font-heading text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
           {product.name}
         </h3>
         {showPrice && (
-          <div className="mt-1 flex flex-wrap items-baseline gap-2">
+          <div className="mt-2 flex flex-wrap items-baseline gap-2">
             <p className={isOnSale ? 'font-bold text-destructive' : 'font-bold text-foreground'}>
               {formatCurrency(product.basePrice.amount, product.basePrice.currencyCode)}
             </p>
@@ -74,6 +83,7 @@ export function ProductSliderClient({
   columns: string
   showPrice: boolean
 }) {
+  const { t } = useTranslation('home')
   const scrollRef = useRef<HTMLDivElement>(null)
 
   const scrollByStep = (direction: -1 | 1) => {
@@ -90,7 +100,7 @@ export function ProductSliderClient({
           <button
             type="button"
             onClick={() => scrollByStep(-1)}
-            aria-label="Previous products"
+            aria-label={t('slider.previous')}
             className="inline-flex size-9 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:border-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <ChevronLeft className="size-4" aria-hidden="true" />
@@ -98,7 +108,7 @@ export function ProductSliderClient({
           <button
             type="button"
             onClick={() => scrollByStep(1)}
-            aria-label="Next products"
+            aria-label={t('slider.next')}
             className="inline-flex size-9 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:border-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <ChevronRight className="size-4" aria-hidden="true" />

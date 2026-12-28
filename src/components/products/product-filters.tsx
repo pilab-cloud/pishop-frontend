@@ -242,27 +242,6 @@ export function ProductFilters({
         </form>
       </section>
 
-      <section>
-        <h3 className="mb-3 border-b border-border pb-2 font-heading text-sm font-bold uppercase tracking-wide">
-          {t('filters.availability')}
-        </h3>
-        <div className="flex items-center gap-2.5">
-          <Checkbox
-            id={`${idPrefix}-in-stock`}
-            checked={state.inStock}
-            onCheckedChange={(checked) =>
-              navigate(
-                { ...state, inStock: checked === true, page: 1 },
-                { filterType: 'in_stock', filterValue: String(checked === true) },
-              )
-            }
-          />
-          <Label htmlFor={`${idPrefix}-in-stock`} className="cursor-pointer font-normal">
-            {t('filters.inStockOnly')}
-          </Label>
-        </div>
-      </section>
-
       {showBrands && (
         <section>
           <h3 className="mb-3 border-b border-border pb-2 font-heading text-sm font-bold uppercase tracking-wide">

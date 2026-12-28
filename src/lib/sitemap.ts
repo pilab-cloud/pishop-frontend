@@ -50,15 +50,16 @@ export const SITEMAP_TAGS = {
 export const SITEMAP_REVALIDATE_SECONDS = 3600
 
 /**
- * Backend `products` query caps `PageSize` at 100.
+ * Keep each product sitemap GraphQL batch small enough that full product
+ * documents stay comfortably below NATS's 1 MiB default MaxPayload limit.
  */
-export const PRODUCTS_SITEMAP_PAGE_SIZE = 100
+export const PRODUCTS_SITEMAP_PAGE_SIZE = 25
 
 /**
- * Number of backend pages fetched per product sub-sitemap shard (10 * 100 = 1,000 URLs).
+ * Number of backend pages fetched per product sub-sitemap shard (40 * 25 = 1,000 URLs).
  * Keeps each sub-sitemap fast to generate and well below the 50,000 URL protocol limit.
  */
-export const PRODUCTS_SITEMAP_PAGES_PER_SHARD = 10
+export const PRODUCTS_SITEMAP_PAGES_PER_SHARD = 40
 export const PRODUCTS_PER_SITEMAP = PRODUCTS_SITEMAP_PAGE_SIZE * PRODUCTS_SITEMAP_PAGES_PER_SHARD
 
 /**
@@ -161,10 +162,24 @@ export function buildProductSitemapIndexEntries(
   }))
 }
 
+/**
+ * Returns the 1-based page number to query with `limit: 1` when probing whether
+ * product shard `nextShard` (e.g. shard 2 -> item #1001) contains at least one product.
+ */
+export function getProductShardProbePage(
+  nextShard: number,
+  perShard = PRODUCTS_PER_SITEMAP,
+): number {
+  const normalizedShard = Math.max(1, Math.floor(nextShard || 1))
+  const normalizedPerShard = Math.max(1, Math.floor(perShard || PRODUCTS_PER_SITEMAP))
+  return (normalizedShard - 1) * normalizedPerShard + 1
+}
+
 export function buildSitemapIndexEntries(
   baseUrl: string,
   options: {
     productShardCount?: number
+    includePosts?: boolean
     pagesLastMod?: string | Date
     postsLastMod?: string | Date
     collectionsLastMod?: string | Date
@@ -173,15 +188,20 @@ export function buildSitemapIndexEntries(
   } = {},
 ): SitemapIndexEntry[] {
   const fallback = options.fallbackLastMod
+  const includePosts = options.includePosts ?? true
   const entries: SitemapIndexEntry[] = [
     {
       loc: buildSitemapUrl(baseUrl, '/pages-sitemap.xml'),
       lastmod: options.pagesLastMod ?? fallback,
     },
-    {
-      loc: buildSitemapUrl(baseUrl, '/posts-sitemap.xml'),
-      lastmod: options.postsLastMod ?? fallback,
-    },
+    ...(includePosts
+      ? [
+          {
+            loc: buildSitemapUrl(baseUrl, '/posts-sitemap.xml'),
+            lastmod: options.postsLastMod ?? fallback,
+          },
+        ]
+      : []),
     {
       loc: buildSitemapUrl(baseUrl, '/collections-sitemap.xml'),
       lastmod: options.collectionsLastMod ?? fallback,

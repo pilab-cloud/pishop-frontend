@@ -13,6 +13,7 @@ import {
   createXmlResponse,
   escapeXml,
   getLatestLastMod,
+  getProductShardProbePage,
   parseProductShardParam,
   SITEMAP_HIDDEN_PRODUCT_TAG,
 } from './sitemap.ts'
@@ -83,6 +84,32 @@ test('buildSitemapIndexEntries lists all sub-sitemaps with expected URLs and las
   )
   assert.equal(entries[0]?.lastmod, '2026-12-20T00:00:00.000Z')
   assert.equal(entries[3]?.lastmod, '2026-12-23T00:00:00.000Z')
+})
+
+test('buildSitemapIndexEntries omits posts-sitemap when includePosts is false', () => {
+  const entries = buildSitemapIndexEntries(BASE_URL, {
+    productShardCount: 2,
+    includePosts: false,
+    pagesLastMod: '2026-12-20T00:00:00.000Z',
+    collectionsLastMod: '2026-12-22T00:00:00.000Z',
+    productsLastMod: '2026-12-23T00:00:00.000Z',
+  })
+
+  assert.deepEqual(
+    entries.map((e) => e.loc),
+    [
+      'https://shop.pilab.hu/pages-sitemap.xml',
+      'https://shop.pilab.hu/collections-sitemap.xml',
+      'https://shop.pilab.hu/products-sitemap/1.xml',
+      'https://shop.pilab.hu/products-sitemap/2.xml',
+    ],
+  )
+})
+
+test('getProductShardProbePage computes 1-based item offset for limit=1 shard boundary probes', () => {
+  assert.equal(getProductShardProbePage(1, 1000), 1)
+  assert.equal(getProductShardProbePage(2, 1000), 1001)
+  assert.equal(getProductShardProbePage(3, 1000), 2001)
 })
 
 test('buildPagesSitemapEntries includes static routes, applies home updatedAt, and deduplicates CMS slugs', () => {

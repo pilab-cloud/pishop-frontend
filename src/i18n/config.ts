@@ -9,7 +9,7 @@ export const defaultLocale: Locale = (locales as readonly string[]).includes(
 
 export const LOCALE_COOKIE = 'ps_locale'
 export const defaultNS = 'common'
-export const namespaces = ['common', 'cart', 'consent', 'checkout', 'layout', 'catalog'] as const
+export const namespaces = ['common', 'cart', 'consent', 'checkout', 'layout', 'catalog', 'home', 'contact'] as const
 
 export function isLocale(value: string | undefined | null): value is Locale {
   return !!value && (locales as readonly string[]).includes(value)

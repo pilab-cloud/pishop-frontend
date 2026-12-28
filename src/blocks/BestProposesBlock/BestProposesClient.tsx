@@ -1,11 +1,14 @@
 'use client'
 
+import { useMemo, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { Camera, Headphones, Laptop, Smartphone, Watch, type LucideIcon } from 'lucide-react'
 import type { Product } from '@/lib/client'
 import { formatCurrency } from '@/lib/formatCurrrency'
+import { calculateDiscountPercent, getShortSummary } from '@/lib/product-format'
+import { cn } from '@/lib/utils'
 
 const BADGE_ICONS: Record<string, LucideIcon> = {
   headphones: Headphones,
@@ -29,35 +32,56 @@ export interface BestProposesTile {
 
 function CategoryBadge({ icon, color }: { icon?: string | null; color?: string | null }) {
   const Icon = (icon && BADGE_ICONS[icon]) || Headphones
+  const tone = (color && BADGE_COLORS[color]) || BADGE_COLORS.red
   return (
     <span className="absolute left-3 top-3 z-10">
       <span
-        aria-hidden
-        className={`absolute inset-0 -m-1 rounded-full opacity-60 animate-pulse ${
-          (color && BADGE_COLORS[color]) || BADGE_COLORS.red
-        }`}
+        aria-hidden="true"
+        className={`absolute inset-0 -m-1 rounded-full opacity-50 animate-pulse ${tone}`}
       />
-      <span
-        className={`relative flex h-8 w-8 items-center justify-center text-white ${
-          (color && BADGE_COLORS[color]) || BADGE_COLORS.red
-        }`}
-      >
-        <Icon className="h-4 w-4" />
+      <span className={`relative flex h-8 w-8 items-center justify-center text-white ${tone}`}>
+        <Icon className="h-4 w-4" aria-hidden="true" />
       </span>
     </span>
   )
 }
 
-function ProductSpecs({ product }: { product: Product }) {
-  const specs = product.tags.slice(0, 3)
-  if (specs.length === 0) return null
-  return (
-    <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
-      {specs.map((spec) => (
-        <li key={spec}>{spec}</li>
-      ))}
-    </ul>
+function PriceLine({ product, small = false }: { product: Product; small?: boolean }) {
+  const discount = calculateDiscountPercent(
+    product.basePrice?.amount || 0,
+    product.compareAtPrice?.amount,
   )
+  const isOnSale = discount !== null
+
+  return (
+    <div className="mt-1.5 flex flex-wrap items-baseline gap-2">
+      <p
+        className={cn(
+          'font-bold',
+          small ? 'text-sm' : 'text-base',
+          isOnSale ? 'text-destructive' : 'text-foreground',
+        )}
+      >
+        {formatCurrency(product.basePrice.amount, product.basePrice.currencyCode)}
+      </p>
+      {isOnSale && product.compareAtPrice && (
+        <span className="text-xs text-muted-foreground line-through">
+          {formatCurrency(product.compareAtPrice.amount, product.compareAtPrice.currencyCode)}
+        </span>
+      )}
+      {discount !== null && (
+        <span className="bg-destructive px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
+          -{discount}%
+        </span>
+      )}
+    </div>
+  )
+}
+
+function ProductSummary({ product }: { product: Product }) {
+  const summary = getShortSummary(product)
+  if (!summary) return null
+  return <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{summary}</p>
 }
 
 function LargeTile({ product, icon, color }: BestProposesTile) {
@@ -69,7 +93,7 @@ function LargeTile({ product, icon, color }: BestProposesTile) {
     >
       <Link
         href={`/product/${product.slug}`}
-        className="relative flex h-full flex-col justify-center bg-white p-6 shadow-popover transition-shadow hover:shadow-popover"
+        className="group relative flex h-full flex-col justify-center border border-border bg-white p-6 shadow-popover transition-colors hover:border-cta"
       >
         <CategoryBadge icon={icon} color={color} />
         <div className="relative mx-auto mb-4 h-56 w-56">
@@ -78,21 +102,22 @@ function LargeTile({ product, icon, color }: BestProposesTile) {
               src={product.images[0].url}
               alt={product.images[0].altText || product.name}
               fill
-              className="object-contain"
+              sizes="(min-width: 768px) 280px, 224px"
+              className="object-contain transition-transform duration-300 group-hover:scale-105"
             />
           )}
         </div>
-        <h3 className="font-heading font-semibold text-foreground">{product.name}</h3>
-        <p className="mt-1 font-bold text-foreground">
-          {formatCurrency(product.basePrice.amount, product.basePrice.currencyCode)}
-        </p>
-        <ProductSpecs product={product} />
+        <h3 className="font-heading text-lg font-semibold text-foreground transition-colors group-hover:text-primary">
+          {product.name}
+        </h3>
+        <PriceLine product={product} />
+        <ProductSummary product={product} />
       </Link>
     </motion.div>
   )
 }
 
-function SmallTile({ product, icon, color }: BestProposesTile & { index?: number }) {
+function SmallTile({ product, icon, color }: BestProposesTile) {
   return (
     <motion.div
       transition={{ type: 'spring', stiffness: 300, damping: 30 }}
@@ -100,40 +125,41 @@ function SmallTile({ product, icon, color }: BestProposesTile & { index?: number
     >
       <Link
         href={`/product/${product.slug}`}
-        className="relative flex items-center gap-4 bg-white p-4 shadow-popover transition-shadow hover:shadow-popover"
+        className="group relative flex items-center gap-4 border border-border bg-white p-4 shadow-popover transition-colors hover:border-cta"
       >
         <CategoryBadge icon={icon} color={color} />
-        <div className="relative h-20 w-20 flex-shrink-0">
+        <div className="relative h-20 w-20 flex-shrink-0 bg-muted p-1">
           {product.images?.[0] && (
             <Image
               src={product.images[0].url}
               alt={product.images[0].altText || product.name}
               fill
-              className="object-contain"
+              sizes="80px"
+              className="object-contain p-1 transition-transform duration-300 group-hover:scale-105"
             />
           )}
         </div>
-        <div className="min-w-0">
-          <h3 className="truncate font-heading font-semibold text-foreground">{product.name}</h3>
-          <p className="mt-1 font-bold text-foreground">
-            {formatCurrency(product.basePrice.amount, product.basePrice.currencyCode)}
-          </p>
+        <div className="min-w-0 flex-1">
+          <h3 className="line-clamp-2 font-heading text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
+            {product.name}
+          </h3>
+          <PriceLine product={product} small />
         </div>
       </Link>
     </motion.div>
   )
 }
 
-function CarouselTile({ product, icon, color }: BestProposesTile & { index?: number }) {
+function CarouselTile({ product, icon, color }: BestProposesTile) {
   return (
     <motion.div
       transition={{ type: 'spring', stiffness: 300, damping: 30 }}
       whileHover={{ y: -4 }}
-      className="flex-shrink-0 w-64"
+      className="w-64 flex-shrink-0"
     >
       <Link
         href={`/product/${product.slug}`}
-        className="group relative flex h-full flex-col bg-white p-4 shadow-popover transition-shadow hover:shadow-popover"
+        className="group relative flex h-full flex-col border border-border bg-white p-4 shadow-popover transition-colors hover:border-cta"
       >
         <CategoryBadge icon={icon} color={color} />
         <div className="relative mx-auto mb-3 h-40 w-40">
@@ -142,14 +168,15 @@ function CarouselTile({ product, icon, color }: BestProposesTile & { index?: num
               src={product.images[0].url}
               alt={product.images[0].altText || product.name}
               fill
+              sizes="160px"
               className="object-contain transition-transform duration-300 group-hover:scale-105"
             />
           )}
         </div>
-        <h3 className="line-clamp-2 font-heading text-sm font-semibold text-foreground">{product.name}</h3>
-        <p className="mt-1 text-sm font-bold text-foreground">
-          {formatCurrency(product.basePrice.amount, product.basePrice.currencyCode)}
-        </p>
+        <h3 className="line-clamp-2 font-heading text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
+          {product.name}
+        </h3>
+        <PriceLine product={product} small />
       </Link>
     </motion.div>
   )
@@ -166,28 +193,67 @@ export function BestProposesClient({
   tabs?: string[]
   layout?: 'grid' | 'carousel'
 }) {
-  // Carousel mode: all products in a horizontal scroll
+  const [activeTab, setActiveTab] = useState(0)
+
+  const orderedTiles = useMemo(() => {
+    const all = [primary, ...secondary]
+    if (activeTab === 0 || all.length <= 1) return all
+    if (activeTab === 1) {
+      // Prioritize discounted / best-value items
+      return [...all].sort((a, b) => {
+        const da = calculateDiscountPercent(a.product.basePrice.amount, a.product.compareAtPrice?.amount) ?? 0
+        const db = calculateDiscountPercent(b.product.basePrice.amount, b.product.compareAtPrice?.amount) ?? 0
+        if (db !== da) return db - da
+        return a.product.basePrice.amount - b.product.basePrice.amount
+      })
+    }
+    // Rotate featured highlight for additional tabs
+    const shift = activeTab % all.length
+    return [...all.slice(shift), ...all.slice(0, shift)]
+  }, [activeTab, primary, secondary])
+
+  const activePrimary = orderedTiles[0] ?? primary
+  const activeSecondary = orderedTiles.slice(1)
+
+  const renderTabs = (extraClass?: string) => {
+    if (!tabs || tabs.length === 0) return null
+    return (
+      <div role="tablist" className={cn('flex flex-wrap gap-4 text-sm font-semibold uppercase', extraClass)}>
+        {tabs.map((label, i) => {
+          const isSelected = i === activeTab
+          return (
+            <button
+              key={label}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              onClick={() => setActiveTab(i)}
+              className={cn(
+                'pb-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                isSelected
+                  ? 'border-b-2 border-primary text-foreground'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {label}
+            </button>
+          )
+        })}
+      </div>
+    )
+  }
+
   if (layout === 'carousel') {
-    const allTiles = [primary, ...secondary]
     return (
       <div>
-        {tabs && tabs.length > 0 && (
-          <div className="mb-6 flex gap-6 text-sm font-semibold uppercase text-muted-foreground">
-            {tabs.map((label, i) => (
-              <span key={label} className={i === 0 ? 'border-b-2 border-primary pb-1 text-foreground' : ''}>
-                {label}
-              </span>
-            ))}
-          </div>
-        )}
-        <div className="-mx-5 flex gap-5 overflow-x-auto px-5 pb-4 snap-x snap-mandatory scrollbar-hide">
-          {allTiles.map((tile, i) => (
+        {renderTabs('mb-6')}
+        <div className="scrollbar-hide -mx-5 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-4">
+          {orderedTiles.map((tile) => (
             <CarouselTile
               key={tile.product.id}
               product={tile.product}
               icon={tile.icon}
               color={tile.color}
-              index={i}
             />
           ))}
         </div>
@@ -195,12 +261,11 @@ export function BestProposesClient({
     )
   }
 
-  // Grid mode: 1 large + stacked small tiles (default)
   return (
     <div className="relative grid grid-cols-1 gap-6 md:grid-cols-2">
       {/* Decorative concentric circles */}
       <motion.div
-        aria-hidden
+        aria-hidden="true"
         animate={{ opacity: [0.4, 0.8, 0.4] }}
         transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
         className="pointer-events-none absolute -left-10 top-1/2 hidden h-[420px] w-[420px] -translate-y-1/2 rounded-full border border-border md:block"
@@ -209,26 +274,24 @@ export function BestProposesClient({
         <div className="absolute inset-16 rounded-full border border-border" />
       </motion.div>
 
-      {tabs && tabs.length > 0 && (
-        <div className="mb-4 flex flex-wrap gap-4 text-sm font-semibold uppercase text-muted-foreground md:absolute md:-top-12 md:right-0 md:mb-0">
-          {tabs.map((label, i) => (
-            <span
-              key={label}
-              className={i === 0 ? 'border-b-2 border-primary pb-1 text-foreground' : ''}
-            >
-              {label}
-            </span>
-          ))}
-        </div>
-      )}
+      {renderTabs('mb-4 md:absolute md:-top-12 md:right-0 md:mb-0')}
 
       <div className="relative z-10 min-h-[320px]">
-        <LargeTile product={primary.product} icon={primary.icon} color={primary.color} />
+        <LargeTile
+          product={activePrimary.product}
+          icon={activePrimary.icon}
+          color={activePrimary.color}
+        />
       </div>
 
       <div className="relative z-10 flex flex-col justify-center gap-4">
-        {secondary.map((tile, i) => (
-          <SmallTile key={tile.product.id} product={tile.product} icon={tile.icon} color={tile.color} index={i} />
+        {activeSecondary.map((tile) => (
+          <SmallTile
+            key={tile.product.id}
+            product={tile.product}
+            icon={tile.icon}
+            color={tile.color}
+          />
         ))}
       </div>
     </div>

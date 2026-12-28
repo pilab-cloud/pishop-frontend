@@ -52,6 +52,7 @@ const SearchPageContent: React.FC<SearchPageProps> = async ({ searchParams }) =>
   const input: ProductSearchInput = {
     query: state.q || '',
     ...baseInput,
+    inStock: true,
     sortBy: baseInput.sortBy || ProductSortBy.RELEVANCE,
     sortOrder: baseInput.sortOrder || SortOrder.DESC,
   }
