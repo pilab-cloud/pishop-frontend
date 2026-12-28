@@ -94,7 +94,10 @@ function markdownResponse(body: string, status = 200) {
 
 export async function GET(request: Request) {
   const url = new URL(request.url)
-  const pathname = url.searchParams.get('path') || '/'
+  const pathname =
+    url.searchParams.get('path') ||
+    request.headers.get('x-agent-markdown-path') ||
+    (url.pathname !== '/api/agent-markdown' ? url.pathname : '/')
   const locale = (url.searchParams.get('locale') || storeConfig.defaultLocale).toLowerCase() === 'en' ? 'en' : 'hu'
   const t = LABELS[locale]
   const baseUrl = getSiteBaseUrl()
@@ -146,17 +149,38 @@ export async function GET(request: Request) {
       yamlFrontMatter(t.docsTitle, canonicalUrl, locale, baseUrl),
       `# ${t.docsTitle}`,
       '',
-      `- \`${baseUrl}/llms.txt\``,
-      `- \`${baseUrl}/llms-full.txt\``,
-      `- \`${baseUrl}/.well-known/search?q={query}\``,
-      `- \`${baseUrl}/.well-known/api-catalog\``,
-      `- \`${baseUrl}/.well-known/ai-catalog.json\``,
-      `- \`${baseUrl}/.well-known/agent-skills/index.json\``,
-      `- \`${baseUrl}/mcp/server-card\``,
-      `- \`${baseUrl}/mcp\``,
-      `- \`${baseUrl}/openapi.json\``,
-      `- \`${baseUrl}/.well-known/ucp\``,
-      `- \`${baseUrl}/.well-known/acp.json\``,
+      `Machine-readable discovery, MCP, ACP, and UCP agent commerce reference for ${storeConfig.name} (\`${baseUrl}\`).`,
+      '',
+      '## Discovery Endpoints',
+      '',
+      `- \`GET ${baseUrl}/llms.txt\` — Concise LLM & agent overview`,
+      `- \`GET ${baseUrl}/llms-full.txt\` — Full protocol reference & catalog snapshot`,
+      `- \`GET ${baseUrl}/.well-known/acp.json\` — ACP discovery (v2026-04-17)`,
+      `- \`GET ${baseUrl}/.well-known/ucp\` (alias \`/.well-known/ucp.json\`) — UCP profile (v2026-08-25)`,
+      `- \`GET ${baseUrl}/openapi.json\` — OpenAPI 3.1 contract`,
+      `- \`GET ${baseUrl}/.well-known/api-catalog\` — RFC 9727 API catalog`,
+      `- \`GET ${baseUrl}/.well-known/ai-catalog.json\` — ARD v0.9 catalog`,
+      `- \`GET ${baseUrl}/.well-known/agent-skills/index.json\` — Agent Skills index`,
+      `- \`GET ${baseUrl}/.well-known/search?q={query}\` — Full-text Markdown product search`,
+      '',
+      '## MCP Server (Streamable HTTP, JSON-RPC 2.0)',
+      '',
+      `- **Endpoint:** \`POST ${baseUrl}/mcp\` (no auth required for guest catalog/cart/checkout)`,
+      `- **Server Card:** \`GET ${baseUrl}/mcp/server-card\``,
+      '- **Tools:** `search_products`, `get_product`, `list_collections`, `get_store_info`, `create_cart`, `get_cart`, `add_to_cart`, `update_cart_item`, `remove_from_cart`, `create_checkout_session`, `get_checkout_session`, `update_checkout_session`, `complete_checkout_session`',
+      '',
+      '## ACP & UCP REST Commerce API',
+      '',
+      `- \`GET ${baseUrl}/api/acp\` — Service status & endpoint directory`,
+      `- \`POST ${baseUrl}/api/acp/carts\` — Create cart (body: \`{ "items": [{ "slug": "...", "quantity": 1 }] }\`)`,
+      `- \`GET ${baseUrl}/api/acp/carts/{id}\` — Inspect cart & totals`,
+      `- \`POST ${baseUrl}/api/acp/carts/{id}/items\` — Add item to cart`,
+      `- \`PATCH / DELETE ${baseUrl}/api/acp/carts/{id}/items/{itemId}\` — Update or remove cart item`,
+      `- \`POST ${baseUrl}/api/acp/checkout_sessions\` (UCP alias: \`/api/acp/checkout-sessions\`) — Create checkout session from \`cart_id\` or \`items\``,
+      `- \`GET / POST / PATCH ${baseUrl}/api/acp/checkout_sessions/{id}\` — Inspect or update buyer/shipping details`,
+      `- \`POST ${baseUrl}/api/acp/checkout_sessions/{id}/complete\` — Finalize order or receive \`continue_url\` for interactive 3DS/Stripe/Revolut payment`,
+      `- \`POST ${baseUrl}/api/acp/checkout_sessions/{id}/cancel\` — Cancel checkout session`,
+      `- \`GET ${baseUrl}/api/acp/orders/{id}\` — Look up order status`,
       '',
     ].join('\n')
     return markdownResponse(md)

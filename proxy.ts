@@ -93,10 +93,20 @@ export function proxy(request: NextRequest) {
 
   if (prefersMarkdown(request.headers.get('accept'))) {
     const mdUrl = request.nextUrl.clone()
+    const originalSearch = request.nextUrl.search
     mdUrl.pathname = '/api/agent-markdown'
     mdUrl.search = ''
     mdUrl.searchParams.set('path', pathname)
-    const mdResponse = NextResponse.rewrite(mdUrl)
+    if (originalSearch) {
+      for (const [k, v] of request.nextUrl.searchParams.entries()) {
+        if (k !== 'path') mdUrl.searchParams.set(k, v)
+      }
+    }
+    const requestHeaders = new Headers(request.headers)
+    requestHeaders.set('x-agent-markdown-path', pathname)
+    const mdResponse = NextResponse.rewrite(mdUrl, {
+      request: { headers: requestHeaders },
+    })
     mdResponse.headers.set('Link', AGENT_DISCOVERY_LINK_HEADER)
     appendVary(mdResponse.headers, 'Accept')
     return mdResponse
