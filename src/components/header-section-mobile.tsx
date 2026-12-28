@@ -6,7 +6,7 @@ import type { CategoryTreeNode } from '@/lib/client/types'
 import { cn } from '@/lib/utils'
 import { Header, Media } from '@/payload-types'
 import { useWishlistStore } from '@/store/wishlist-store'
-import { ChevronDown, Heart, Menu, Package, Search, X } from 'lucide-react'
+import { ChevronDown, Heart, Menu, Package, Search, ShoppingBag, User, X } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -306,7 +306,25 @@ export const HeaderSectionMobile = ({
             </nav>
 
             {/* Drawer Footer */}
-            <div className="flex shrink-0 flex-col gap-2 border-t border-border bg-muted px-4 py-3 text-xs text-muted-foreground">
+            <div className="flex shrink-0 flex-col gap-2.5 border-t border-border bg-muted px-4 py-3 text-xs text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <Link
+                  href="/account"
+                  onClick={closeMenu}
+                  className="inline-flex items-center gap-1.5 font-medium text-foreground transition-colors hover:text-primary"
+                >
+                  <User className="size-3.5" aria-hidden="true" />
+                  <span>{t('footer.account')}</span>
+                </Link>
+                <Link
+                  href="/account/orders"
+                  onClick={closeMenu}
+                  className="inline-flex items-center gap-1.5 font-medium text-foreground transition-colors hover:text-primary"
+                >
+                  <ShoppingBag className="size-3.5" aria-hidden="true" />
+                  <span>{t('accountMenu.orders', { defaultValue: 'My Orders' })}</span>
+                </Link>
+              </div>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-4">
                   <Link

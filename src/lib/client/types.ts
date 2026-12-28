@@ -467,9 +467,17 @@ export interface OrderStatusHistory {
   updatedBy?: string;
 }
 
+export interface OrderNote {
+  id: string;
+  note: string;
+  createdBy: string;
+  createdAt: string;
+}
+
 export interface Order {
   id: string;
   orderNumber: string;
+  orderType?: string;
   customerId?: string;
   customerEmail: string;
   status: string;
@@ -480,6 +488,8 @@ export interface Order {
   payment?: OrderPayment;
   billing?: OrderBilling;
   tracking?: OrderTracking;
+  customerNotes?: OrderNote[];
+  invoicePdfUrl?: string | null;
   metadata?: Record<string, unknown>;
   createdAt: string;
   updatedAt: string;
@@ -828,6 +838,50 @@ export interface SavedPickupPointsProfile {
 export interface SavedPickupPointsResponse {
   success: boolean;
   profile?: SavedPickupPointsProfile | null;
+  errors?: GraphQLError[];
+}
+
+export type SavedAddressType = 'BILLING' | 'SHIPPING' | 'BOTH';
+
+export interface SavedAddress {
+  id: string;
+  type: SavedAddressType;
+  isDefault: boolean;
+  firstName: string;
+  lastName: string;
+  company?: string | null;
+  taxId?: string | null;
+  address1: string;
+  address2?: string | null;
+  city: string;
+  province: string;
+  country: string;
+  zip: string;
+  phone?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SavedAddressInput {
+  type: SavedAddressType;
+  isDefault?: boolean;
+  firstName: string;
+  lastName: string;
+  company?: string | null;
+  taxId?: string | null;
+  address1: string;
+  address2?: string | null;
+  city: string;
+  province?: string | null;
+  country: string;
+  zip: string;
+  phone?: string | null;
+}
+
+export interface SavedAddressResponse {
+  success: boolean;
+  address?: SavedAddress | null;
+  addresses: SavedAddress[];
   errors?: GraphQLError[];
 }
 

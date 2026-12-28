@@ -648,3 +648,182 @@ export const GET_ORDER_BY_NUMBER = gql`
   }
 `
 
+
+export const GET_MY_ORDERS = gql`
+  query GetMyOrders($limit: Int = 50, $offset: Int = 0) {
+    myOrders(limit: $limit, offset: $offset) {
+      id
+      orderNumber
+      orderType
+      customerId
+      customerEmail
+      status
+      invoicePdfUrl
+      items {
+        id
+        productId
+        variantId
+        product {
+          id
+          sku
+          name
+          slug
+          images {
+            id
+            url
+            altText
+          }
+        }
+        variant {
+          id
+          name
+          images {
+            id
+            url
+            altText
+          }
+        }
+        quantity
+        unitPrice {
+          amount
+          currencyCode
+        }
+        totalPrice {
+          amount
+          currencyCode
+        }
+      }
+      totals {
+        subtotal {
+          amount
+          currencyCode
+        }
+        tax {
+          amount
+          currencyCode
+        }
+        shipping {
+          amount
+          currencyCode
+        }
+        discount {
+          amount
+          currencyCode
+        }
+        total {
+          amount
+          currencyCode
+        }
+        currency
+      }
+      appliedCoupons {
+        id
+        couponCode
+        discountId
+        source
+        appliedAt
+        appliedBy
+        isActive
+        description
+        discountAmount {
+          amount
+          currencyCode
+        }
+        shippingDiscount {
+          amount
+          currencyCode
+        }
+        includesFreeShipping
+      }
+      shipping {
+        method {
+          id
+          name
+          description
+          cost {
+            amount
+            currencyCode
+          }
+          estimatedDays
+        }
+        address {
+          id
+          firstName
+          lastName
+          company
+          address1
+          address2
+          city
+          province
+          country
+          zip
+          phone
+        }
+        cost {
+          amount
+          currencyCode
+        }
+        trackingNumber
+        status
+        estimatedDelivery
+      }
+      payment {
+        id
+        method {
+          id
+          type
+          name
+          description
+          isActive
+          metadata
+        }
+        status
+        amount {
+          amount
+          currencyCode
+        }
+        currency
+        transactionId
+        processedAt
+      }
+      billing {
+        address {
+          id
+          firstName
+          lastName
+          company
+          address1
+          address2
+          city
+          province
+          country
+          zip
+          phone
+        }
+        taxId
+        company
+      }
+      tracking {
+        status
+        history {
+          status
+          timestamp
+          note
+          updatedBy
+        }
+        estimatedDelivery
+        trackingNumber
+        trackingUrl
+      }
+      customerNotes {
+        id
+        note
+        createdBy
+        createdAt
+      }
+      metadata
+      createdAt
+      updatedAt
+    }
+  }
+`

@@ -9,6 +9,7 @@ import { ArrowLeft, ArrowRight, MapPin } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { useTranslation } from 'react-i18next'
 import { formatCurrency } from '@/lib/formatCurrrency'
+import type { SavedAddress } from '@/lib/client/types'
 import type { FoxPostPoint } from '@/components/ui/foxpost-select-combobox'
 
 // Dynamically import heavy components to reduce initial bundle size
@@ -60,6 +61,10 @@ interface CheckoutShippingFormProps {
   formData: CheckoutFormData
   formErrors: Record<string, string>
   shippingMethodPrices?: Record<string, ShippingMethodPrice>
+  savedShippingAddresses?: SavedAddress[]
+  savedBillingAddresses?: SavedAddress[]
+  onApplySavedShippingAddress?: (addr: SavedAddress) => void
+  onApplySavedBillingAddress?: (addr: SavedAddress) => void
   onInputChange: (field: string, value: string) => void
   onFoxPostSelect?: (point: FoxPostPoint | undefined) => void
   onAddressChange: (
@@ -76,6 +81,10 @@ export const CheckoutShippingForm = ({
   formData,
   formErrors,
   shippingMethodPrices,
+  savedShippingAddresses = [],
+  savedBillingAddresses = [],
+  onApplySavedShippingAddress,
+  onApplySavedBillingAddress,
   onInputChange,
   onFoxPostSelect,
   onAddressChange,
@@ -280,6 +289,37 @@ export const CheckoutShippingForm = ({
           <div className="space-y-4">
             <Separator />
             <h4 className="text-lg font-semibold">{t('shipping.deliveryAddress')}</h4>
+            {savedShippingAddresses.length > 0 && onApplySavedShippingAddress && (
+              <div className="space-y-2">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  {t('shipping.savedShipping', { defaultValue: 'Saved shipping addresses' })}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {savedShippingAddresses.map((addr) => {
+                    const isSelected =
+                      formData.shippingAddress.address1.trim().toLowerCase() ===
+                        addr.address1.trim().toLowerCase() &&
+                      formData.shippingAddress.zip.trim() === addr.zip.trim()
+                    return (
+                      <button
+                        key={addr.id}
+                        type="button"
+                        onClick={() => onApplySavedShippingAddress(addr)}
+                        className={`border px-3 py-2 text-left text-xs transition-colors ${
+                          isSelected
+                            ? 'border-cta bg-muted font-semibold text-foreground'
+                            : 'border-border bg-background text-muted-foreground hover:border-foreground hover:text-foreground'
+                        }`}
+                      >
+                        <span className="block font-medium text-foreground">
+                          {addr.zip} {addr.city}, {addr.address1}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
             <div className="space-y-4">
               <div>
                 <FloatingLabelInput
@@ -412,6 +452,42 @@ export const CheckoutShippingForm = ({
 
           {!billingSameAsShipping && (
             <div className="space-y-4">
+              {savedBillingAddresses.length > 0 && onApplySavedBillingAddress && (
+                <div className="space-y-2">
+                  <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                    {t('shipping.savedBilling', { defaultValue: 'Saved billing addresses' })}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {savedBillingAddresses.map((addr) => {
+                      const isSelected =
+                        formData.billingAddress.address1.trim().toLowerCase() ===
+                          addr.address1.trim().toLowerCase() &&
+                        formData.billingAddress.zip.trim() === addr.zip.trim()
+                      return (
+                        <button
+                          key={addr.id}
+                          type="button"
+                          onClick={() => onApplySavedBillingAddress(addr)}
+                          className={`border px-3 py-2 text-left text-xs transition-colors ${
+                            isSelected
+                              ? 'border-cta bg-muted font-semibold text-foreground'
+                              : 'border-border bg-background text-muted-foreground hover:border-foreground hover:text-foreground'
+                          }`}
+                        >
+                          {addr.company && (
+                            <span className="block font-semibold text-foreground">
+                              {addr.company}
+                            </span>
+                          )}
+                          <span className="block text-foreground">
+                            {addr.zip} {addr.city}, {addr.address1}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
               <div>
                 <FloatingLabelInput
                   id="billingAddress1"

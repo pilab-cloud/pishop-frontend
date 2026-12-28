@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
+  ArrowRight,
   History,
   Loader2,
   LogOut,
@@ -12,23 +13,32 @@ import {
   MapPin,
   PackageSearch,
   Search,
+  ShoppingBag,
   Star,
   Trash2,
   User,
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { FancyTitle } from '@/components/fancy-title'
 import { handleLogout } from '@/components/auth/auth-handlers'
+import { client } from '@/lib/client'
+import type { Order } from '@/lib/client/types'
+import { formatCurrency } from '@/lib/formatCurrrency'
 import {
   fetchFoxPostPoints,
   savedPointToFoxPostPoint,
   type FoxPostPoint,
 } from '@/lib/foxpost'
+import { useAddressesStore } from '@/store/addresses-store'
 import { useAuthStore } from '@/store/auth-store'
 import { usePickupPointsStore } from '@/store/pickup-points-store'
+import { AccountNav } from './AccountNav'
+import { AddressBookSection } from './AddressBookSection'
 
 const FoxPostMap = dynamic(
   () => import('@/components/ui/foxpost-map').then((mod) => mod.FoxPostMap),
@@ -43,6 +53,7 @@ const FoxPostMap = dynamic(
 )
 
 export function AccountContent() {
+  const { t } = useTranslation('layout')
   const { user, hydrated, hydrate, clear } = useAuthStore()
   const {
     favorites,
@@ -54,6 +65,7 @@ export function AccountContent() {
     toggleFavorite,
     removeFavorite,
   } = usePickupPointsStore()
+  const { hydrate: hydrateAddresses, clear: clearAddresses } = useAddressesStore()
   const router = useRouter()
 
   const [browseOpen, setBrowseOpen] = useState(false)
@@ -61,6 +73,8 @@ export function AccountContent() {
   const [loadingPoints, setLoadingPoints] = useState(false)
   const [pointsError, setPointsError] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
+  const [recentOrders, setRecentOrders] = useState<Order[]>([])
+  const [loadingOrders, setLoadingOrders] = useState(false)
 
   useEffect(() => {
     if (!hydrated) hydrate()
@@ -69,8 +83,29 @@ export function AccountContent() {
   useEffect(() => {
     if (hydrated && user) {
       void hydratePickupPoints(true)
+      void hydrateAddresses(true)
     }
-  }, [hydrated, user, hydratePickupPoints])
+  }, [hydrated, user, hydratePickupPoints, hydrateAddresses])
+
+  useEffect(() => {
+    if (!hydrated || !user) return
+    let cancelled = false
+    const loadRecent = async () => {
+      setLoadingOrders(true)
+      try {
+        const list = await client.getMyOrders(3, 0)
+        if (!cancelled) setRecentOrders(list)
+      } catch {
+        // Keep recent orders section soft-failing; full page handles retries.
+      } finally {
+        if (!cancelled) setLoadingOrders(false)
+      }
+    }
+    void loadRecent()
+    return () => {
+      cancelled = true
+    }
+  }, [hydrated, user])
 
   useEffect(() => {
     if (!browseOpen || mapPoints.length > 0) return
@@ -103,6 +138,7 @@ export function AccountContent() {
   const onLogout = async () => {
     await handleLogout()
     clear()
+    clearAddresses()
     router.refresh()
   }
 
@@ -121,7 +157,8 @@ export function AccountContent() {
         <User className="mx-auto mb-4 h-10 w-10 text-muted-foreground" />
         <h1 className="mb-2 text-2xl font-bold">You are not signed in</h1>
         <p className="mb-6 text-sm text-muted-foreground">
-          Sign in to see your account details, or continue shopping as a guest.
+          Sign in to see your account details, orders, and saved addresses, or continue shopping as
+          a guest.
         </p>
         <div className="flex justify-center gap-3">
           <Button asChild>
@@ -136,36 +173,123 @@ export function AccountContent() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl">
-      <div className="mb-8 text-center lg:text-left">
-        <h1 className="text-3xl font-bold tracking-tight">My account</h1>
-        <p className="text-muted-foreground">Manage your PiShop account</p>
+    <div className="mx-auto max-w-4xl">
+      <div className="mb-6 text-center lg:text-left">
+        <h1 className="text-3xl font-bold tracking-tight">
+          {t('footer.account', { defaultValue: 'My account' })}
+        </h1>
+        <p className="text-muted-foreground">
+          {t('accountProfile.subtitle', {
+            defaultValue: 'Manage your PiShop profile, addresses, pickup points, and orders',
+          })}
+        </p>
       </div>
 
-      <Card>
-        <CardHeader>
-          <h2 className="text-lg font-semibold">
-            <FancyTitle label="Profile" />
-          </h2>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div>
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Name</p>
-            <p className="font-medium">
-              {[user.firstName, user.lastName].filter(Boolean).join(' ') || '—'}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Email</p>
-            <p className="font-medium">{user.email}</p>
-          </div>
-        </CardContent>
-      </Card>
+      <AccountNav />
 
-      <Card className="mt-6">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <h2 className="text-lg font-semibold">
+              <FancyTitle label={t('accountProfile.profile', { defaultValue: 'Profile' })} />
+            </h2>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                {t('accountProfile.name', { defaultValue: 'Name' })}
+              </p>
+              <p className="font-medium">
+                {[user.firstName, user.lastName].filter(Boolean).join(' ') || '—'}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                {t('accountProfile.email', { defaultValue: 'Email' })}
+              </p>
+              <p className="font-medium">{user.email}</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+            <h2 className="text-lg font-semibold">
+              <FancyTitle
+                label={t('accountProfile.recentOrders', { defaultValue: 'Recent Orders' })}
+              />
+            </h2>
+            <Button asChild size="sm" variant="ghost" className="h-8 px-2 text-xs">
+              <Link href="/account/orders">
+                {t('accountProfile.viewAllOrders', { defaultValue: 'View all' })}
+                <ArrowRight className="ml-1 h-3.5 w-3.5" />
+              </Link>
+            </Button>
+          </CardHeader>
+          <CardContent>
+            {loadingOrders ? (
+              <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                {t('accountOrders.loadingOrders', { defaultValue: 'Loading your orders...' })}
+              </div>
+            ) : recentOrders.length === 0 ? (
+              <div className="space-y-3 py-1">
+                <p className="text-sm text-muted-foreground">
+                  {t('accountOrders.emptyTitle', { defaultValue: 'You have no orders yet.' })}
+                </p>
+                <Button asChild size="sm" variant="outline">
+                  <Link href="/account/orders">
+                    <ShoppingBag className="mr-1.5 h-3.5 w-3.5" />
+                    {t('accountMenu.orders', { defaultValue: 'My Orders' })}
+                  </Link>
+                </Button>
+              </div>
+            ) : (
+              <ul className="divide-y divide-border">
+                {recentOrders.map((order) => (
+                  <li key={order.id} className="py-2.5 first:pt-0 last:pb-0">
+                    <Link
+                      href={`/account/orders?order=${encodeURIComponent(order.orderNumber)}`}
+                      className="flex items-center justify-between gap-2 text-sm transition-colors hover:text-primary"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-medium text-foreground truncate">
+                          #{order.orderNumber}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(order.createdAt).toLocaleDateString()}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Badge variant="secondary" className="rounded-none text-[10px] uppercase">
+                          {order.status.replace(/_/g, ' ')}
+                        </Badge>
+                        <span className="font-heading text-xs font-bold text-foreground">
+                          {formatCurrency(
+                            order.totals.total.amount,
+                            order.totals.total.currencyCode,
+                          )}
+                        </span>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Billing & Shipping Address Book */}
+      <AddressBookSection user={user} />
+
+      {/* Saved Pickup Points */}
+      <Card id="pickup-points" className="mt-6 scroll-mt-24">
         <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
           <h2 className="text-lg font-semibold">
-            <FancyTitle label="Saved Pickup Points" />
+            <FancyTitle
+              label={t('accountMenu.pickupPoints', { defaultValue: 'Saved Pickup Points' })}
+            />
           </h2>
           {syncing && (
             <span className="inline-flex items-center text-xs text-muted-foreground">
@@ -329,17 +453,23 @@ export function AccountContent() {
 
       <div className="mt-6 flex flex-wrap gap-3">
         <Button asChild variant="outline">
-          <Link href="/order-tracking">
-            <PackageSearch className="mr-2 h-4 w-4" />
-            Track an order
+          <Link href="/account/orders">
+            <ShoppingBag className="mr-2 h-4 w-4" />
+            {t('accountMenu.orders', { defaultValue: 'My Orders' })}
           </Link>
         </Button>
         <Button asChild variant="outline">
-          <Link href="/wishlist">Wish list</Link>
+          <Link href="/order-tracking">
+            <PackageSearch className="mr-2 h-4 w-4" />
+            {t('footer.orderTracking', { defaultValue: 'Track an order' })}
+          </Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link href="/wishlist">{t('footer.wishlist', { defaultValue: 'Wish list' })}</Link>
         </Button>
         <Button variant="outline" onClick={onLogout}>
           <LogOut className="mr-2 h-4 w-4" />
-          Log out
+          {t('accountMenu.logout', { defaultValue: 'Log out' })}
         </Button>
       </div>
     </div>

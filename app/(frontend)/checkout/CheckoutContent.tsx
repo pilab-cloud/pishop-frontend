@@ -17,9 +17,14 @@ import {
   validateShippingStep,
   type CheckoutStep,
 } from '@/lib/checkout-state'
-import { CheckoutSession } from '@/lib/client/types'
+import { CheckoutSession, type SavedAddress } from '@/lib/client/types'
+import {
+  filterAddressesByKind,
+  getDefaultAddressForKind,
+} from '@/lib/addresses-helpers'
 import { savedPointToFoxPostPoint } from '@/lib/foxpost'
 import type { CheckoutPaymentMethodChoice, RevolutMode } from '@/lib/revolut'
+import { useAddressesStore } from '@/store/addresses-store'
 import { useAuthStore } from '@/store/auth-store'
 import { useCartStore } from '@/store/cart-store'
 import { useCheckoutStore } from '@/store/checkout-store'
@@ -69,6 +74,12 @@ export function CheckoutContent({
     hydrate: hydratePickupPoints,
     recordLastUsed,
   } = usePickupPointsStore()
+  const {
+    addresses: savedAddresses,
+    hydrated: addressesHydrated,
+    hydrate: hydrateAddresses,
+    saveAddressIfNew,
+  } = useAddressesStore()
 
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -83,6 +94,7 @@ export function CheckoutContent({
   const hydratedCartKeyRef = useRef<string | null>(null)
   const prefilledContactRef = useRef(false)
   const prefilledFoxpostRef = useRef(false)
+  const prefilledAddressesRef = useRef(false)
 
   const [shippingMethodPrices, setShippingMethodPrices] = useState<
     Record<string, { amount: number; currencyCode: string }>
@@ -167,7 +179,10 @@ export function CheckoutContent({
   useEffect(() => {
     if (!authHydrated) return
     void hydratePickupPoints(Boolean(user))
-  }, [authHydrated, user, hydratePickupPoints])
+    if (user) {
+      void hydrateAddresses(true)
+    }
+  }, [authHydrated, user, hydratePickupPoints, hydrateAddresses])
 
   // Prefill empty contact fields for signed-in shoppers without overriding edits
   useEffect(() => {
@@ -214,6 +229,68 @@ export function CheckoutContent({
     lastUsed,
     setField,
     setFoxpostPoint,
+  ])
+
+  // Prefill empty shipping & billing addresses from saved profile defaults for signed-in shoppers
+  useEffect(() => {
+    if (!hydrated || !authHydrated || !addressesHydrated || !user || prefilledAddressesRef.current) {
+      return
+    }
+    if (savedAddresses.length === 0) return
+    prefilledAddressesRef.current = true
+
+    const defaultShipping = getDefaultAddressForKind(savedAddresses, 'SHIPPING')
+    if (defaultShipping && !formData.shippingAddress.address1.trim()) {
+      setAddressField('shippingAddress', 'address1', defaultShipping.address1)
+      if (defaultShipping.address2) {
+        setAddressField('shippingAddress', 'address2', defaultShipping.address2)
+      }
+      setAddressField('shippingAddress', 'city', defaultShipping.city)
+      if (defaultShipping.province) {
+        setAddressField('shippingAddress', 'province', defaultShipping.province)
+      }
+      setAddressField('shippingAddress', 'zip', defaultShipping.zip)
+      setAddressField('shippingAddress', 'country', defaultShipping.country || 'HU')
+      if (!formData.phone.trim() && defaultShipping.phone) {
+        setField('phone', defaultShipping.phone)
+      }
+    }
+
+    const defaultBilling = getDefaultAddressForKind(savedAddresses, 'BILLING')
+    if (defaultBilling && !formData.billingAddress.address1.trim()) {
+      setAddressField('billingAddress', 'address1', defaultBilling.address1)
+      if (defaultBilling.address2) {
+        setAddressField('billingAddress', 'address2', defaultBilling.address2)
+      }
+      setAddressField('billingAddress', 'city', defaultBilling.city)
+      if (defaultBilling.province) {
+        setAddressField('billingAddress', 'province', defaultBilling.province)
+      }
+      setAddressField('billingAddress', 'zip', defaultBilling.zip)
+      setAddressField('billingAddress', 'country', defaultBilling.country || 'HU')
+      if (!formData.billingCompany.trim() && defaultBilling.company) {
+        setField('billingCompany', defaultBilling.company)
+      }
+      if (!formData.billingTaxId.trim() && defaultBilling.taxId) {
+        setField('billingTaxId', defaultBilling.taxId)
+      }
+      if (!formData.phone.trim() && defaultBilling.phone) {
+        setField('phone', defaultBilling.phone)
+      }
+    }
+  }, [
+    hydrated,
+    authHydrated,
+    addressesHydrated,
+    user,
+    savedAddresses,
+    formData.shippingAddress.address1,
+    formData.billingAddress.address1,
+    formData.billingCompany,
+    formData.billingTaxId,
+    formData.phone,
+    setAddressField,
+    setField,
   ])
 
   // Keep ?step=info|shipping|payment in sync without triggering full route transitions
@@ -457,7 +534,7 @@ export function CheckoutContent({
       firstName: formData.firstName.trim(),
       lastName: formData.lastName.trim(),
       phone: formData.phone.trim() || undefined,
-      isGuest: true,
+      isGuest: !user,
       shippingAddress: resolvedShippingAddress,
       billingAddress: {
         ...billingAddress,
@@ -474,6 +551,68 @@ export function CheckoutContent({
     formData.lastName,
     formData.phone,
     isParcelBoxMethod,
+    user,
+  ])
+
+  const persistCheckoutAddressesToProfile = useCallback(() => {
+    if (!user) return
+    const firstName = formData.firstName.trim() || user.firstName || ''
+    const lastName = formData.lastName.trim() || user.lastName || ''
+    if (!firstName || !lastName) return
+    const phone = formData.phone.trim() || undefined
+    const isParcel = isParcelBoxMethod()
+    const billingSameAsShipping = formData.invoiceSameAsShipping && !isParcel
+
+    if (!isParcel && formData.shippingAddress.address1.trim() && formData.shippingAddress.city.trim()) {
+      void saveAddressIfNew(
+        {
+          type: 'SHIPPING',
+          firstName,
+          lastName,
+          address1: formData.shippingAddress.address1.trim(),
+          address2: formData.shippingAddress.address2?.trim() || undefined,
+          city: formData.shippingAddress.city.trim(),
+          province: formData.shippingAddress.province?.trim() || undefined,
+          zip: formData.shippingAddress.zip.trim(),
+          country: formData.shippingAddress.country || 'HU',
+          phone,
+        },
+        true,
+      )
+    }
+
+    const billSrc = billingSameAsShipping ? formData.shippingAddress : formData.billingAddress
+    if (billSrc.address1.trim() && billSrc.city.trim()) {
+      void saveAddressIfNew(
+        {
+          type: 'BILLING',
+          firstName,
+          lastName,
+          company: formData.billingCompany.trim() || undefined,
+          taxId: formData.billingTaxId.trim() || undefined,
+          address1: billSrc.address1.trim(),
+          address2: billSrc.address2?.trim() || undefined,
+          city: billSrc.city.trim(),
+          province: billSrc.province?.trim() || undefined,
+          zip: billSrc.zip.trim(),
+          country: billSrc.country || 'HU',
+          phone,
+        },
+        true,
+      )
+    }
+  }, [
+    formData.billingAddress,
+    formData.billingCompany,
+    formData.billingTaxId,
+    formData.firstName,
+    formData.invoiceSameAsShipping,
+    formData.lastName,
+    formData.phone,
+    formData.shippingAddress,
+    isParcelBoxMethod,
+    saveAddressIfNew,
+    user,
   ])
 
   const buildCheckoutMetadata = useCallback(() => {
@@ -532,6 +671,7 @@ export function CheckoutContent({
       if (formData.shippingMethod === 'foxpost' && foxpostPoint) {
         void recordLastUsed(foxpostPoint, Boolean(user))
       }
+      persistCheckoutAddressesToProfile()
       const sessionCartTotals = session.cart?.totals
       if (
         sessionCartTotals &&
@@ -557,6 +697,7 @@ export function CheckoutContent({
     cart,
     formData.shippingMethod,
     foxpostPoint,
+    persistCheckoutAddressesToProfile,
     recordLastUsed,
     refresh,
     selectedPaymentMethod,
@@ -847,6 +988,22 @@ export function CheckoutContent({
     return <CheckoutEmptyCart />
   }
 
+  const applySavedAddress = (kind: 'shippingAddress' | 'billingAddress', addr: SavedAddress) => {
+    setAddressField(kind, 'address1', addr.address1)
+    setAddressField(kind, 'address2', addr.address2 || '')
+    setAddressField(kind, 'city', addr.city)
+    setAddressField(kind, 'province', addr.province || '')
+    setAddressField(kind, 'zip', addr.zip)
+    setAddressField(kind, 'country', addr.country || 'HU')
+    if (kind === 'billingAddress') {
+      setField('billingCompany', addr.company || '')
+      setField('billingTaxId', addr.taxId || '')
+    }
+  }
+
+  const savedShippingAddresses = user ? filterAddressesByKind(savedAddresses, 'SHIPPING') : []
+  const savedBillingAddresses = user ? filterAddressesByKind(savedAddresses, 'BILLING') : []
+
   const reachableStep = getHighestReachableStep(formData)
 
   return (
@@ -939,6 +1096,10 @@ export function CheckoutContent({
                   }}
                   formErrors={formErrors}
                   shippingMethodPrices={shippingMethodPrices}
+                  savedShippingAddresses={savedShippingAddresses}
+                  savedBillingAddresses={savedBillingAddresses}
+                  onApplySavedShippingAddress={(addr) => applySavedAddress('shippingAddress', addr)}
+                  onApplySavedBillingAddress={(addr) => applySavedAddress('billingAddress', addr)}
                   onInputChange={handleInputChange}
                   onFoxPostSelect={setFoxpostPoint}
                   onAddressChange={handleAddressChange}

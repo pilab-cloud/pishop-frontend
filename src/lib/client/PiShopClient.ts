@@ -39,6 +39,10 @@ import type {
   SavedPickupPointInput,
   SavedPickupPointsProfile,
   SavedPickupPointsResponse,
+  SavedAddress,
+  SavedAddressInput,
+  SavedAddressResponse,
+  SavedAddressType,
   CategoriesResponse,
   CollectionsResponse,
   AuthPayload,
@@ -85,7 +89,20 @@ import {
   GET_CHECKOUT_SESSION,
   VALIDATE_CHECKOUT,
 } from './queries/checkout'
-import { CREATE_ORDER, GET_ORDER, GET_ORDERS, GET_ORDER_BY_NUMBER } from './queries/orders'
+import {
+  CREATE_ORDER,
+  GET_ORDER,
+  GET_ORDERS,
+  GET_ORDER_BY_NUMBER,
+  GET_MY_ORDERS,
+} from './queries/orders'
+import {
+  GET_MY_ADDRESSES,
+  SAVE_MY_ADDRESS,
+  UPDATE_MY_ADDRESS,
+  DELETE_MY_ADDRESS,
+  SET_DEFAULT_MY_ADDRESS,
+} from './queries/addresses'
 import { GET_COLLECTIONS_QUERY } from './queries/collection'
 import { LOGIN, REGISTER, LOGOUT } from './queries/auth'
 import {
@@ -1475,6 +1492,104 @@ export class PiShopClient {
     })
 
     return data?.orders || []
+  }
+
+  /**
+   * Get orders for the currently authenticated user (matched by user ID and email)
+   */
+  async getMyOrders(limit = 50, offset = 0): Promise<Order[]> {
+    const { data } = await this.client.query<{ myOrders: Order[] }>({
+      query: GET_MY_ORDERS,
+      variables: { limit, offset },
+      fetchPolicy: 'network-only',
+    })
+
+    return data?.myOrders || []
+  }
+
+  /**
+   * Get saved shipping & billing addresses for the authenticated user
+   */
+  async getMyAddresses(type?: SavedAddressType): Promise<SavedAddress[]> {
+    const { data } = await this.client.query<{ myAddresses: SavedAddress[] }>({
+      query: GET_MY_ADDRESSES,
+      variables: type ? { type } : {},
+      fetchPolicy: 'network-only',
+    })
+
+    return data?.myAddresses || []
+  }
+
+  /**
+   * Save a new shipping or billing address for the authenticated user
+   */
+  async saveMyAddress(input: SavedAddressInput): Promise<SavedAddressResponse> {
+    const { data } = await this.client.mutate<{ saveMyAddress: SavedAddressResponse }>({
+      mutation: SAVE_MY_ADDRESS,
+      variables: { input },
+    })
+
+    return (
+      data?.saveMyAddress || {
+        success: false,
+        addresses: [],
+        errors: [{ code: 'UNKNOWN_ERROR', message: 'Failed to save address' }],
+      }
+    )
+  }
+
+  /**
+   * Update an existing saved address for the authenticated user
+   */
+  async updateMyAddress(id: string, input: SavedAddressInput): Promise<SavedAddressResponse> {
+    const { data } = await this.client.mutate<{ updateMyAddress: SavedAddressResponse }>({
+      mutation: UPDATE_MY_ADDRESS,
+      variables: { id, input },
+    })
+
+    return (
+      data?.updateMyAddress || {
+        success: false,
+        addresses: [],
+        errors: [{ code: 'UNKNOWN_ERROR', message: 'Failed to update address' }],
+      }
+    )
+  }
+
+  /**
+   * Delete a saved address for the authenticated user
+   */
+  async deleteMyAddress(id: string): Promise<SavedAddressResponse> {
+    const { data } = await this.client.mutate<{ deleteMyAddress: SavedAddressResponse }>({
+      mutation: DELETE_MY_ADDRESS,
+      variables: { id },
+    })
+
+    return (
+      data?.deleteMyAddress || {
+        success: false,
+        addresses: [],
+        errors: [{ code: 'UNKNOWN_ERROR', message: 'Failed to delete address' }],
+      }
+    )
+  }
+
+  /**
+   * Mark a saved address as default for its address type
+   */
+  async setDefaultMyAddress(id: string): Promise<SavedAddressResponse> {
+    const { data } = await this.client.mutate<{ setDefaultMyAddress: SavedAddressResponse }>({
+      mutation: SET_DEFAULT_MY_ADDRESS,
+      variables: { id },
+    })
+
+    return (
+      data?.setDefaultMyAddress || {
+        success: false,
+        addresses: [],
+        errors: [{ code: 'UNKNOWN_ERROR', message: 'Failed to set default address' }],
+      }
+    )
   }
 
   /**
