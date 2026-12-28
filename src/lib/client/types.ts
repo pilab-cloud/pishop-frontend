@@ -15,6 +15,25 @@ export interface ProductInventory {
   trackQuantity: boolean;
   quantity?: number;
   allowBackorder: boolean;
+  sku?: string;
+  barcode?: string;
+}
+
+export interface ProductRatingSummary {
+  ratingValue: number;
+  reviewCount: number;
+  ratingCount?: number;
+  bestRating?: number;
+  worstRating?: number;
+}
+
+export interface ProductReviewItem {
+  id?: string;
+  authorName: string;
+  ratingValue: number;
+  title?: string;
+  body?: string;
+  createdAt?: string;
 }
 
 export interface ProductSpecification {
@@ -34,10 +53,16 @@ export interface Product {
   description?: string;
   shortDescription?: string;
   basePrice: Money;
+  minPrice?: Money;
+  maxPrice?: Money;
   compareAtPrice?: Money;
   isActive: boolean;
+  isDigital?: boolean;
+  weight?: number;
+  dimensions?: ProductDimensions;
   images: Image[];
   inventory?: ProductInventory;
+  seo?: SEO;
   tags: string[];
   createdAt: string;
   updatedAt: string;
@@ -45,6 +70,8 @@ export interface Product {
   variants?: ProductVariant[];
   category?: Category;
   collections?: Collection[];
+  rating?: ProductRatingSummary;
+  reviews?: ProductReviewItem[];
 }
 
 export interface AppliedItemDiscount {

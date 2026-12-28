@@ -5,16 +5,39 @@ import { ProductTabs, SectionTitle } from '@/components/product/product-tabs'
 import { BreadcrumbBar } from '@/components/products/breadcrumb-bar'
 import { MiniProductList } from '@/components/products/mini-product-list'
 import { ProductGrid } from '@/components/products/product-grid'
+import { getSiteBaseUrl, ogLocale, storeConfig } from '@/config/store.config'
 import { client } from '@/lib/client'
 import type { Product as GraphQLProduct } from '@/lib/client/types'
-import { HIDDEN_PRODUCT_TAG } from '@/lib/constants'
+import {
+  buildBreadcrumbJsonLd,
+  buildProductJsonLd,
+  buildProductMetadata,
+  buildProductOgMetaTags,
+  safeJsonLd,
+  type ProductSeoContext,
+} from '@/lib/product-seo'
 import { unstable_cache } from 'next/cache'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
-import { Product as SchemaProduct, WithContext } from 'schema-dts'
 import { BaseProduct } from './base-product'
 
-const baseUrl = process.env.SITE_BASE_URL || 'https://shop.pilab.hu'
+function getProductSeoContext(): ProductSeoContext {
+  const baseUrl = getSiteBaseUrl()
+  const allowLocalhostImages =
+    process.env.NODE_ENV !== 'production' &&
+    /^http:\/\/(localhost|127\.0\.0\.1)\b/i.test(baseUrl)
+
+  return {
+    baseUrl,
+    storeName: storeConfig.name,
+    defaultCurrency: storeConfig.defaultCurrency,
+    ogLocale: ogLocale(storeConfig.defaultLocale),
+    twitterCreator: storeConfig.twitter.creator,
+    twitterSite: storeConfig.twitter.site,
+    allowLocalhostImages,
+    merchant: storeConfig.merchant,
+  }
+}
 
 // ISR: cache full rendered HTML for 30 minutes and support instant on-demand
 // revalidation via POST /api/revalidate (by slug or `products` tag).
@@ -100,52 +123,7 @@ export async function generateMetadata(props: {
 
   if (!product) notFound()
 
-  const tagFieldContainsHiddenTag = (tags: string[] | undefined) => {
-    if (tags && Array.isArray(tags)) {
-      return tags.includes(HIDDEN_PRODUCT_TAG)
-    }
-    return false
-  }
-
-  const indexable = !tagFieldContainsHiddenTag(product.tags)
-  const featuredImage = product.images?.[0]
-
-  const ogImage = {
-    url: featuredImage?.url
-      ? `${baseUrl}${featuredImage.url}`
-      : `${baseUrl}/product/${product.slug}/opengraph-image`,
-    width: featuredImage?.width || 1200,
-    height: featuredImage?.height || 630,
-    alt: featuredImage?.altText || product.name,
-  }
-
-  return {
-    title: product.name,
-    description: product.shortDescription || product.description || '',
-    alternates: {
-      canonical: `${baseUrl}/product/${product.slug}`,
-    },
-    robots: {
-      index: indexable,
-      follow: indexable,
-      googleBot: {
-        index: indexable,
-        follow: indexable,
-      },
-    },
-    openGraph: {
-      images: [ogImage],
-      description: product.shortDescription || product.description || '',
-    },
-    other: {
-      'og:site_name': 'PiShop',
-      'og:type': 'product',
-      'product:brand': 'Pilab',
-      'product:product_link': `${baseUrl}/product/${product.slug}`,
-      'product:price': product.basePrice.amount.toString(),
-      'product:plural_title': product.name,
-    },
-  }
+  return buildProductMetadata(product, getProductSeoContext())
 }
 
 export default async function ProductPage(props: { params: Promise<{ slug: string }> }) {
@@ -156,34 +134,9 @@ export default async function ProductPage(props: { params: Promise<{ slug: strin
 
   if (!product) notFound()
 
-  const isInStock = product.inventory
-    ? (product.inventory.quantity && product.inventory.quantity > 0) ||
-      product.inventory.allowBackorder
-    : false
-
-  const productJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'Product',
-    name: product.name,
-    description: product.shortDescription || product.description,
-    image: product.images?.[0]?.url,
-    url: `${baseUrl}/product/${product.slug}`,
-    offers: [
-      {
-        '@type': 'Offer',
-        availability: isInStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-        priceCurrency: product.basePrice.currencyCode,
-        price: product.basePrice.amount.toString(),
-        url: `${baseUrl}/product/${product.slug}`,
-        priceValidUntil: '2027-12-31',
-      },
-    ],
-    brand: {
-      '@type': 'Brand',
-      name: 'Pilab',
-    },
-    sku: product.sku || product.id,
-  } satisfies WithContext<SchemaProduct>
+  const seoContext = getProductSeoContext()
+  const productOgMetaTags = buildProductOgMetaTags(product, seoContext)
+  const productJsonLd = buildProductJsonLd(product, seoContext)
 
   const breadcrumbSegments: Array<{ name: string; href: string }> = []
 
@@ -210,16 +163,27 @@ export default async function ProductPage(props: { params: Promise<{ slug: strin
     href: `/product/${product.slug}`,
   })
 
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd(breadcrumbSegments, seoContext.baseUrl)
+
   const otherProducts = shelfPool.filter((p) => p.id !== product.id)
   const relatedProducts = otherProducts.slice(0, 4)
   const miniShelf = otherProducts.slice(0, 9)
 
   return (
     <>
+      {productOgMetaTags.map((tag) => (
+        <meta key={tag.property} property={tag.property} content={tag.content} />
+      ))}
       <BreadcrumbBar segments={breadcrumbSegments} />
       <script
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(productJsonLd),
+          __html: safeJsonLd(productJsonLd),
+        }}
+        type="application/ld+json"
+      />
+      <script
+        dangerouslySetInnerHTML={{
+          __html: safeJsonLd(breadcrumbJsonLd),
         }}
         type="application/ld+json"
       />

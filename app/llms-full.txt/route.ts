@@ -33,7 +33,7 @@ export async function GET() {
     '## Machine-Readable Protocols',
     '',
     `- \`GET ${baseUrl}/robots.txt\` — RFC 9309 + Content-Signal + AIPREF Content-Usage + Agentmap`,
-    `- \`GET ${baseUrl}/sitemap.xml\` — XML sitemap with hreflang alternates`,
+    `- \`GET ${baseUrl}/sitemap.xml\` — XML sitemap index linking to pages, posts, collections, and products sub-sitemaps`,
     `- \`GET ${baseUrl}/.well-known/api-catalog\` — RFC 9727 API catalog (application/linkset+json)`,
     `- \`GET ${baseUrl}/.well-known/ai-catalog.json\` — ARD v0.9 manifest (application/ai-catalog+json)`,
     `- \`GET ${baseUrl}/.well-known/agent-skills/index.json\` — Agent Skills Discovery v0.2.0`,

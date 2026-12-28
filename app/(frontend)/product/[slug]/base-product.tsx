@@ -5,11 +5,7 @@ import type { Product } from '@/lib/client'
 
 export const BaseProduct = ({ product }: { product: Product }) => {
   return (
-    <div
-      className="grid grid-cols-1 gap-6 bg-background py-6 lg:grid-cols-12 lg:items-start lg:gap-10 lg:py-10"
-      itemScope
-      itemType="https://schema.org/Product"
-    >
+    <div className="grid grid-cols-1 gap-6 bg-background py-6 lg:grid-cols-12 lg:items-start lg:gap-10 lg:py-10">
       <TrackViewItem product={product} />
       <div className="min-w-0 lg:col-span-7">
         <Gallery

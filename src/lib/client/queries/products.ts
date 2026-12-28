@@ -62,6 +62,45 @@ export const GET_PRODUCT_CARDS = gql`
   }
 `
 
+export const GET_PRODUCT_SITEMAP_ENTRIES = gql`
+  query GetProductSitemapEntries($pagination: PaginationInput, $filter: ProductFilterInput) {
+    products(pagination: $pagination, filter: $filter) {
+      slug
+      tags
+      isActive
+      updatedAt
+    }
+  }
+`
+
+export const GET_PRODUCT_SITEMAP_COUNT = gql`
+  query GetProductSitemapCount($input: ProductSearchInput!) {
+    searchProducts(input: $input) {
+      total
+    }
+  }
+`
+
+export const GET_COLLECTION_SITEMAP_ENTRIES = gql`
+  query GetCollectionSitemapEntries($pagination: PaginationInput) {
+    collections(pagination: $pagination) {
+      slug
+      isActive
+      updatedAt
+    }
+  }
+`
+
+export const GET_CATEGORY_SITEMAP_ENTRIES = gql`
+  query GetCategorySitemapEntries($pagination: PaginationInput) {
+    categories(pagination: $pagination) {
+      slug
+      isActive
+      updatedAt
+    }
+  }
+`
+
 export const GET_PRODUCT = gql`
   query GetProduct($slug: String, $id: ID, $variantSlug: String) {
     product(slug: $slug, id: $id, variantSlug: $variantSlug) {

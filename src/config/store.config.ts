@@ -7,6 +7,12 @@ const parseCsvEnv = (value: string | undefined, fallback: string[]): string[] =>
   return parsed.length > 0 ? parsed : fallback
 }
 
+const parseNumberEnv = (value: string | undefined, fallback: number): number => {
+  if (!value) return fallback
+  const parsed = Number(value)
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback
+}
+
 const parseRatesEnv = (value: string | undefined): Record<string, number> => {
   const defaults: Record<string, number> = {
     HUF: 1,
@@ -113,6 +119,25 @@ export const storeConfig = {
     linkedin: process.env.NEXT_PUBLIC_SOCIAL_LINKEDIN || '',
     instagram: process.env.NEXT_PUBLIC_SOCIAL_INSTAGRAM || '',
     facebook: process.env.NEXT_PUBLIC_SOCIAL_FACEBOOK || '',
+  },
+  twitter: {
+    creator: process.env.TWITTER_CREATOR || '',
+    site: process.env.TWITTER_SITE || '',
+  },
+  merchant: {
+    country: (process.env.STORE_COUNTRY || 'HU').toUpperCase(),
+    shippingCountries: parseCsvEnv(process.env.STORE_SHIPPING_COUNTRIES, ['HU']).map((c) =>
+      c.toUpperCase(),
+    ),
+    shippingRateAmount: parseNumberEnv(process.env.STORE_SHIPPING_RATE_AMOUNT, 1490),
+    freeShippingThreshold: parseNumberEnv(process.env.STORE_FREE_SHIPPING_THRESHOLD, 50000),
+    handlingDaysMin: parseNumberEnv(process.env.STORE_HANDLING_DAYS_MIN, 0),
+    handlingDaysMax: parseNumberEnv(process.env.STORE_HANDLING_DAYS_MAX, 1),
+    transitDaysMin: parseNumberEnv(process.env.STORE_TRANSIT_DAYS_MIN, 1),
+    transitDaysMax: parseNumberEnv(process.env.STORE_TRANSIT_DAYS_MAX, 3),
+    returnWindowDays: parseNumberEnv(process.env.STORE_RETURN_WINDOW_DAYS, 14),
+    returnFeeType:
+      process.env.STORE_RETURN_FEE_TYPE === 'FreeReturn' ? 'FreeReturn' : 'ReturnShippingFees',
   },
   bcp47Locale,
   ogLocale,

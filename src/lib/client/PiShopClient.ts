@@ -54,6 +54,10 @@ import type { PiShopClientConfig } from './config'
 import {
   GET_PRODUCTS,
   GET_PRODUCT_CARDS,
+  GET_PRODUCT_SITEMAP_ENTRIES,
+  GET_PRODUCT_SITEMAP_COUNT,
+  GET_COLLECTION_SITEMAP_ENTRIES,
+  GET_CATEGORY_SITEMAP_ENTRIES,
   GET_PRODUCT,
   GET_CATEGORIES,
   GET_CATEGORY,
@@ -299,6 +303,97 @@ export class PiShopClient {
       console.error('Error fetching product cards:', error)
       return []
     }
+  }
+
+  /**
+   * Fetch slim product fields required for XML sitemap generation.
+   * Throws on transport/GraphQL errors so callers avoid caching transient outages.
+   */
+  async getProductSitemapBatch(
+    pagination?: PaginationInput,
+    filter: ProductFilterInput = { isActive: true },
+  ): Promise<Array<{ slug: string; tags?: string[]; isActive?: boolean; updatedAt?: string }>> {
+    const result = await this.client.query<{
+      products: Array<{ slug: string; tags?: string[]; isActive?: boolean; updatedAt?: string }>
+    }>({
+      query: GET_PRODUCT_SITEMAP_ENTRIES,
+      variables: { pagination, filter },
+    })
+
+    if (result.error) {
+      throw result.error
+    }
+
+    return result.data?.products || []
+  }
+
+  /**
+   * Fetch the total number of indexed active products for sitemap shard calculation.
+   * Returns `null` when the search backend is unavailable so callers can fall back to probing.
+   */
+  async getProductSitemapCount(): Promise<number | null> {
+    try {
+      const result = await this.client.query<{ searchProducts: { total: number } }>({
+        query: GET_PRODUCT_SITEMAP_COUNT,
+        variables: {
+          input: {
+            query: '',
+            pagination: { page: 1, limit: 1 },
+          },
+        },
+      })
+
+      if (result.error) {
+        return null
+      }
+
+      const total = result.data?.searchProducts?.total
+      return typeof total === 'number' && Number.isFinite(total) ? total : null
+    } catch {
+      return null
+    }
+  }
+
+  /**
+   * Fetch slim collection fields required for XML sitemap generation.
+   * Throws on transport/GraphQL errors so callers avoid caching transient outages.
+   */
+  async getCollectionSitemapEntries(
+    pagination?: PaginationInput,
+  ): Promise<Array<{ slug: string; isActive?: boolean; updatedAt?: string }>> {
+    const result = await this.client.query<{
+      collections: Array<{ slug: string; isActive?: boolean; updatedAt?: string }>
+    }>({
+      query: GET_COLLECTION_SITEMAP_ENTRIES,
+      variables: { pagination },
+    })
+
+    if (result.error) {
+      throw result.error
+    }
+
+    return result.data?.collections || []
+  }
+
+  /**
+   * Fetch slim category fields required for XML sitemap generation.
+   * Throws on transport/GraphQL errors so callers avoid caching transient outages.
+   */
+  async getCategorySitemapEntries(
+    pagination?: PaginationInput,
+  ): Promise<Array<{ slug: string; isActive?: boolean; updatedAt?: string }>> {
+    const result = await this.client.query<{
+      categories: Array<{ slug: string; isActive?: boolean; updatedAt?: string }>
+    }>({
+      query: GET_CATEGORY_SITEMAP_ENTRIES,
+      variables: { pagination },
+    })
+
+    if (result.error) {
+      throw result.error
+    }
+
+    return result.data?.categories || []
   }
 
   /**

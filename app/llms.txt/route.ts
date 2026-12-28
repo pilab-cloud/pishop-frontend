@@ -31,7 +31,7 @@ export async function GET() {
     `- [Agent Skills Index](${baseUrl}/.well-known/agent-skills/index.json): Discoverable SKILL.md manifests`,
     `- [UCP Profile](${baseUrl}/.well-known/ucp): Universal Commerce Protocol business profile`,
     `- [ACP Discovery](${baseUrl}/.well-known/acp.json): Agentic Commerce Protocol discovery metadata`,
-    `- [Sitemap](${baseUrl}/sitemap.xml): XML sitemap`,
+    `- [Sitemap Index](${baseUrl}/sitemap.xml): XML sitemap index (pages, posts, collections, products)`,
   ]
 
   try {

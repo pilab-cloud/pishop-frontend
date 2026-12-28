@@ -5,6 +5,7 @@ import {
   parseRevalidatePayload,
   verifyRevalidateSecret,
 } from '@/lib/revalidation'
+import { SITEMAP_TAGS } from '@/lib/sitemap'
 
 export const dynamic = 'force-dynamic'
 
@@ -42,8 +43,18 @@ export async function POST(request: NextRequest) {
   }
 
   const { tags, paths, allProducts } = parsed.plan
+  const effectiveTags = new Set(tags)
 
-  for (const tag of tags) {
+  if (allProducts || tags.some((tag) => tag === 'products' || tag.startsWith('product:'))) {
+    effectiveTags.add(SITEMAP_TAGS.products)
+    effectiveTags.add(SITEMAP_TAGS.index)
+  }
+
+  if (tags.includes('categories') || tags.includes('collections')) {
+    effectiveTags.add(SITEMAP_TAGS.collections)
+  }
+
+  for (const tag of effectiveTags) {
     revalidateTag(tag, { expire: 0 })
   }
 
